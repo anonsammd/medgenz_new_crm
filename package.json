@@ -7,9 +7,11 @@
   },
   "scripts": {
     "build": "node scripts/build-netlify.mjs",
+    "build:cloudflare": "node scripts/build-cloudflare.mjs",
     "test": "node --test tests/*.test.mjs",
     "deploy:apps": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-apps-script.ps1",
     "deploy:netlify": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-netlify.ps1",
+    "deploy:cloudflare": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-cloudflare.ps1",
     "deploy:all": "powershell -NoProfile -ExecutionPolicy Bypass -File DEPLOY_ALL.ps1"
   }
 }

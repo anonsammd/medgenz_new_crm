@@ -16,15 +16,18 @@ Thumbs.db
 
 # Local backups and scratch artifacts
 backups/
+dist/
+.wrangler/
 *.log
 
-# Keep only Netlify's required source inputs in the GitHub deployment repo.
+# Keep only deployment-required source inputs in the GitHub repository.
 /apps-script/*
 !/apps-script/Index.html
 !/apps-script/Styles.html
 !/apps-script/ClientScript.html
 /scripts/*
 !/scripts/build-netlify.mjs
+!/scripts/build-cloudflare.mjs
 /tests/
 /*.md
 /*.ps1

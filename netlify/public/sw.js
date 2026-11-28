@@ -40,7 +40,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   // Never cache CRM API calls, login/session responses, or serverless functions.
-  if (url.pathname.startsWith("/.netlify/functions/")) return;
+  if (url.pathname.startsWith("/.netlify/functions/") || url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(

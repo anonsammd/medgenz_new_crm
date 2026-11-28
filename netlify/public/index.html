@@ -2272,6 +2272,7 @@
 
 <script>
 window.__MEDGENZ_NETLIFY_PWA__ = true;
+window.__MEDGENZ_API_ENDPOINT__ = "/.netlify/functions/crm";
 (function installAppsScriptTransportBridge() {
   if (window.google && window.google.script && window.google.script.run) return;
   window.google = window.google || {};
@@ -2302,7 +2303,7 @@ window.__MEDGENZ_NETLIFY_PWA__ = true;
           var controller = typeof AbortController === "function" ? new AbortController() : null;
           var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs) : null;
 
-          fetch("/.netlify/functions/crm", {
+          fetch(window.__MEDGENZ_API_ENDPOINT__ || "/.netlify/functions/crm", {
             method: "POST",
             credentials: "same-origin",
             headers: {
@@ -2317,8 +2318,8 @@ window.__MEDGENZ_NETLIFY_PWA__ = true;
               try { payload = JSON.parse(text); } catch (parseError) {
                 var parseErr = new Error(
                   response.status === 404
-                    ? "CRM API endpoint was not found (404). Confirm Netlify functions are deployed."
-                    : ("The CRM server returned an unreadable response (HTTP " + response.status + "). Check the Netlify function and Apps Script deployment.")
+                    ? "CRM API endpoint was not found (404). Confirm serverless functions are deployed."
+                    : ("The CRM server returned an unreadable response (HTTP " + response.status + "). Check the serverless function and Apps Script deployment.")
                 );
                 parseErr.status = response.status;
                 throw parseErr;

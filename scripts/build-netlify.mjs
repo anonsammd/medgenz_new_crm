@@ -5,11 +5,16 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "netlify", "public");
 const appsScriptDir = path.join(root, "apps-script");
-const read = (name) => fs.readFile(path.join(appsScriptDir, name), "utf8");
+export async function buildPwa({
+  outDir = path.join(root, "netlify", "public"),
+  apiEndpoint = "/.netlify/functions/crm",
+} = {}) {
+  const read = (name) => fs.readFile(path.join(appsScriptDir, name), "utf8");
 
-const bridge = `
+  const bridge = `
 <script>
 window.__MEDGENZ_NETLIFY_PWA__ = true;
+window.__MEDGENZ_API_ENDPOINT__ = ${JSON.stringify(apiEndpoint)};
 (function installAppsScriptTransportBridge() {
   if (window.google && window.google.script && window.google.script.run) return;
   window.google = window.google || {};
@@ -40,7 +45,7 @@ window.__MEDGENZ_NETLIFY_PWA__ = true;
           var controller = typeof AbortController === "function" ? new AbortController() : null;
           var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs) : null;
 
-          fetch("/.netlify/functions/crm", {
+          fetch(window.__MEDGENZ_API_ENDPOINT__ || "/.netlify/functions/crm", {
             method: "POST",
             credentials: "same-origin",
             headers: {
@@ -55,8 +60,8 @@ window.__MEDGENZ_NETLIFY_PWA__ = true;
               try { payload = JSON.parse(text); } catch (parseError) {
                 var parseErr = new Error(
                   response.status === 404
-                    ? "CRM API endpoint was not found (404). Confirm Netlify functions are deployed."
-                    : ("The CRM server returned an unreadable response (HTTP " + response.status + "). Check the Netlify function and Apps Script deployment.")
+                    ? "CRM API endpoint was not found (404). Confirm serverless functions are deployed."
+                    : ("The CRM server returned an unreadable response (HTTP " + response.status + "). Check the serverless function and Apps Script deployment.")
                 );
                 parseErr.status = response.status;
                 throw parseErr;
@@ -93,23 +98,30 @@ window.__MEDGENZ_NETLIFY_PWA__ = true;
 })();
 </script>`;
 
-let html = await read("Index.html");
-const styles = await read("Styles.html");
-const clientScript = await read("ClientScript.html");
-html = html.replace("<?!= include('Styles'); ?>", styles);
-html = html.replace("<?!= include('ClientScript'); ?>", bridge + "\n" + clientScript + "\n<script src=\"/pwa-runtime.js\" defer></script>");
-html = html.replace('<base target="_top">', '<base href="/">');
-html = html.replace(
-  '<meta name="theme-color" content="#080c13">',
-  '<meta name="theme-color" content="#080c13">\n' +
-  '  <meta name="mobile-web-app-capable" content="yes">\n' +
-  '  <meta name="apple-mobile-web-app-capable" content="yes">\n' +
-  '  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n' +
-  '  <meta name="apple-mobile-web-app-title" content="MedGenz CRM">\n' +
-  '  <link rel="manifest" href="/manifest.webmanifest">\n' +
-  '  <link rel="apple-touch-icon" href="/icons/icon-192.png">\n' +
-  '  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">'
-);
-html = html.replace(/[ \t]+$/gm, "");
-await fs.writeFile(path.join(outDir, "index.html"), html);
-console.log("Built Netlify PWA at netlify/public/index.html");
+  let html = await read("Index.html");
+  const styles = await read("Styles.html");
+  const clientScript = await read("ClientScript.html");
+  html = html.replace("<?!= include('Styles'); ?>", styles);
+  html = html.replace("<?!= include('ClientScript'); ?>", bridge + "\n" + clientScript + "\n<script src=\"/pwa-runtime.js\" defer></script>");
+  html = html.replace('<base target="_top">', '<base href="/">');
+  html = html.replace(
+    '<meta name="theme-color" content="#080c13">',
+    '<meta name="theme-color" content="#080c13">\n' +
+    '  <meta name="mobile-web-app-capable" content="yes">\n' +
+    '  <meta name="apple-mobile-web-app-capable" content="yes">\n' +
+    '  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n' +
+    '  <meta name="apple-mobile-web-app-title" content="MedGenz CRM">\n' +
+    '  <link rel="manifest" href="/manifest.webmanifest">\n' +
+    '  <link rel="apple-touch-icon" href="/icons/icon-192.png">\n' +
+    '  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">'
+  );
+  html = html.replace(/[ \t]+$/gm, "");
+  await fs.mkdir(outDir, { recursive: true });
+  await fs.writeFile(path.join(outDir, "index.html"), html);
+  console.log("Built PWA at " + path.relative(root, path.join(outDir, "index.html")));
+}
+
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  await buildPwa();
+}

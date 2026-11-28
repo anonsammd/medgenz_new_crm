@@ -1,4 +1,4 @@
-const CACHE_NAME = "medgenz-crm-shell-v2";
+const CACHE_NAME = "medgenz-crm-shell-v3";
 const APP_SHELL = [
   "/",
   "/index.html",

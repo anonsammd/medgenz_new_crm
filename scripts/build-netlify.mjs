@@ -53,7 +53,13 @@ window.__MEDGENZ_NETLIFY_PWA__ = true;
             return response.text().then(function (text) {
               var payload;
               try { payload = JSON.parse(text); } catch (parseError) {
-                throw new Error("The CRM server returned an unreadable response. Check the Netlify function and Apps Script deployment.");
+                var parseErr = new Error(
+                  response.status === 404
+                    ? "CRM API endpoint was not found (404). Confirm Netlify functions are deployed."
+                    : ("The CRM server returned an unreadable response (HTTP " + response.status + "). Check the Netlify function and Apps Script deployment.")
+                );
+                parseErr.status = response.status;
+                throw parseErr;
               }
               if (!response.ok || !payload.ok) {
                 var err = new Error(payload.error || ("Server error " + response.status));

@@ -96,6 +96,17 @@
       min-width: 0
     }
 
+    .sync-pill {
+      background: rgba(242, 197, 26, .18);
+      color: var(--accent);
+      border: 1px solid rgba(242, 197, 26, .45);
+      padding: 3px 8px;
+      border-radius: 14px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap
+    }
+
     .user-pill {
       background: rgba(255, 255, 255, .12);
       border: 1px solid rgba(255, 255, 255, .12);
@@ -543,25 +554,18 @@
       border: 1px solid transparent
     }
 
-    .fu-tag {
+    .fu-tag,
+    .fu-tag.overdue,
+    .fu-tag.today {
       display: inline-block;
       margin-top: 4px;
       font-size: 10px;
-      font-weight: 600;
+      font-weight: 700;
       padding: 2px 6px;
       border-radius: 6px;
-      background: #fef7e0;
-      color: #b06000
-    }
-
-    .fu-tag.overdue {
       background: #fce8e6;
-      color: #c5221f
-    }
-
-    .fu-tag.today {
-      background: #e6f4ea;
-      color: #137333
+      color: #c5221f;
+      border: 1px solid #f6aea9
     }
 
     .status-badge {
@@ -969,6 +973,20 @@
       gap: 3px
     }
 
+    .hbar-item.clickable {
+      cursor: pointer;
+      padding: 5px 7px;
+      margin: -5px -7px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      transition: background .15s ease, border-color .15s ease
+    }
+
+    .hbar-item.clickable:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent-d)
+    }
+
     .hbar-top {
       display: flex;
       justify-content: space-between;
@@ -1345,6 +1363,12 @@
       color: #0b57d0
     }
 
+    .chip.chip-followup {
+      background: #fce8e6;
+      color: #c5221f;
+      border-color: #f6aea9
+    }
+
     .empty-hist {
       color: var(--mut);
       padding: 8px
@@ -1707,7 +1731,18 @@
         gap: 5px
       }
 
-      .user-pill {
+      .sync-pill {
+      background: rgba(242, 197, 26, .18);
+      color: var(--accent);
+      border: 1px solid rgba(242, 197, 26, .45);
+      padding: 3px 8px;
+      border-radius: 14px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap
+    }
+
+    .user-pill {
         max-width: 39vw;
         padding: 4px 7px;
         font-size: 10px

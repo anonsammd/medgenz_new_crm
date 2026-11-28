@@ -39,6 +39,7 @@
   <div class="header">
     <h2>MedGenz Smart CRM 2026</h2>
     <div class="header-right">
+      <span class="sync-pill" id="syncStatusPill" style="display:none" aria-live="polite">Syncing...</span>
       <div class="user-pill" id="userBadge">Loading...</div>
       <button type="button" class="btn-install" id="installAppBtn" style="display:none"
         aria-label="Install MedGenz CRM">Install</button>
@@ -79,7 +80,7 @@
             oninput="debouncedRenderLeads()">
           <button type="button" class="btn-add" onclick="openNewLeadForm()">+ New Lead</button>
         </div>
-        <div class="toolbar-row" style="margin-bottom:0">
+        <div class="toolbar-row">
           <select id="filterStatus" onchange="renderLeads()">
             <option value="ALL">All Status</option>
             <option value="HOT">HOT</option>
@@ -90,6 +91,11 @@
           </select>
           <select id="filterAssignee" onchange="renderLeads()" style="display:none">
             <option value="ALL">All Team / Seniors</option>
+          </select>
+        </div>
+        <div class="toolbar-row" style="margin-bottom:0">
+          <select id="filterFollowupStatus" onchange="renderLeads()">
+            <option value="ALL">All Follow-up Status</option>
           </select>
         </div>
         <div class="count-strip">
@@ -171,7 +177,7 @@
                 <option value="">-- Select Unit --</option>
               </select></div>
           </div>
-          <div class="grid-2">
+          <div class="grid-3">
             <div><label for="logDate">Log Date:</label><input type="date" id="logDate"></div>
             <div><label for="detStatus">Lead Status:</label>
               <select id="detStatus">
@@ -180,6 +186,11 @@
                 <option value="COLD">COLD</option>
                 <option value="CONVERTED">CONVERTED</option>
                 <option value="LOST">LOST</option>
+              </select>
+            </div>
+            <div><label for="detFollowupStatus">Follow-up Status:</label>
+              <select id="detFollowupStatus">
+                <option value="">-- Select Follow-up Status --</option>
               </select>
             </div>
           </div>
@@ -360,6 +371,11 @@
             </select>
           </div>
         </div>
+        <div><label for="newFollowupStatus">Follow-up Status:</label>
+          <select id="newFollowupStatus">
+            <option value="">-- Select Follow-up Status --</option>
+          </select>
+        </div>
         <label for="newRemark">First Remark / Conversation:</label>
         <textarea id="newRemark" rows="3" placeholder="Pehli baat-cheet ki details..."></textarea>
         <button type="button" class="btn-primary" id="createBtn" onclick="submitNewLead()">Create Lead</button>
@@ -409,6 +425,9 @@
               placeholder="e.g. 1"></div>
           <div><label for="editReqUnit">UNIT:</label><select id="editReqUnit">
               <option value="">-- Select Unit --</option>
+            </select></div>
+          <div><label for="editReqFollowupStatus">Follow-up Status:</label><select id="editReqFollowupStatus">
+              <option value="">-- Select Follow-up Status --</option>
             </select></div>
         </div>
         <button type="button" class="btn-primary" id="sendEditRequestBtn" onclick="submitEditRequest()">Send Edit

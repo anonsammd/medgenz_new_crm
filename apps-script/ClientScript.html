@@ -1,5 +1,5 @@
   <script>
-    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
+    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
     var IS_NETLIFY_PWA = !!window.__MEDGENZ_NETLIFY_PWA__;
     var LAST_LIST_SCROLL_Y = 0;
     var CURRENT_VIEW = "list";
@@ -13,11 +13,72 @@
     var ALLOWED_UPLOAD_EXT_RE = /\.(pdf|dwg|dxf|step|stp|iges|igs|rvt|jpg|jpeg|png|webp|gif|bmp|tif|tiff|doc|docx|xls|xlsx|ppt|pptx|csv|txt|zip|rar|7z)$/i;
     var MAX_SINGLE_UPLOAD_BYTES = 3.5 * 1024 * 1024;
     var MAX_TOTAL_UPLOAD_BYTES = 25 * 1024 * 1024;
+    var DEFAULT_FOLLOWUP_STATUS_OPTIONS = [
+      "APPROACH FOR NEW REQUIREMENTS",
+      "CIVIL WORK STILL PENDING",
+      "HAPPY CLIENT - ASK REFERRAL",
+      "HOLD",
+      "PENDING FROM OUR SIDE",
+      "RE-ENGAGE FOR OTHER SERVICES",
+      "WAITING FOR RESPONSE"
+    ];
+    var MEMORY_STORAGE_FALLBACK = {};
+    var SNAPSHOT_STORAGE_KEY = "medgenz_crm_snapshot_v1";
+    var SESSION_ACTIVE_KEY = "medgenz_has_session";
+    var SNAPSHOT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+    function safeStorageGet(key) {
+      try { return window.localStorage.getItem(key); } catch (e) { return Object.prototype.hasOwnProperty.call(MEMORY_STORAGE_FALLBACK, key) ? MEMORY_STORAGE_FALLBACK[key] : null; }
+    }
+    function safeStorageSet(key, value) {
+      MEMORY_STORAGE_FALLBACK[key] = String(value);
+      try { window.localStorage.setItem(key, String(value)); } catch (e) { }
+    }
+    function safeStorageRemove(key) {
+      delete MEMORY_STORAGE_FALLBACK[key];
+      try { window.localStorage.removeItem(key); } catch (e) { }
+    }
+    function saveCRMSnapshot(email, data) {
+      if (!email || !data || !Array.isArray(data.leads)) return;
+      try {
+        var payload = {
+          email: String(email).toLowerCase().trim(),
+          savedAt: Date.now(),
+          data: data
+        };
+        safeStorageSet(SNAPSHOT_STORAGE_KEY, JSON.stringify(payload));
+      } catch (ignoreSnapSave) { }
+    }
+    function loadCRMSnapshot(email) {
+      var raw = safeStorageGet(SNAPSHOT_STORAGE_KEY);
+      if (!raw) return null;
+      try {
+        var parsed = JSON.parse(raw);
+        if (!parsed || !parsed.data || !Array.isArray(parsed.data.leads)) return null;
+        if (email && parsed.email && parsed.email !== String(email).toLowerCase().trim()) return null;
+        if (parsed.savedAt && (Date.now() - Number(parsed.savedAt)) > SNAPSHOT_MAX_AGE_MS) return null;
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+    function clearCRMSnapshot() {
+      safeStorageRemove(SNAPSHOT_STORAGE_KEY);
+      safeStorageRemove(SESSION_ACTIVE_KEY);
+    }
+    function setSyncStatus(visible, text) {
+      var el = document.getElementById('syncStatusPill');
+      if (!el) return;
+      el.style.display = visible ? "inline-block" : "none";
+      if (text) el.innerText = text;
+    }
+
 var EDIT_REQUEST_LABELS = {
   leadName: "Lead name",
   category: "Category",
   hospital: "Hospital / Company",
   status: "Status",
+  followupStatus: "Follow-up Status",
   source: "Lead source",
   salesExec: "Sales executive",
   assignedTo: "Senior / closer",
@@ -81,6 +142,44 @@ function fillUnitSelect(id, opts) {
   }).join('');
   el.innerHTML = html;
   setSelectValueWithFallback(id, cur);
+}
+function fillFollowupStatusSelect(id, opts) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  var cur = el.value || "";
+  var list = opts || [];
+  var html = '<option value="">-- Select Follow-up Status --</option>' + list.map(function(o) {
+    return '<option value="' + esc(o) + '">' + esc(o) + '</option>';
+  }).join('');
+  el.innerHTML = html;
+  setSelectValueWithFallback(id, cur);
+}
+function populateFollowupStatusFilter(opts) {
+  var el = document.getElementById('filterFollowupStatus');
+  if (!el) return;
+  var cur = el.value || "ALL";
+  var seen = {}, counts = {}, blankCount = 0;
+  (opts || []).forEach(function(o) {
+    var val = (o || "").toString().trim();
+    if (val && !seen[val]) seen[val] = true;
+  });
+  ALL_LEADS.forEach(function(l) {
+    var fs = (l.followupStatus || "").toString().trim();
+    if (!fs) { blankCount++; return; }
+    if (!seen[fs]) seen[fs] = true;
+    counts[fs] = (counts[fs] || 0) + 1;
+  });
+  var list = Object.keys(seen);
+  var html = '<option value="ALL">All Follow-up Status</option>' + list.map(function(o) {
+    var cnt = counts[o] || 0;
+    return '<option value="' + esc(o) + '">' + esc(o) + (cnt ? ' (' + cnt + ')' : '') + '</option>';
+  }).join('') + '<option value="__BLANK__">Not Set (Blank)' + (blankCount ? ' (' + blankCount + ')' : '') + '</option>';
+  el.innerHTML = html;
+  if (cur && Array.prototype.some.call(el.options, function(o) { return o.value === cur; })) {
+    el.value = cur;
+  } else {
+    el.value = "ALL";
+  }
 }
 function setSelectValueWithFallback(id, val) {
   var el = document.getElementById(id);
@@ -440,7 +539,7 @@ function showSessionBoot(msg, showRetry) {
   document.getElementById('loginFormWrap').style.display = "none";
   document.getElementById('sessionBootMsg').innerText = msg || "Restoring your authenticated session...";
   document.getElementById('bootRetryBtn').style.display = showRetry ? "block" : "none";
-  document.getElementById('bootSwitchBtn').style.display = showRetry ? "inline-block" : "none";
+  document.getElementById('bootSwitchBtn').style.display = "inline-block";
 }
 
 function showManualLogin(errorMessage) {
@@ -448,6 +547,11 @@ function showManualLogin(errorMessage) {
   document.getElementById('sessionBootState').style.display = "none";
   document.getElementById('loginFormWrap').style.display = "block";
   document.getElementById('loginErr').innerText = errorMessage || "";
+  var savedEmail = safeStorageGet("medgenz_email");
+  var emailInput = document.getElementById('loginEmail');
+  if (emailInput && !emailInput.value && savedEmail) {
+    emailInput.value = savedEmail;
+  }
 }
 
 function showLoginError(message) {
@@ -457,30 +561,36 @@ function showLoginError(message) {
 function isTransientNetworkError(err) {
   var message = err && err.message ? err.message : "";
   var status = err && err.status ? Number(err.status) : 0;
-  return !navigator.onLine || status === 502 || status === 503 || status === 504 || /failed to fetch|network|could not reach|timed out|unreadable response/i.test(message);
+  var code = err && err.code ? String(err.code) : "";
+  if (!navigator.onLine) return true;
+  if (code === "TIMEOUT" || status === 502 || status === 503 || status === 504) return true;
+  return status === 0 && /failed to fetch|network|could not reach|timed out|abort/i.test(message);
 }
 
-function finishCRMLogin(data, token, email) {
+function finishCRMLogin(data, token, email, opts) {
   if (IS_NETLIFY_PWA) {
-    localStorage.setItem("medgenz_email", email);
-    localStorage.removeItem("medgenz_session");
-    localStorage.removeItem("medgenz_pin");
+    safeStorageSet("medgenz_email", email);
+    safeStorageSet(SESSION_ACTIVE_KEY, "1");
+    safeStorageRemove("medgenz_session");
+    safeStorageRemove("medgenz_pin");
     CURRENT_SESSION_TOKEN = "";
   } else {
-    localStorage.setItem("medgenz_email", email);
-    if (token) localStorage.setItem("medgenz_session", token);
-    localStorage.removeItem("medgenz_pin");
+    safeStorageSet("medgenz_email", email);
+    safeStorageSet(SESSION_ACTIVE_KEY, "1");
+    if (token) safeStorageSet("medgenz_session", token);
+    safeStorageRemove("medgenz_pin");
     CURRENT_SESSION_TOKEN = token || "";
   }
   CURRENT_USER_EMAIL = email;
-  CURRENT_USER_NAME = data.displayName || "";
+  CURRENT_USER_NAME = (data && data.displayName) || "";
+  saveCRMSnapshot(email, data);
   document.getElementById('loginOverlay').style.display = "none";
   document.getElementById('sessionBootState').style.display = "none";
   document.getElementById('loginFormWrap').style.display = "block";
   document.getElementById('loginBtn').disabled = false;
   document.getElementById('loginBtn').innerText = "Login to CRM";
   document.getElementById('loginErr').innerText = "";
-  applyCRMData(data);
+  applyCRMData(data, (opts && opts.keepRow) || undefined, opts);
 }
 
 function doLogin(savedEmail, savedPin) {
@@ -489,7 +599,7 @@ function doLogin(savedEmail, savedPin) {
   if (!email || !pin) { showLoginError("Email aur PIN dono daalein."); return; }
   if (!navigator.onLine) { showLoginError("You are offline. Connect to the internet to sign in."); return; }
   var btn = document.getElementById('loginBtn');
-  btn.disabled = true; btn.innerText = "Checking...";
+  btn.disabled = true; btn.innerText = "Signing in...";
   google.script.run
     .withSuccessHandler(function(res) {
       document.getElementById('loginPin').value = "";
@@ -499,8 +609,9 @@ function doLogin(savedEmail, savedPin) {
       var message = err && err.message ? err.message : "Login failed. Please check your details.";
       var networkIssue = isTransientNetworkError(err);
       if (!networkIssue) {
-        localStorage.removeItem("medgenz_session");
-        localStorage.removeItem("medgenz_pin");
+        safeStorageRemove("medgenz_session");
+        safeStorageRemove("medgenz_pin");
+        clearCRMSnapshot();
       }
       btn.disabled = false; btn.innerText = "Login to CRM";
       showLoginError(networkIssue ? "No internet connection or server timeout. Please reconnect and retry." : message);
@@ -508,26 +619,87 @@ function doLogin(savedEmail, savedPin) {
     .createCRMLoginSession(email, pin);
 }
 
+function handleExpiredSession(message) {
+  safeStorageRemove("medgenz_session");
+  safeStorageRemove("medgenz_pin");
+  clearCRMSnapshot();
+  CURRENT_SESSION_TOKEN = "";
+  setSyncStatus(false);
+  showManualLogin(message || "Your session has expired. Please sign in again.");
+}
+
+function backgroundRefreshSession(email, token) {
+  setSyncStatus(true, "Syncing...");
+  if (IS_NETLIFY_PWA) {
+    google.script.run
+      .withSuccessHandler(function(res) {
+        setSyncStatus(false);
+        var keepRow = SELECTED_LEAD ? SELECTED_LEAD.row : undefined;
+        finishCRMLogin(res.data, "", res.userEmail || email || safeStorageGet("medgenz_email") || "", { keepRow: keepRow, fromBackgroundSync: true });
+      })
+      .withFailureHandler(function(err) {
+        var code = err && err.code ? err.code : "";
+        var message = err && err.message ? err.message : "";
+        if (code === "NO_SESSION" || code === "SESSION_EXPIRED" || /session has expired/i.test(message)) {
+          handleExpiredSession("Your session has expired. Please sign in again.");
+          return;
+        }
+        setSyncStatus(true, navigator.onLine ? "Cached view" : "Offline (cached)");
+      })
+      .restoreCRMSession();
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      setSyncStatus(false);
+      var keepRow = SELECTED_LEAD ? SELECTED_LEAD.row : undefined;
+      finishCRMLogin(res, token, email, { keepRow: keepRow, fromBackgroundSync: true });
+    })
+    .withFailureHandler(function(err) {
+      var message = err && err.message ? err.message : "";
+      if (!isTransientNetworkError(err) && /session has expired|invalid email/i.test(message)) {
+        handleExpiredSession("Your session has expired. Please sign in again.");
+        return;
+      }
+      setSyncStatus(true, navigator.onLine ? "Cached view" : "Offline (cached)");
+    })
+    .verifyAndGetCRMData(email, token);
+}
+
+function silentCookieRestoreCheck() {
+  if (!IS_NETLIFY_PWA || !navigator.onLine) return;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var overlayOpen = document.getElementById('loginOverlay').style.display !== "none";
+      var pinTyped = (document.getElementById('loginPin').value || "").trim();
+      if (overlayOpen && !pinTyped && res && res.data) {
+        finishCRMLogin(res.data, "", res.userEmail || safeStorageGet("medgenz_email") || "");
+      }
+    })
+    .withFailureHandler(function() {
+      // Quiet background check: stay on manual login form if no active cookie exists.
+    })
+    .restoreCRMSession();
+}
+
 function restoreCRMSession(email, token) {
   if (IS_NETLIFY_PWA) {
     showSessionBoot("Restoring your authenticated session...", false);
     google.script.run
       .withSuccessHandler(function(res) {
-        finishCRMLogin(res.data, "", res.userEmail || email || localStorage.getItem("medgenz_email") || "");
+        finishCRMLogin(res.data, "", res.userEmail || email || safeStorageGet("medgenz_email") || "");
       })
       .withFailureHandler(function(err) {
         var code = err && err.code ? err.code : "";
         var message = err && err.message ? err.message : "";
         if (code === "NO_SESSION") {
-          var savedEmail = localStorage.getItem("medgenz_email");
-          if (savedEmail) document.getElementById('loginEmail').value = savedEmail;
+          clearCRMSnapshot();
           showManualLogin("");
           return;
         }
         if (code === "SESSION_EXPIRED" || /session has expired/i.test(message)) {
-          localStorage.removeItem("medgenz_session");
-          localStorage.removeItem("medgenz_pin");
-          showManualLogin("Your session has expired. Please sign in again.");
+          handleExpiredSession("Your session has expired. Please sign in again.");
           return;
         }
         if (isTransientNetworkError(err)) {
@@ -555,18 +727,15 @@ function restoreCRMSession(email, token) {
       if (isTransientNetworkError(err)) {
         showSessionBoot("Unable to reach the CRM server. Your saved session is kept — reconnect and retry.", true);
       } else {
-        localStorage.removeItem("medgenz_session");
-        localStorage.removeItem("medgenz_pin");
-        CURRENT_SESSION_TOKEN = "";
-        showLoginError(message + " Please sign in again.");
+        handleExpiredSession(message + " Please sign in again.");
       }
     })
     .verifyAndGetCRMData(email, token);
 }
 
 function retrySessionRestore() {
-  var savedEmail = localStorage.getItem("medgenz_email") || "";
-  var savedToken = localStorage.getItem("medgenz_session") || "";
+  var savedEmail = safeStorageGet("medgenz_email") || "";
+  var savedToken = safeStorageGet("medgenz_session") || "";
   restoreCRMSession(savedEmail, savedToken);
 }
 
@@ -593,10 +762,11 @@ window.handleConnectionRestored = function() {
 };
 
 function logout() {
-  var email = CURRENT_USER_EMAIL || localStorage.getItem("medgenz_email");
-  var token = CURRENT_SESSION_TOKEN || localStorage.getItem("medgenz_session");
-  localStorage.removeItem("medgenz_session");
-  localStorage.removeItem("medgenz_pin");
+  var email = CURRENT_USER_EMAIL || safeStorageGet("medgenz_email");
+  var token = CURRENT_SESSION_TOKEN || safeStorageGet("medgenz_session");
+  safeStorageRemove("medgenz_session");
+  safeStorageRemove("medgenz_pin");
+  clearCRMSnapshot();
   CURRENT_SESSION_TOKEN = "";
   ALL_LEADS = [];
   SELECTED_LEAD = null;
@@ -610,34 +780,40 @@ function logout() {
 }
 
 function reloadLeads(keepRow) {
-  var e = CURRENT_USER_EMAIL || localStorage.getItem("medgenz_email") || "";
-  var token = CURRENT_SESSION_TOKEN || localStorage.getItem("medgenz_session") || "";
+  var e = CURRENT_USER_EMAIL || safeStorageGet("medgenz_email") || "";
+  var token = CURRENT_SESSION_TOKEN || safeStorageGet("medgenz_session") || "";
   if (!IS_NETLIFY_PWA && (!e || !token)) { showLoginError("Please sign in to continue."); return; }
   if (IS_RELOADING_LEADS) return;
   IS_RELOADING_LEADS = true;
+  setSyncStatus(true, "Syncing...");
   google.script.run
     .withSuccessHandler(function(res) {
       IS_RELOADING_LEADS = false;
+      setSyncStatus(false);
+      saveCRMSnapshot(res.userEmail || e, res);
       applyCRMData(res, keepRow);
     })
     .withFailureHandler(function(err) {
       IS_RELOADING_LEADS = false;
+      setSyncStatus(false);
       var message = err && err.message ? err.message : "Could not refresh CRM data.";
       var code = err && err.code ? err.code : "";
       if (code === "NO_SESSION" || code === "SESSION_EXPIRED" || /session has expired|invalid email|invalid.*pin/i.test(message)) {
-        localStorage.removeItem("medgenz_session");
-        CURRENT_SESSION_TOKEN = "";
-        showLoginError("Your session has expired. Please sign in again.");
+        handleExpiredSession("Your session has expired. Please sign in again.");
       } else {
         toast("Refresh failed: " + message);
       }
     })
     .verifyAndGetCRMData(e, token);
 }
-function applyCRMData(res, keepRow) {
+function applyCRMData(res, keepRow, opts) {
+  var isBg = !!(opts && opts.fromBackgroundSync);
   ALL_LEADS = res.leads || [];
   SCOPE_OPTIONS = res.scopeOptions || [];
   UNIT_OPTIONS = res.unitOptions || [];
+  FOLLOWUP_STATUS_OPTIONS = (res.followupStatusOptions && res.followupStatusOptions.length)
+    ? res.followupStatusOptions
+    : DEFAULT_FOLLOWUP_STATUS_OPTIONS.slice();
   HAS_MAP_COL = !!res.hasMapCol;
   ["detMapLocationWrap", "newMapLocationWrap", "editReqMapLocationWrap"].forEach(function(id) {
     var el = document.getElementById(id);
@@ -647,6 +823,9 @@ function applyCRMData(res, keepRow) {
   fillSelect('newSource', res.sourceOptions, 'Indiamart');
   fillUnitSelect('newUnit', UNIT_OPTIONS);
   fillUnitSelect('detUnit', UNIT_OPTIONS);
+  fillFollowupStatusSelect('newFollowupStatus', FOLLOWUP_STATUS_OPTIONS);
+  fillFollowupStatusSelect('detFollowupStatus', FOLLOWUP_STATUS_OPTIONS);
+  populateFollowupStatusFilter(FOLLOWUP_STATUS_OPTIONS);
   setSearchableOptions('newScope', SCOPE_OPTIONS);
   setSearchableOptions('detScope', SCOPE_OPTIONS);
   setSearchableOptions('editReqScopeOfWork', SCOPE_OPTIONS);
@@ -673,7 +852,15 @@ function applyCRMData(res, keepRow) {
   }
   if (keepRow) {
     var found = ALL_LEADS.find(function(l) { return l.row === keepRow; });
-    if (found) selectLead(found, true, true);
+    if (found) {
+      if (isBg) {
+        SELECTED_LEAD = found;
+        setActiveLeadHighlight(found.row);
+        document.getElementById('detHistory').innerHTML = buildHistory(found.remarks);
+      } else {
+        selectLead(found, true, true);
+      }
+    }
   }
 }
 function populateAssigneeFilter() {
@@ -701,13 +888,16 @@ function renderLeads() {
   var q = document.getElementById('searchInput').value.toLowerCase();
   var st = document.getElementById('filterStatus').value;
   var emp = document.getElementById('filterAssignee').value;
+  var fuSt = (document.getElementById('filterFollowupStatus') || {}).value || "ALL";
   var todayIso = getTodayIso(), plus7Iso = getPlus7Iso();
 
   var baseLeads = ALL_LEADS.filter(function(l) {
     var matchQ = !q || (l.leadName + " " + l.phone + " " + l.clientEmail + " " + l.hospital + " " + l.city + " " + l.scopeOfWork).toLowerCase().indexOf(q) !== -1;
     var matchSt = (st === "ALL") || (l.status === st);
     var matchEmp = (emp === "ALL") || (normalizePersonName(l.salesExec) === emp) || (normalizePersonName(l.assignedTo) === emp);
-    return matchQ && matchSt && matchEmp;
+    var leadFuSt = (l.followupStatus || "").toString().trim();
+    var matchFuSt = (fuSt === "ALL") || (fuSt === "__BLANK__" ? !leadFuSt : leadFuSt.toLowerCase() === fuSt.toLowerCase());
+    return matchQ && matchSt && matchEmp && matchFuSt;
   });
 
   var cntOverdue = 0, cntToday = 0, cntUpcoming = 0;
@@ -796,7 +986,7 @@ function buildHistory(text) {
     }
     var chips = "";
     var fm = body.match(/\[Next Follow-up:\s*([^\]]+)\]/i);
-    if (fm) { chips += '<span class="chip">📅 ' + esc(fm[1]) + '</span>'; body = body.replace(fm[0], ""); }
+    if (fm) { chips += '<span class="chip chip-followup">📅 ' + esc(fm[1]) + '</span>'; body = body.replace(fm[0], ""); }
     body = body.replace(/\[File:\s*([^\]]*?)\s*->\s*(https?:\/\/[^\s\]]+)\]/g, function(_, name, url) {
       chips += '<a class="chip" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">📎 ' + esc(name) + '</a>';
       return "";
@@ -870,11 +1060,12 @@ function selectLead(lead, keepScroll, skipHistory) {
   document.getElementById('detCity').value = lead.city || "";
   document.getElementById('detMapLocation').value = HAS_MAP_COL ? (lead.mapLocation || "") : "";
   document.getElementById('detStatus').value = lead.status;
+  setSelectValueWithFallback('detFollowupStatus', lead.followupStatus || "");
   setSearchableValue('detScope', lead.scopeOfWork || "");
   document.getElementById('detQty').value = lead.qty || "";
   setSelectValueWithFallback('detUnit', lead.unit || "");
   setSearchableDisabled('detScope', !IS_ADMIN);
-  ["detPhone", "detEmail", "detAmount", "detCity", "detMapLocation", "detStatus", "detQty", "detUnit"].forEach(function(id) {
+  ["detPhone", "detEmail", "detAmount", "detCity", "detMapLocation", "detStatus", "detFollowupStatus", "detQty", "detUnit"].forEach(function(id) {
     document.getElementById(id).disabled = !IS_ADMIN;
   });
   document.getElementById('editLockNotice').style.display = IS_ADMIN ? "none" : "flex";
@@ -956,6 +1147,7 @@ function openEditRequestForm(skipHistory) {
 
   copyRequestSelectOptions('newCategory', 'editReqCategory', lead.category || "");
   copyRequestSelectOptions('detStatus', 'editReqStatus', lead.status || "");
+  copyRequestSelectOptions('newFollowupStatus', 'editReqFollowupStatus', lead.followupStatus || "");
   copyRequestSelectOptions('newSource', 'editReqSource', lead.source || "");
   copyRequestSelectOptions('detExecSelect', 'editReqSalesExec', lead.salesExec || "");
   copyRequestSelectOptions('detSeniorSelect', 'editReqAssignedTo', lead.assignedTo || "");
@@ -982,6 +1174,7 @@ function submitEditRequest() {
     category: document.getElementById('editReqCategory').value.trim(),
     hospital: document.getElementById('editReqHospital').value.trim(),
     status: document.getElementById('editReqStatus').value.trim(),
+    followupStatus: document.getElementById('editReqFollowupStatus').value.trim(),
     source: document.getElementById('editReqSource').value.trim(),
     salesExec: document.getElementById('editReqSalesExec').value.trim(),
     assignedTo: document.getElementById('editReqAssignedTo').value.trim(),
@@ -1214,10 +1407,37 @@ function parseLeadDateDMY(str) {
   return isNaN(dt.getTime()) ? null : dt;
 }
 
+function syncAssigneeFilterFromDash() {
+  var dashSel = document.getElementById('dashAssignee');
+  var listSel = document.getElementById('filterAssignee');
+  if (dashSel && listSel) listSel.value = dashSel.value || "ALL";
+}
+
 function filterLeadsByStatusFromDash(status) {
+  syncAssigneeFilterFromDash();
   document.getElementById('filterStatus').value = status;
+  var fuSel = document.getElementById('filterFollowupStatus');
+  if (fuSel) fuSel.value = "ALL";
   setFollowupFilter('ALL');
   returnToLeadListView(true);
+  toast("Filtered: " + status);
+}
+
+function filterLeadsByFollowupStatusFromDash(stageName) {
+  syncAssigneeFilterFromDash();
+  document.getElementById('filterStatus').value = "ALL";
+  var fuSel = document.getElementById('filterFollowupStatus');
+  if (fuSel) {
+    var targetVal = (!stageName || stageName === "Not Set") ? "__BLANK__" : stageName;
+    if (targetVal !== "__BLANK__" && !Array.prototype.some.call(fuSel.options, function(o) { return o.value === targetVal; })) {
+      setSelectValueWithFallback('filterFollowupStatus', targetVal);
+    } else {
+      fuSel.value = targetVal;
+    }
+  }
+  setFollowupFilter('ALL');
+  returnToLeadListView(true);
+  toast("Filtered: " + (stageName || "Not Set"));
 }
 
 function buildStatusDonutSvg(items, total) {
@@ -1485,11 +1705,11 @@ function renderAdminDashboard() {
         '<div class="hbar-track"><div class="hbar-fill" style="width:' + ((s.total / maxSc) * 100).toFixed(1) + '%;background:#d9ad00"></div></div></div>';
     }).join('') : '<div class="empty-hist">No scope data</div>') + '</div></div>';
 
-  var fuRows = Object.keys(fuStatusMap).map(function(k) { return fuStatusMap[k]; }).sort(function(a, b) { return b.total - a.total; }).slice(0, 8);
+  var fuRows = Object.keys(fuStatusMap).map(function(k) { return fuStatusMap[k]; }).sort(function(a, b) { return b.total - a.total; });
   var maxFu = Math.max.apply(null, fuRows.map(function(s) { return s.total; }).concat([1]));
-  var fuCard = '<div class="dash-card"><div class="dash-card-h"><h4>Follow-up Status</h4><span>Sheet workflow stage</span></div><div class="hbar-list">' +
+  var fuCard = '<div class="dash-card"><div class="dash-card-h"><h4>Follow-up Status</h4><span>Click stage to filter</span></div><div class="hbar-list">' +
     (fuRows.length ? fuRows.map(function(s) {
-      return '<div class="hbar-item"><div class="hbar-top"><span class="hbar-name">' + esc(s.name) + '</span><span class="hbar-meta"><b>' + s.total + '</b> • ' + fmtINR(s.amt) + '</span></div>' +
+      return '<div class="hbar-item clickable" role="button" tabindex="0" data-fu-stage="' + esc(s.name) + '" onclick="filterLeadsByFollowupStatusFromDash(this.getAttribute(\'data-fu-stage\'))"><div class="hbar-top"><span class="hbar-name">' + esc(s.name) + '</span><span class="hbar-meta"><b>' + s.total + '</b> • ' + fmtINR(s.amt) + '</span></div>' +
         '<div class="hbar-track"><div class="hbar-fill" style="width:' + ((s.total / maxFu) * 100).toFixed(1) + '%;background:#151a22"></div></div></div>';
     }).join('') : '<div class="empty-hist">No follow-up status data</div>') + '</div></div>';
 
@@ -1781,6 +2001,7 @@ async function saveClientUpdate(isRetry) {
       row: rowNum,
       dateStr: document.getElementById('logDate').value,
       status: document.getElementById('detStatus').value,
+      followupStatus: IS_ADMIN ? document.getElementById('detFollowupStatus').value.trim() : undefined,
       phone: document.getElementById('detPhone').value.trim(),
       clientEmail: document.getElementById('detEmail').value.trim(),
       city: document.getElementById('detCity').value.trim(),
@@ -1866,6 +2087,7 @@ function submitNewLead() {
     amount: document.getElementById('newAmount').value.trim(),
     source: document.getElementById('newSource').value,
     status: document.getElementById('newStatus').value,
+    followupStatus: document.getElementById('newFollowupStatus').value.trim(),
     salesExec: IS_ADMIN ? document.getElementById('newExecSelect').value : null,
     assignedSenior: document.getElementById('newSeniorSelect').value,
     scopeOfWork: document.getElementById('newScope').value.trim(),
@@ -1876,7 +2098,7 @@ function submitNewLead() {
   google.script.run
     .withSuccessHandler(function() {
       IS_CREATING_LEAD = false;
-      ["newName","newPhone","newEmail","newHospital","newCity","newMapLocation","newAmount","newQty","newUnit","newRemark"].forEach(function(id) { document.getElementById(id).value = ""; });
+      ["newName","newPhone","newEmail","newHospital","newCity","newMapLocation","newAmount","newQty","newUnit","newFollowupStatus","newRemark"].forEach(function(id) { document.getElementById(id).value = ""; });
       setSearchableValue('newScope', "");
       btn.disabled = false; btn.innerText = "Create Lead";
       toast("✅ Lead created");
@@ -1898,24 +2120,43 @@ if (window.history && typeof window.history.replaceState === "function") {
   try { window.history.replaceState({ view: "list" }, ""); } catch (ignoreHistInit) { }
 }
 
-var savedE = localStorage.getItem("medgenz_email");
-var savedSession = localStorage.getItem("medgenz_session");
-var legacyPin = localStorage.getItem("medgenz_pin");
-if (IS_NETLIFY_PWA) {
-  if (savedE && legacyPin) {
-    doLogin(savedE, legacyPin);
-  } else {
-    localStorage.removeItem("medgenz_pin");
-    restoreCRMSession(savedE || "", "");
-  }
-} else if (savedE && savedSession) {
-  restoreCRMSession(savedE, savedSession);
-} else if (savedE && legacyPin) {
+var savedE = safeStorageGet("medgenz_email");
+var savedSession = safeStorageGet("medgenz_session");
+var legacyPin = safeStorageGet("medgenz_pin");
+var hasActiveSession = safeStorageGet(SESSION_ACTIVE_KEY) === "1";
+var cachedSnapshot = loadCRMSnapshot(savedE);
+
+if (savedE && legacyPin) {
   // One-time migration from the previous version: validate the saved PIN,
   // exchange it for a revocable session token, then erase the PIN locally.
   doLogin(savedE, legacyPin);
+} else if (IS_NETLIFY_PWA) {
+  if (hasActiveSession && cachedSnapshot) {
+    CURRENT_USER_EMAIL = savedE || cachedSnapshot.email || "";
+    CURRENT_SESSION_TOKEN = "";
+    document.getElementById('loginOverlay').style.display = "none";
+    applyCRMData(cachedSnapshot.data);
+    if (navigator.onLine) backgroundRefreshSession(CURRENT_USER_EMAIL, "");
+    else setSyncStatus(true, "Offline (cached)");
+  } else if (hasActiveSession) {
+    restoreCRMSession(savedE || "", "");
+  } else {
+    showManualLogin("");
+    silentCookieRestoreCheck();
+  }
+} else if (savedE && savedSession) {
+  if (cachedSnapshot) {
+    CURRENT_USER_EMAIL = savedE;
+    CURRENT_SESSION_TOKEN = savedSession;
+    document.getElementById('loginOverlay').style.display = "none";
+    applyCRMData(cachedSnapshot.data);
+    if (navigator.onLine) backgroundRefreshSession(savedE, savedSession);
+    else setSyncStatus(true, "Offline (cached)");
+  } else {
+    restoreCRMSession(savedE, savedSession);
+  }
 } else {
-  localStorage.removeItem("medgenz_pin");
+  safeStorageRemove("medgenz_pin");
   showManualLogin("");
 }
   </script>

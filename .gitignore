@@ -1,0 +1,30 @@
+# Local environment secrets and credentials
+.env
+.env.*
+.env.example
+.clasprc.json
+.netlify/
+.deployment.json
+.bridge-secrets.txt
+DEPLOYMENT_STATUS.md
+DEPLOYMENT_LOG.md
+
+# Dependencies and OS files
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Local backups and scratch artifacts
+backups/
+*.log
+
+# Keep only Netlify's required source inputs in the GitHub deployment repo.
+/apps-script/*
+!/apps-script/Index.html
+!/apps-script/Styles.html
+!/apps-script/ClientScript.html
+/scripts/*
+!/scripts/build-netlify.mjs
+/tests/
+/*.md
+/*.ps1

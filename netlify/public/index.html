@@ -1,0 +1,4222 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <base href="/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080c13">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MedGenz CRM">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <title>MedGenz Smart CRM</title>
+    <style>
+    :root {
+      --blue: #151a22;
+      --blue-d: #090d13;
+      --accent: #f2c51a;
+      --accent-d: #d9ad00;
+      --accent-soft: #fff8dc;
+      --ink: #20242b;
+      --mut: #68717d;
+      --line: #e1e4e8;
+      --bg: #f2f3f5;
+      --card: #fff;
+      --r: 12px
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    html,
+    body {
+      margin: 0;
+      overflow-x: hidden
+    }
+
+    body {
+      font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13px;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column
+    }
+
+    button {
+      font-family: inherit
+    }
+
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(145deg, #080c13 0%, #171d27 72%, #d2a900 150%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px
+    }
+
+    .login-card {
+      background: #fff;
+      padding: 28px 24px;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 380px;
+      border-top: 4px solid var(--accent);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, .28)
+    }
+
+    .login-card h2 {
+      margin: 0 0 6px;
+      color: var(--blue);
+      font-size: 22px
+    }
+
+    .header {
+      background: #080c13;
+      color: #fff;
+      padding: 9px 16px;
+      padding-top: calc(9px + env(safe-area-inset-top, 0px));
+      border-bottom: 3px solid var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      flex-shrink: 0
+    }
+
+    .header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: .2px
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0
+    }
+
+    .user-pill {
+      background: rgba(255, 255, 255, .12);
+      border: 1px solid rgba(255, 255, 255, .12);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 46vw
+    }
+
+    .btn-logout {
+      background: rgba(255, 255, 255, .1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, .16);
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600
+    }
+
+
+    .btn-install {
+      border: 1px solid var(--accent-d);
+      background: var(--accent);
+      color: #171b22;
+      border-radius: 8px;
+      padding: 6px 10px;
+      min-height: 34px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap
+    }
+
+    .offline-banner {
+      position: sticky;
+      top: 0;
+      z-index: 80;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      text-align: center;
+      background: var(--accent-soft);
+      color: #463600;
+      border-bottom: 1px solid var(--accent-d);
+      font-weight: 700
+    }
+
+    .btn-offline-retry {
+      background: #463600;
+      color: #fff;
+      border: 0;
+      border-radius: 6px;
+      padding: 5px 10px;
+      min-height: 30px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer
+    }
+
+    .pwa-update-banner {
+      position: sticky;
+      top: 0;
+      z-index: 85;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--blue);
+      color: #fff;
+      border-bottom: 2px solid var(--accent);
+      font-size: 12px;
+      font-weight: 700
+    }
+
+    .btn-update-now {
+      background: var(--accent);
+      color: #171a20;
+      border: 1px solid var(--accent-d);
+      border-radius: 7px;
+      padding: 5px 12px;
+      min-height: 32px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer
+    }
+
+    .session-boot {
+      text-align: center;
+      padding: 8px 4px
+    }
+
+    .session-boot p {
+      color: var(--mut);
+      font-size: 13px;
+      margin: 8px 0 4px
+    }
+
+    .boot-spinner {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 12px;
+      border: 3px solid #e7e9ed;
+      border-top-color: var(--accent-d);
+      border-radius: 50%;
+      animation: mgzSpin .8s linear infinite
+    }
+
+    @keyframes mgzSpin {
+      to { transform: rotate(360deg) }
+    }
+
+    .btn-link {
+      background: transparent;
+      border: 0;
+      color: var(--blue);
+      font-weight: 700;
+      font-size: 12px;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 6px 10px
+    }
+
+    .upload-box {
+      display: grid;
+      gap: 8px
+    }
+
+    .upload-status-box {
+      background: #f8f9fa;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 11px;
+      display: grid;
+      gap: 6px
+    }
+
+    .upload-status-box.is-error {
+      background: #fce8e6;
+      border-color: #f6aea9;
+      color: #8c1d18
+    }
+
+    .upload-status-box.is-success {
+      background: #e6f4ea;
+      border-color: #a8dab5;
+      color: #137333
+    }
+
+    .upload-status-row,
+    .upload-state-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .upload-file-label {
+      font-size: 12px;
+      font-weight: 700;
+      overflow-wrap: anywhere
+    }
+
+    .upload-state-text {
+      font-size: 11.5px;
+      font-weight: 600
+    }
+
+    .btn-clear-file,
+    .btn-retry-inline {
+      background: #fff;
+      border: 1px solid #cfd5dd;
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 4px 10px;
+      min-height: 30px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer
+    }
+
+    .btn-retry-inline {
+      background: var(--accent);
+      border-color: var(--accent-d);
+      color: #171a20
+    }
+
+    .upload-progress-track {
+      height: 8px;
+      background: #e1e4e8;
+      border-radius: 999px;
+      overflow: hidden
+    }
+
+    .upload-progress-fill {
+      height: 100%;
+      background: var(--accent-d);
+      transition: width .2s ease
+    }
+
+    button, .fu-pill, .lead-item, .map-link-inline, .mini-row {
+      touch-action: manipulation
+    }
+
+    .right-panel, .lead-list, .history-box {
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch
+    }
+
+    .card, .btn-primary, .btn-secondary, .btn-add, .btn-analytics, .btn-back {
+      transition: box-shadow .16s ease, transform .16s ease, border-color .16s ease
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent-d);
+      outline-offset: 2px
+    }
+
+    .container {
+      display: flex;
+      flex: 1;
+      min-height: 0
+    }
+
+    .left-panel {
+      width: 350px;
+      max-width: 32%;
+      flex-shrink: 0;
+      background: var(--card);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      min-height: 0
+    }
+
+    .toolbar {
+      padding: 9px;
+      border-bottom: 1px solid var(--line);
+      background: #fff
+    }
+
+    .toolbar-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px
+    }
+
+    input[type=text],
+    input[type=tel],
+    input[type=email],
+    input[type=password],
+    input[type=date],
+    input[type=time],
+    input[type=file],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 9px;
+      border: 1px solid #cfd5dd;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--ink);
+      min-height: 38px
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid rgba(242, 197, 26, .28);
+      border-color: var(--accent-d)
+    }
+
+    input:disabled,
+    select:disabled,
+    textarea:disabled {
+      background: #f0f1f2;
+      color: #68717d;
+      cursor: not-allowed;
+      opacity: 1
+    }
+
+    .btn-add {
+      background: var(--accent);
+      color: #171a20;
+      border: none;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 38px
+    }
+
+    .btn-add:hover {
+      background: var(--accent-d)
+    }
+
+    .fu-dashboard {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-bottom: 8px
+    }
+
+    .fu-pill {
+      border: 1.5px solid var(--line);
+      background: #fff;
+      border-radius: 10px;
+      padding: 5px 2px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.25
+    }
+
+    .fu-pill span {
+      display: block;
+      font-size: 15px;
+      margin-top: 1px
+    }
+
+    .fu-pill.active {
+      border-width: 2px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, .12)
+    }
+
+    .fu-all {
+      color: #3c4043
+    }
+
+    .fu-all.active {
+      background: #e8eaed;
+      border-color: #3c4043
+    }
+
+    .fu-overdue {
+      color: #c5221f;
+      background: #fce8e6;
+      border-color: #f6aea9
+    }
+
+    .fu-overdue.active {
+      border-color: #c5221f
+    }
+
+    .fu-today {
+      color: #137333;
+      background: #e6f4ea;
+      border-color: #a8dab5
+    }
+
+    .fu-today.active {
+      border-color: #137333
+    }
+
+    .fu-upcoming {
+      color: #1967d2;
+      background: #e8f0fe;
+      border-color: #aecbfa
+    }
+
+    .fu-upcoming.active {
+      border-color: #1967d2
+    }
+
+    .count-strip {
+      font-size: 11px;
+      font-weight: 700;
+      color: #242831;
+      background: var(--accent-soft);
+      border: 1px solid #f0e2a8;
+      padding: 6px 8px;
+      border-radius: 7px;
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px
+    }
+
+    .lead-list {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch
+    }
+
+    .lead-item {
+      padding: 8px 10px;
+      border-bottom: 1px solid #eceef1;
+      cursor: pointer;
+      border-left: 4px solid #cfd5dd
+    }
+
+    .lead-item:hover {
+      filter: brightness(.97)
+    }
+
+    .lead-item.active {
+      background: #fffbed;
+      box-shadow: inset 0 0 0 1px var(--accent-d)
+    }
+
+    .lead-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px
+    }
+
+    .lead-name {
+      font-weight: 700;
+      font-size: 13px;
+      overflow-wrap: anywhere
+    }
+
+    .lead-sub {
+      font-size: 11px;
+      color: var(--mut);
+      margin-top: 2px;
+      overflow-wrap: anywhere
+    }
+
+    .amt-tag {
+      color: #137333;
+      font-weight: 700
+    }
+
+    .exec-chip {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid transparent
+    }
+
+    .fu-tag {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #fef7e0;
+      color: #b06000
+    }
+
+    .fu-tag.overdue {
+      background: #fce8e6;
+      color: #c5221f
+    }
+
+    .fu-tag.today {
+      background: #e6f4ea;
+      color: #137333
+    }
+
+    .status-badge {
+      padding: 2px 7px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap
+    }
+
+    .st-HOT {
+      background: #fce8e6;
+      color: #c5221f
+    }
+
+    .st-WARM {
+      background: #fef7e0;
+      color: #b06000
+    }
+
+    .st-COLD {
+      background: #e8eaed;
+      color: #3c4043
+    }
+
+    .st-CONVERTED {
+      background: #e6f4ea;
+      color: #137333
+    }
+
+    .st-LOST {
+      background: #202124;
+      color: #fff
+    }
+
+    .right-panel {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      min-width: 0
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--r);
+      padding: 14px;
+      border: 1px solid #e7e9ed;
+      box-shadow: 0 3px 12px rgba(16, 24, 40, .055);
+      margin-bottom: 12px
+    }
+
+    .card h3 {
+      margin: 0 0 12px;
+      color: var(--blue);
+      font-size: 16px
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 11px;
+      margin: 9px 0 4px;
+      color: #3c4043
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 9px
+    }
+
+    .grid-scope {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 9px
+    }
+
+    .ss-wrap {
+      position: relative
+    }
+
+    .ss-control {
+      position: relative;
+      display: flex;
+      align-items: center
+    }
+
+    .ss-input {
+      padding-right: 48px !important
+    }
+
+    .ss-clear {
+      display: none;
+      position: absolute;
+      right: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: 0;
+      color: var(--mut);
+      font-size: 16px;
+      line-height: 1;
+      padding: 4px 6px;
+      cursor: pointer
+    }
+
+    .ss-clear:hover {
+      color: var(--ink)
+    }
+
+    .ss-wrap.has-value:not(.disabled) .ss-clear {
+      display: block
+    }
+
+    .ss-arrow {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--mut);
+      font-size: 12px;
+      pointer-events: none
+    }
+
+    .ss-menu {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      max-height: 240px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid #cfd5dd;
+      border-radius: 8px;
+      box-shadow: 0 10px 26px rgba(16, 24, 40, .16);
+      z-index: 80;
+      padding: 4px
+    }
+
+    .ss-wrap.open .ss-menu {
+      display: block
+    }
+
+    .ss-opt {
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--ink);
+      overflow-wrap: anywhere
+    }
+
+    .ss-opt:hover,
+    .ss-opt.active {
+      background: var(--accent-soft);
+      color: #171a20
+    }
+
+    .ss-opt.selected {
+      font-weight: 700;
+      background: #fef3c7
+    }
+
+    .ss-empty {
+      padding: 10px;
+      font-size: 12px;
+      color: var(--mut);
+      text-align: center
+    }
+
+    .btn-analytics {
+      background: #151a22;
+      color: var(--accent);
+      border: 1px solid #2b323f;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 38px;
+      flex: 1
+    }
+
+    .btn-analytics:hover {
+      background: #232a36
+    }
+
+    #adminEditsToolbar .btn-add {
+      flex: 1
+    }
+
+    .edit-invalid-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #fce8e6;
+      border: 1px solid #f6aea9;
+      color: #8c1d18;
+      font-size: 12px
+    }
+
+    .edit-invalid-box label {
+      color: #8c1d18;
+      margin-top: 6px
+    }
+
+    /* ===== ADMIN ANALYTICS DASHBOARD ===== */
+    .dash-topbar {
+      background: var(--card);
+      border: 1px solid #e7e9ed;
+      border-radius: var(--r);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 3px 12px rgba(16, 24, 40, .055)
+    }
+
+    .dash-topbar h3 {
+      margin: 0;
+      color: var(--blue);
+      font-size: 17px
+    }
+
+    .dash-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center
+    }
+
+    .dash-controls select {
+      width: auto;
+      min-width: 130px;
+      min-height: 36px;
+      padding: 6px 8px;
+      font-size: 12px
+    }
+
+    .dash-controls .btn-secondary {
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 12px
+    }
+
+    .dash-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid #e7e9ed;
+      border-top: 3px solid var(--accent);
+      border-radius: var(--r);
+      padding: 11px 13px;
+      box-shadow: 0 2px 8px rgba(16, 24, 40, .045)
+    }
+
+    .kpi-card.k-green { border-top-color: #137333 }
+    .kpi-card.k-red { border-top-color: #c5221f }
+    .kpi-card.k-blue { border-top-color: #1a73e8 }
+    .kpi-card.k-amber { border-top-color: #e09600 }
+    .kpi-card.k-dark { border-top-color: #151a22 }
+
+    .kpi-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--mut);
+      text-transform: uppercase;
+      letter-spacing: .3px
+    }
+
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--blue);
+      margin: 3px 0 2px;
+      line-height: 1.15
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--mut);
+      line-height: 1.35
+    }
+
+    .dash-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px
+    }
+
+    .dash-card {
+      background: var(--card);
+      border: 1px solid #e7e9ed;
+      border-radius: var(--r);
+      padding: 14px;
+      box-shadow: 0 3px 12px rgba(16, 24, 40, .055);
+      min-width: 0
+    }
+
+    .dash-card.wide {
+      grid-column: 1 / -1
+    }
+
+    .dash-card-h {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 10px
+    }
+
+    .dash-card-h h4 {
+      margin: 0;
+      font-size: 14px;
+      color: var(--blue)
+    }
+
+    .dash-card-h span {
+      font-size: 11px;
+      color: var(--mut);
+      font-weight: 600
+    }
+
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap
+    }
+
+    .donut-svg {
+      width: 156px;
+      height: 156px;
+      flex-shrink: 0
+    }
+
+    .donut-legend {
+      flex: 1;
+      min-width: 170px;
+      display: grid;
+      gap: 6px
+    }
+
+    .donut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: #f8f9fa;
+      cursor: pointer;
+      font-size: 12px;
+      border: 1px solid transparent
+    }
+
+    .donut-row:hover {
+      border-color: var(--accent-d);
+      background: var(--accent-soft)
+    }
+
+    .donut-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0
+    }
+
+    .donut-right {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap
+    }
+
+    .hbar-list {
+      display: grid;
+      gap: 8px
+    }
+
+    .hbar-item {
+      display: grid;
+      gap: 3px
+    }
+
+    .hbar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 12px
+    }
+
+    .hbar-name {
+      font-weight: 700;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    .hbar-meta {
+      font-size: 11px;
+      color: var(--mut);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums
+    }
+
+    .hbar-track {
+      height: 10px;
+      background: #eef1f4;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex
+    }
+
+    .hbar-fill {
+      height: 100%;
+      transition: width .25s ease
+    }
+
+    .dash-table-wrap {
+      overflow-x: auto
+    }
+
+    .dash-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px
+    }
+
+    .dash-table th {
+      text-align: left;
+      padding: 7px 6px;
+      border-bottom: 2px solid var(--line);
+      color: var(--mut);
+      font-size: 11px;
+      white-space: nowrap
+    }
+
+    .dash-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid #f0f2f5;
+      vertical-align: middle
+    }
+
+    .dash-table tr.clickable:hover {
+      background: var(--accent-soft);
+      cursor: pointer
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap
+    }
+
+    .svg-chart {
+      width: 100%;
+      height: auto;
+      display: block
+    }
+
+    .dash-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px
+    }
+
+    .mini-list {
+      display: grid;
+      gap: 6px
+    }
+
+    .mini-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fafbfc;
+      cursor: pointer;
+      font-size: 12px
+    }
+
+    .mini-row:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent-d)
+    }
+
+    .calendar-box {
+      background: #fff9e4;
+      padding: 10px;
+      border-radius: 9px;
+      margin-top: 11px;
+      border: 1px solid #f0e1a8
+    }
+
+    .calendar-box label {
+      color: #34302a;
+      margin-top: 0
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px
+    }
+
+    .action-bar button {
+      border: none;
+      color: #fff;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      min-height: 38px
+    }
+
+    .btn-wa {
+      background: #25D366
+    }
+
+    .btn-mail {
+      background: #ea4335
+    }
+
+    .btn-map {
+      background: #1a73e8
+    }
+
+    .map-link-inline {
+      color: #8a6a00;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #171a20;
+      border: 1px solid var(--accent-d);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 12px;
+      min-height: 42px
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-d)
+    }
+
+    .btn-primary:disabled {
+      background: #c4c7c5;
+      cursor: not-allowed
+    }
+
+    .btn-secondary {
+      background: #f4f5f6;
+      border: 1px solid #dfe2e6;
+      color: var(--blue);
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 40px
+    }
+
+    .btn-secondary:hover {
+      background: #e9ebee
+    }
+
+    .btn-secondary:disabled {
+      opacity: .6;
+      cursor: not-allowed
+    }
+
+    .edit-lock-notice {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border: 1px solid #f0e1a8;
+      border-radius: 10px;
+      background: #fff9e4;
+      color: #3c4043;
+      font-size: 13px
+    }
+
+    .edit-view-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px
+    }
+
+    .edit-view-heading h3,
+    .edit-view-heading p {
+      margin-top: 0
+    }
+
+    .edit-view-help {
+      color: var(--mut);
+      font-size: 13px;
+      line-height: 1.45
+    }
+
+    .edit-back-button {
+      margin-bottom: 12px
+    }
+
+    .edit-request-card {
+      padding: 14px;
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #f8fafc
+    }
+
+    .edit-request-meta {
+      color: var(--mut);
+      font-size: 12px;
+      margin: 4px 0 10px
+    }
+
+    .edit-request-changes {
+      display: grid;
+      gap: 6px;
+      overflow-wrap: anywhere
+    }
+
+    .edit-request-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px
+    }
+
+    .btn-approve,
+    .btn-reject {
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 14px;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer
+    }
+
+    .btn-approve {
+      background: #137333
+    }
+
+    .btn-reject {
+      background: #c5221f
+    }
+
+    .btn-back {
+      display: none;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--blue);
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      min-height: 42px
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px
+    }
+
+    .history-box {
+      max-height: 520px;
+      overflow-y: auto;
+      padding: 2px
+    }
+
+    .msg {
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+      border-left: 6px solid #1a73e8;
+      background: #e8f0fe;
+      color: #1f2328;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .08)
+    }
+
+    .msg-h {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-size: 12px
+    }
+
+    .msg-who {
+      font-weight: 800
+    }
+
+    .msg-who-link {
+      color: inherit;
+      text-decoration: none
+    }
+
+    .msg-who-link:hover {
+      text-decoration: underline
+    }
+
+    .msg-d {
+      opacity: .75;
+      font-weight: 600;
+      white-space: nowrap
+    }
+
+    .msg-b {
+      white-space: pre-wrap;
+      font-size: 13px;
+      line-height: 1.5;
+      overflow-wrap: anywhere
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px
+    }
+
+    .chip {
+      display: inline-block;
+      background: rgba(255, 255, 255, .7);
+      color: #1f2328;
+      padding: 4px 10px;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid rgba(0, 0, 0, .12);
+      overflow-wrap: anywhere
+    }
+
+    a.chip {
+      color: #0b57d0
+    }
+
+    .empty-hist {
+      color: var(--mut);
+      padding: 8px
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      background: #202124;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 24px;
+      font-weight: 600;
+      font-size: 13px;
+      z-index: 2000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s
+    }
+
+    .toast.show {
+      opacity: 1
+    }
+
+    .lead-scope {
+      font-size: 10px;
+      color: #3c4043;
+      margin-top: 2px;
+      font-weight: 600;
+      overflow-wrap: anywhere
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px
+    }
+
+    .lead-top {
+      align-items: flex-start
+    }
+
+    .lead-name {
+      flex: 1;
+      min-width: 0
+    }
+
+    .lead-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0
+    }
+
+    .lt {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #f1f3f4;
+      color: #3c4043;
+      white-space: nowrap
+    }
+
+    .lt.d-g {
+      background: #e6f4ea;
+      color: #137333
+    }
+
+    .lt.d-a {
+      background: #fef7e0;
+      color: #b06000
+    }
+
+    .lt.d-r {
+      background: #fce8e6;
+      color: #c5221f
+    }
+
+    /* ===== COMPACT SUMMARY CARD ===== */
+    .sticky-sum {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 3px 10px rgba(16, 24, 40, .14)
+    }
+
+    .sum-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 6px 12px
+    }
+
+    .sum-left {
+      flex: 1 1 240px;
+      min-width: 0
+    }
+
+    .sum-left h3 {
+      margin: 0 0 2px;
+      font-size: 15px;
+      line-height: 1.25;
+      overflow-wrap: anywhere
+    }
+
+    .sum-meta {
+      font-size: 11.5px;
+      color: var(--mut);
+      overflow-wrap: anywhere;
+      line-height: 1.35
+    }
+
+    .sum-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex: 0 1 auto
+    }
+
+    .sum-badges {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end
+    }
+
+    .sum-badges .exec-chip {
+      font-size: 10.5px;
+      padding: 1px 7px
+    }
+
+    .sticky-sum .action-bar {
+      margin-top: 0;
+      gap: 5px;
+      flex-wrap: nowrap
+    }
+
+    .sticky-sum .action-bar button {
+      padding: 4px 10px;
+      min-height: 28px;
+      font-size: 11.5px;
+      border-radius: 7px;
+      white-space: nowrap;
+      line-height: 1.2
+    }
+
+    .stat-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px
+    }
+
+    .stat {
+      background: #f8f8f7;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 3px 9px;
+      flex: 0 0 auto;
+      min-width: 0
+    }
+
+    .stat small {
+      display: block;
+      font-size: 10px;
+      color: var(--mut);
+      font-weight: 600;
+      margin-bottom: 0;
+      line-height: 1.3;
+      white-space: nowrap
+    }
+
+    .stat b {
+      font-size: 12.5px;
+      line-height: 1.3;
+      white-space: nowrap
+    }
+
+    .stat .exec-chip {
+      white-space: nowrap;
+      font-size: 10.5px;
+      padding: 0 7px
+    }
+
+    .stat.wide {
+      flex: 1 1 140px
+    }
+
+    .stat.wide b {
+      white-space: normal;
+      overflow-wrap: anywhere
+    }
+
+    @media (max-width:820px) {
+      body {
+        height: auto;
+        min-height: 100vh;
+        display: block
+      }
+
+      .container {
+        display: block
+      }
+
+      .left-panel {
+        width: 100%;
+        max-width: none;
+        border-right: none
+      }
+
+      .lead-list {
+        overflow: visible
+      }
+
+      .right-panel {
+        display: none;
+        padding: 10px;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px))
+      }
+
+      .container.show-right .left-panel {
+        display: none
+      }
+
+      .container.show-right .right-panel {
+        display: block
+      }
+
+      .btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        position: sticky;
+        top: calc(var(--hdr, 56px) + 6px);
+        z-index: 30;
+        box-shadow: 0 2px 8px rgba(16, 24, 40, .1)
+      }
+
+      .desktop-only-back {
+        display: none !important
+      }
+
+      .fu-pill {
+        min-height: 44px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center
+      }
+
+      .lead-item {
+        padding: 11px 12px
+      }
+
+      .stat-grid {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        margin-top: 6px
+      }
+
+      .stat.wide {
+        flex: 0 0 auto;
+        min-width: 150px
+      }
+
+      .sticky-sum {
+        position: static;
+        padding: 10px 12px
+      }
+
+      .sum-right {
+        align-items: flex-start;
+        width: 100%
+      }
+
+      .sum-badges {
+        justify-content: flex-start
+      }
+
+      .sticky-sum .action-bar {
+        width: 100%
+      }
+
+      .sticky-sum .action-bar button {
+        flex: 1 1 0;
+        padding: 6px 4px;
+        min-height: 32px
+      }
+
+      .grid-3,
+      .grid-2,
+      .grid-scope,
+      .dash-grid,
+      .dash-split {
+        grid-template-columns: 1fr
+      }
+
+      .dash-kpis {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .calendar-box .grid-3 {
+        grid-template-columns: 1fr
+      }
+
+      input,
+      select,
+      textarea {
+        font-size: 16px !important
+      }
+
+      .card {
+        padding: 12px
+      }
+
+      .header h2 {
+        font-size: 14px
+      }
+
+      #saveBtn {
+        position: sticky;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 6px 18px rgba(21, 26, 34, .28);
+        z-index: 5
+      }
+
+      .history-box {
+        max-height: none
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important
+      }
+    }
+
+    @media (max-width:480px) {
+      .header {
+        padding-left: 10px;
+        padding-right: 10px
+      }
+
+      .header h2 {
+        font-size: 13px
+      }
+
+      .header-right {
+        gap: 5px
+      }
+
+      .user-pill {
+        max-width: 39vw;
+        padding: 4px 7px;
+        font-size: 10px
+      }
+
+      .btn-logout {
+        padding: 6px 8px
+      }
+
+      .btn-install {
+        padding: 6px 8px;
+        font-size: 11px
+      }
+
+      .toolbar {
+        padding: 8px
+      }
+
+      .fu-pill {
+        font-size: 9px
+      }
+
+      .fu-pill span {
+        font-size: 14px
+      }
+
+      .lead-item {
+        padding: 8px 9px
+      }
+
+      .edit-view-heading {
+        align-items: flex-start
+      }
+
+      .dash-kpis {
+        grid-template-columns: 1fr
+      }
+    }
+  </style>
+
+</head>
+
+<body>
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+      <div id="sessionBootState" class="session-boot" style="display:none">
+        <div class="boot-spinner" aria-hidden="true"></div>
+        <h2>MedGenz Smart CRM</h2>
+        <p id="sessionBootMsg">Restoring your authenticated session...</p>
+        <button type="button" class="btn-secondary" id="bootRetryBtn" style="display:none;width:100%;margin-top:10px"
+          onclick="retrySessionRestore()">Retry Connection</button>
+        <button type="button" class="btn-link" id="bootSwitchBtn" style="display:none;margin-top:8px"
+          onclick="showManualLogin()">Sign in with another account</button>
+      </div>
+      <div id="loginFormWrap">
+        <h2>MedGenz CRM Login</h2>
+        <p style="font-size:12px;color:#5f6368;margin:0 0 10px">Apni official Email ID aur 4-digit PIN daalein</p>
+        <label for="loginEmail">Email ID:</label>
+        <input type="email" id="loginEmail" placeholder="e.g. komal.medgenz@gmail.com" autocomplete="username">
+        <label for="loginPin">4-Digit PIN:</label>
+        <input type="password" id="loginPin" maxlength="4" inputmode="numeric" placeholder="****"
+          autocomplete="current-password">
+        <button class="btn-primary" id="loginBtn" onclick="doLogin()">Login to CRM</button>
+        <div id="loginErr" role="alert" style="color:#c5221f;font-size:12px;margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="header">
+    <h2>MedGenz Smart CRM 2026</h2>
+    <div class="header-right">
+      <div class="user-pill" id="userBadge">Loading...</div>
+      <button type="button" class="btn-install" id="installAppBtn" style="display:none"
+        aria-label="Install MedGenz CRM">Install</button>
+      <button type="button" class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="pwa-update-banner" id="pwaUpdateBanner" role="status" aria-live="polite" style="display:none">
+    <span>A newer version of MedGenz CRM is ready.</span>
+    <button type="button" class="btn-update-now" id="pwaUpdateBtn">Update Now</button>
+  </div>
+
+  <div class="offline-banner" id="offlineBanner" role="status" aria-live="polite" style="display:none">
+    <span>You are offline. Viewing cached shell only — saving and live CRM updates require internet.</span>
+    <button type="button" class="btn-offline-retry" id="offlineRetryBtn" onclick="retryConnection()">Retry</button>
+  </div>
+
+  <div class="container" id="mainContainer">
+    <div class="left-panel">
+      <div class="toolbar">
+        <div class="toolbar-row" id="adminEditsToolbar" style="display:none">
+          <button type="button" class="btn-add" onclick="openAdminEditsView()">Edits (<span
+              id="pendingEditCount">0</span>)</button>
+          <button type="button" class="btn-analytics" onclick="openAdminDashboard()">📊 Analytics</button>
+        </div>
+        <div class="fu-dashboard">
+          <div class="fu-pill fu-all active" id="pill-ALL" onclick="setFollowupFilter('ALL')">All
+            Leads<span id="cnt-ALL">0</span></div>
+          <div class="fu-pill fu-overdue" id="pill-OVERDUE" onclick="setFollowupFilter('OVERDUE')">⚠️
+            Overdue<span id="cnt-OVERDUE">0</span></div>
+          <div class="fu-pill fu-today" id="pill-TODAY" onclick="setFollowupFilter('TODAY')">📅
+            Today<span id="cnt-TODAY">0</span></div>
+          <div class="fu-pill fu-upcoming" id="pill-UPCOMING" onclick="setFollowupFilter('UPCOMING')">🗓️ Next
+            7d<span id="cnt-UPCOMING">0</span></div>
+        </div>
+        <div class="toolbar-row">
+          <input type="text" id="searchInput" placeholder="Search client, phone, hospital..."
+            oninput="debouncedRenderLeads()">
+          <button type="button" class="btn-add" onclick="openNewLeadForm()">+ New Lead</button>
+        </div>
+        <div class="toolbar-row" style="margin-bottom:0">
+          <select id="filterStatus" onchange="renderLeads()">
+            <option value="ALL">All Status</option>
+            <option value="HOT">HOT</option>
+            <option value="WARM">WARM</option>
+            <option value="COLD">COLD</option>
+            <option value="CONVERTED">CONVERTED</option>
+            <option value="LOST">LOST</option>
+          </select>
+          <select id="filterAssignee" onchange="renderLeads()" style="display:none">
+            <option value="ALL">All Team / Seniors</option>
+          </select>
+        </div>
+        <div class="count-strip">
+          <span id="filteredCountText">Showing: 0 Leads</span><span id="filteredAmountText">₹0</span>
+        </div>
+      </div>
+      <div class="lead-list" id="leadList"></div>
+    </div>
+
+    <div class="right-panel">
+      <button type="button" class="btn-back" id="mobileBackBtn" onclick="navigateBack()">← Back</button>
+
+      <div id="emptyView" class="card" style="text-align:center;padding:40px 20px">
+        <h3>Left side se koi Client select karein</h3>
+        <p style="color:#5f6368">Upar <b>⚠️ Overdue</b> ya <b>📅 Today</b> par click karke aaj ki calls/visits dekhein.
+        </p>
+      </div>
+
+      <div id="detailView" style="display:none">
+        <div class="card sticky-sum">
+          <div class="sum-top">
+            <div class="sum-left">
+              <h3 id="detName">Client Name</h3>
+              <div id="detMeta" class="sum-meta"></div>
+            </div>
+            <div class="sum-right">
+              <div class="sum-badges">
+                <span id="detExecBadge" class="exec-chip"></span>
+                <span id="detSeniorBadge" class="exec-chip"></span>
+              </div>
+              <div class="action-bar">
+                <button type="button" class="btn-wa" onclick="openWhatsApp()">💬 WhatsApp</button>
+                <button type="button" class="btn-mail" onclick="openEmailClient()">✉️ Email</button>
+                <button type="button" class="btn-map" onclick="openGoogleMaps()">📍 Maps</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-grid" id="detStats"></div>
+        </div>
+        <div class="card">
+          <div class="edit-lock-notice" id="editLockNotice" style="display:none">
+            <span>Lead details are locked after creation. Request changes from an admin.</span>
+            <button type="button" class="btn-secondary" onclick="openEditRequestForm()">Request Edit</button>
+          </div>
+          <div class="grid-3">
+            <div><label for="detPhone">Contact Number (WhatsApp):</label><input type="tel" id="detPhone"
+                placeholder="e.g. 9876543210">
+            </div>
+            <div><label for="detEmail">Client Email ID:</label><input type="email" id="detEmail"
+                placeholder="e.g. doctor@gmail.com">
+            </div>
+            <div><label for="detAmount">Deal Amount (₹):</label><input type="text" id="detAmount" inputmode="decimal"
+                placeholder="e.g. 50000">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div><label for="detCity">Address / City:</label><input type="text" id="detCity" placeholder="e.g. Delhi">
+            </div>
+            <div id="detMapLocationWrap"><label for="detMapLocation">📍 Full Address / Google Maps Link:</label><input
+                type="text" id="detMapLocation" placeholder="Address ya Maps URL paste karein">
+            </div>
+          </div>
+          <div class="grid-scope">
+            <div><label>🛠 Scope of Work:</label>
+              <div class="ss-wrap" id="ss-detScope">
+                <input type="hidden" id="detScope" value="">
+                <div class="ss-control">
+                  <input type="text" class="ss-input" placeholder="Search Scope of Work..." autocomplete="off">
+                  <button type="button" class="ss-clear" title="Clear" aria-label="Clear selection">&times;</button>
+                  <span class="ss-arrow">▾</span>
+                </div>
+                <div class="ss-menu" role="listbox"></div>
+              </div>
+            </div>
+            <div><label for="detQty">QTY:</label><input type="text" id="detQty" inputmode="decimal"
+                placeholder="e.g. 1"></div>
+            <div><label for="detUnit">UNIT:</label><select id="detUnit">
+                <option value="">-- Select Unit --</option>
+              </select></div>
+          </div>
+          <div class="grid-2">
+            <div><label for="logDate">Log Date:</label><input type="date" id="logDate"></div>
+            <div><label for="detStatus">Lead Status:</label>
+              <select id="detStatus">
+                <option value="HOT">HOT</option>
+                <option value="WARM">WARM</option>
+                <option value="COLD">COLD</option>
+                <option value="CONVERTED">CONVERTED</option>
+                <option value="LOST">LOST</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="adminReassignBox" class="grid-2" style="display:none">
+            <div><label for="detExecSelect">Sales Executive (Col I):</label>
+              <select id="detExecSelect">
+                <option value="Mrs. Komal">Mrs. Komal</option>
+                <option value="Mr. Kishan">Mr. Kishan</option>
+                <option value="Mr. Mozzamil">Mr. Mozzamil</option>
+                <option value="Mrs. Sanjana">Mrs. Sanjana</option>
+                <option value="Mr. Sahil">Mr. Sahil</option>
+                <option value="Mr. Vishal">Mr. Vishal</option>
+              </select>
+            </div>
+            <div><label for="detSeniorSelect">Senior Support / Closer (Col J):</label>
+              <select id="detSeniorSelect">
+                <option value="Mr. Vishal">Mr. Vishal</option>
+                <option value="Mr. Ramanand">Mr. Ramanand</option>
+                <option value="Mr. Krishna">Mr. Krishna</option>
+                <option value="Mr. Abid">Mr. Abid</option>
+                <option value="Mrs. Komal">Mrs. Komal</option>
+              </select>
+            </div>
+          </div>
+
+          <label for="logNote">Conversation / Remark:</label>
+          <textarea id="logNote" rows="3" placeholder="Client se kya baat hui..."></textarea>
+
+          <div class="calendar-box">
+            <label>📅 Schedule Next Follow-up / Meeting / Site Visit:</label>
+            <div class="grid-3">
+              <div>
+                <select id="followupType">
+                  <option value="Call Follow-up">📞 Call Follow-up</option>
+                  <option value="Online Demo">💻 Online Demo</option>
+                  <option value="Hospital / Site Visit">🏥 Hospital / Site Visit</option>
+                  <option value="Office Meeting">🤝 Office Meeting</option>
+                </select>
+              </div>
+              <div><input type="date" id="followupDate"></div>
+              <div><input type="time" id="followupTime" value="11:00"></div>
+            </div>
+          </div>
+
+          <label for="clientFile">📎 Attach File (PDF, CAD/DWG, Photo, Quotation — up to 25 MB):</label>
+          <div class="upload-box">
+            <input type="file" id="clientFile"
+              accept=".pdf,.dwg,.dxf,.step,.stp,.iges,.igs,.rvt,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.rar,.7z">
+            <div id="uploadStatusBox" class="upload-status-box" style="display:none" aria-live="polite">
+              <div class="upload-status-row">
+                <span id="uploadFileLabel" class="upload-file-label"></span>
+                <button type="button" class="btn-clear-file" id="clearFileBtn"
+                  onclick="clearSelectedUpload()">Remove</button>
+              </div>
+              <div class="upload-progress-track" id="uploadProgressTrack" style="display:none">
+                <div class="upload-progress-fill" id="uploadProgressFill" style="width:0%"></div>
+              </div>
+              <div class="upload-state-row">
+                <span id="uploadStateText" class="upload-state-text"></span>
+                <button type="button" class="btn-retry-inline" id="retrySaveBtn" style="display:none"
+                  onclick="saveClientUpdate(true)">Retry</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary" id="saveBtn" onclick="saveClientUpdate()">Save Remark & Sync
+            Calendar</button>
+        </div>
+
+        <div class="card">
+          <h3>Conversation History & Files</h3>
+          <div class="legend" id="histLegend"></div>
+          <div class="history-box" id="detHistory"></div>
+        </div>
+      </div>
+
+      <div id="newLeadView" class="card" style="display:none">
+        <div class="edit-view-heading">
+          <h3>+ Add New Client Lead</h3>
+          <button type="button" class="btn-secondary desktop-only-back" onclick="navigateBack()">← Back</button>
+        </div>
+        <div class="grid-3">
+          <div><label for="newName">Client / Lead Name *:</label><input type="text" id="newName"
+              placeholder="e.g. Dr. Amit Verma">
+          </div>
+          <div><label for="newPhone">Contact Number (WhatsApp):</label><input type="tel" id="newPhone"
+              placeholder="e.g. 9876543210">
+          </div>
+          <div><label for="newEmail">Client Email ID:</label><input type="email" id="newEmail"
+              placeholder="e.g. doctor@gmail.com">
+          </div>
+        </div>
+        <div class="grid-3">
+          <div><label for="newCategory">Category:</label>
+            <select id="newCategory">
+              <option value="Architect">Architect</option>
+              <option value="College/Institution">College/Institution</option>
+              <option value="Contractor">Contractor</option>
+              <option value="Doctor" selected>Doctor</option>
+              <option value="Hospital Manager">Hospital Manager</option>
+              <option value="Hospital staff">Hospital staff</option>
+              <option value="Interior Designer">Interior Designer</option>
+              <option value="Owner">Owner</option>
+              <option value="Personal">Personal</option>
+              <option value="Purchase Team">Purchase Team</option>
+              <option value="Chief Engineer">Chief Engineer</option>
+            </select>
+          </div>
+          <div><label for="newHospital">Hospital / Company:</label><input type="text" id="newHospital"
+              placeholder="e.g. City Hospital">
+          </div>
+          <div><label for="newCity">Address / City:</label><input type="text" id="newCity" placeholder="e.g. Delhi">
+          </div>
+        </div>
+        <div id="newMapLocationWrap"><label for="newMapLocation">📍 Full Address / Google Maps Link:</label><input
+            type="text" id="newMapLocation" placeholder="Client ka full address ya Google Maps link paste karein">
+        </div>
+        <div class="grid-scope">
+          <div><label>🛠 Scope of Work:</label>
+            <div class="ss-wrap" id="ss-newScope">
+              <input type="hidden" id="newScope" value="">
+              <div class="ss-control">
+                <input type="text" class="ss-input" placeholder="Search Scope of Work..." autocomplete="off">
+                <button type="button" class="ss-clear" title="Clear" aria-label="Clear selection">&times;</button>
+                <span class="ss-arrow">▾</span>
+              </div>
+              <div class="ss-menu" role="listbox"></div>
+            </div>
+          </div>
+          <div><label for="newQty">QTY:</label><input type="text" id="newQty" inputmode="decimal" placeholder="e.g. 1">
+          </div>
+          <div><label for="newUnit">UNIT:</label><select id="newUnit">
+              <option value="">-- Select Unit --</option>
+            </select></div>
+        </div>
+        <div class="grid-3">
+          <div><label for="newAmount">Deal Amount (₹):</label><input type="text" id="newAmount" inputmode="decimal"
+              placeholder="e.g. 50000">
+          </div>
+          <div><label for="newSource">Lead Came From:</label>
+            <select id="newSource">
+              <option value="Indiamart" selected>Indiamart</option>
+              <option value="Referral">Referral</option>
+              <option value="Organic">Organic</option>
+              <option value="Online ads">Online ads</option>
+              <option value="Data Calling">Data Calling</option>
+              <option value="Ground Level Visit">Ground Level Visit</option>
+              <option value="Trade India">Trade India</option>
+            </select>
+          </div>
+          <div><label for="newStatus">Initial Status:</label>
+            <select id="newStatus">
+              <option value="WARM">WARM</option>
+              <option value="HOT">HOT</option>
+              <option value="COLD">COLD</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div id="adminNewExecBox" style="display:none"><label for="newExecSelect">Sales Executive (Col I):</label>
+            <select id="newExecSelect">
+              <option value="Mrs. Komal">Mrs. Komal</option>
+              <option value="Mr. Kishan">Mr. Kishan</option>
+              <option value="Mr. Mozzamil">Mr. Mozzamil</option>
+              <option value="Mrs. Sanjana">Mrs. Sanjana</option>
+              <option value="Mr. Sahil">Mr. Sahil</option>
+              <option value="Mr. Vishal">Mr. Vishal</option>
+            </select>
+          </div>
+          <div><label for="newSeniorSelect">Senior Support / Closer (Col J):</label>
+            <select id="newSeniorSelect">
+              <option value="Mr. Vishal">Mr. Vishal (Team Head)</option>
+              <option value="Mr. Ramanand">Mr. Ramanand</option>
+              <option value="Mr. Krishna">Mr. Krishna</option>
+              <option value="Mr. Abid">Mr. Abid</option>
+              <option value="Mrs. Komal">Mrs. Komal</option>
+            </select>
+          </div>
+        </div>
+        <label for="newRemark">First Remark / Conversation:</label>
+        <textarea id="newRemark" rows="3" placeholder="Pehli baat-cheet ki details..."></textarea>
+        <button type="button" class="btn-primary" id="createBtn" onclick="submitNewLead()">Create Lead</button>
+      </div>
+
+      <div id="editRequestView" class="card" style="display:none">
+        <div class="edit-view-heading">
+          <h3>Request Lead Changes</h3>
+          <button type="button" class="btn-secondary desktop-only-back" onclick="navigateBack()">Cancel</button>
+        </div>
+        <p class="edit-view-help">Only changed fields are sent to the admin for approval. Your request will not change
+          the lead until it is approved.</p>
+        <div class="grid-2">
+          <div><label for="editReqLeadName">Client / Lead Name:</label><input type="text" id="editReqLeadName"></div>
+          <div><label for="editReqCategory">Category:</label><select id="editReqCategory"></select></div>
+          <div><label for="editReqHospital">Hospital / Company:</label><input type="text" id="editReqHospital"></div>
+          <div><label for="editReqStatus">Lead Status:</label><select id="editReqStatus">
+              <option value="HOT">HOT</option>
+              <option value="WARM">WARM</option>
+              <option value="COLD">COLD</option>
+              <option value="CONVERTED">CONVERTED</option>
+              <option value="LOST">LOST</option>
+            </select></div>
+          <div><label for="editReqSource">Lead Came From:</label><select id="editReqSource"></select></div>
+          <div><label for="editReqSalesExec">Sales Executive:</label><select id="editReqSalesExec"></select></div>
+          <div><label for="editReqAssignedTo">Senior Support / Closer:</label><select id="editReqAssignedTo"></select>
+          </div>
+          <div><label for="editReqPhone">Contact Number:</label><input type="tel" id="editReqPhone"></div>
+          <div><label for="editReqClientEmail">Client Email:</label><input type="email" id="editReqClientEmail"></div>
+          <div><label for="editReqAmount">Deal Amount (₹):</label><input type="text" id="editReqAmount"
+              inputmode="decimal"></div>
+          <div><label for="editReqCity">Address / City:</label><input type="text" id="editReqCity"></div>
+          <div id="editReqMapLocationWrap"><label for="editReqMapLocation">Address / Maps Link:</label><input
+              type="text" id="editReqMapLocation"></div>
+          <div><label>Scope of Work:</label>
+            <div class="ss-wrap" id="ss-editReqScopeOfWork">
+              <input type="hidden" id="editReqScopeOfWork" value="">
+              <div class="ss-control">
+                <input type="text" class="ss-input" placeholder="Search Scope of Work..." autocomplete="off">
+                <button type="button" class="ss-clear" title="Clear" aria-label="Clear selection">&times;</button>
+                <span class="ss-arrow">▾</span>
+              </div>
+              <div class="ss-menu" role="listbox"></div>
+            </div>
+          </div>
+          <div><label for="editReqQty">QTY:</label><input type="text" id="editReqQty" inputmode="decimal"
+              placeholder="e.g. 1"></div>
+          <div><label for="editReqUnit">UNIT:</label><select id="editReqUnit">
+              <option value="">-- Select Unit --</option>
+            </select></div>
+        </div>
+        <button type="button" class="btn-primary" id="sendEditRequestBtn" onclick="submitEditRequest()">Send Edit
+          Request</button>
+      </div>
+
+      <div id="adminEditsView" style="display:none">
+        <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back
+          to Leads</button>
+        <div class="card">
+          <div class="edit-view-heading">
+            <div>
+              <h3>Edits</h3>
+              <p class="edit-view-help">Review pending requests to change lead details.</p>
+            </div>
+            <button type="button" class="btn-secondary" onclick="loadAdminEditRequests()">Refresh</button>
+          </div>
+          <div id="adminEditRequestsList">
+            <div class="empty-hist">Loading edit requests...</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="adminDashboardView" style="display:none">
+        <div class="dash-topbar">
+          <div>
+            <h3>📊 Admin Analytics Dashboard</h3>
+            <p class="edit-view-help" id="dashSubtitle" style="margin:2px 0 0">Live overview across all leads</p>
+          </div>
+          <div class="dash-controls">
+            <select id="dashPeriod" onchange="renderAdminDashboard()">
+              <option value="ALL">All Time</option>
+              <option value="THIS_MONTH">This Month</option>
+              <option value="LAST_30">Last 30 Days</option>
+              <option value="LAST_7">Last 7 Days</option>
+            </select>
+            <select id="dashAssignee" onchange="renderAdminDashboard()">
+              <option value="ALL">All Team / Seniors</option>
+            </select>
+            <button type="button" class="btn-secondary" onclick="reloadLeads()">↻ Refresh</button>
+            <button type="button" class="btn-secondary desktop-only-back" onclick="navigateBack()">← Leads</button>
+          </div>
+        </div>
+        <div class="dash-kpis" id="dashKpis"></div>
+        <div class="dash-grid" id="dashCharts"></div>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+window.__MEDGENZ_NETLIFY_PWA__ = true;
+(function installAppsScriptTransportBridge() {
+  if (window.google && window.google.script && window.google.script.run) return;
+  window.google = window.google || {};
+  window.google.script = window.google.script || {};
+
+  var LONG_METHODS = {
+    uploadLeadFileCRM: 65000,
+    initResumableUploadCRM: 35000,
+    uploadFileChunkCRM: 65000,
+    updateLeadCRM: 45000
+  };
+
+  function createRunner() {
+    var onSuccess = function () {};
+    var onFailure = function () {};
+    var proxy;
+    var chain = {
+      withSuccessHandler: function (callback) { onSuccess = typeof callback === "function" ? callback : function () {}; return proxy; },
+      withFailureHandler: function (callback) { onFailure = typeof callback === "function" ? callback : function () {}; return proxy; }
+    };
+    proxy = new Proxy(chain, {
+      get: function (target, property) {
+        if (Object.prototype.hasOwnProperty.call(target, property)) return target[property];
+        if (typeof property !== "string") return undefined;
+        return function () {
+          var args = Array.prototype.slice.call(arguments);
+          var timeoutMs = LONG_METHODS[property] || 30000;
+          var controller = typeof AbortController === "function" ? new AbortController() : null;
+          var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs) : null;
+
+          fetch("/.netlify/functions/crm", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Requested-With": "MedGenz-CRM"
+            },
+            body: JSON.stringify({ method: property, args: args }),
+            signal: controller ? controller.signal : undefined
+          }).then(function (response) {
+            return response.text().then(function (text) {
+              var payload;
+              try { payload = JSON.parse(text); } catch (parseError) {
+                throw new Error("The CRM server returned an unreadable response. Check the Netlify function and Apps Script deployment.");
+              }
+              if (!response.ok || !payload.ok) {
+                var err = new Error(payload.error || ("Server error " + response.status));
+                err.status = response.status;
+                err.code = payload.code || "";
+                throw err;
+              }
+              return payload.data;
+            });
+          }).then(onSuccess).catch(function (error) {
+            var isAbort = error && error.name === "AbortError";
+            onFailure({
+              message: isAbort ? "Request timed out. Check your connection and retry." : (error && error.message ? error.message : "Network request failed."),
+              status: error && error.status ? error.status : 0,
+              code: error && error.code ? error.code : (isAbort ? "TIMEOUT" : "")
+            });
+          }).finally(function () {
+            if (timer) clearTimeout(timer);
+          });
+        };
+      }
+    });
+    return proxy;
+  }
+
+  Object.defineProperty(window.google.script, "run", {
+    configurable: false,
+    enumerable: true,
+    get: createRunner
+  });
+})();
+</script>
+  <script>
+    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
+    var IS_NETLIFY_PWA = !!window.__MEDGENZ_NETLIFY_PWA__;
+    var LAST_LIST_SCROLL_Y = 0;
+    var CURRENT_VIEW = "list";
+    var SEARCH_DEBOUNCE_TIMER = null;
+    var IS_RELOADING_LEADS = false;
+    var IS_SAVING_UPDATE = false;
+    var IS_CREATING_LEAD = false;
+    var IS_SUBMITTING_EDIT = false;
+    var UPLOADED_ATTACHMENT = null;
+    var PENDING_SAVE_REQUEST_ID = "";
+    var ALLOWED_UPLOAD_EXT_RE = /\.(pdf|dwg|dxf|step|stp|iges|igs|rvt|jpg|jpeg|png|webp|gif|bmp|tif|tiff|doc|docx|xls|xlsx|ppt|pptx|csv|txt|zip|rar|7z)$/i;
+    var MAX_SINGLE_UPLOAD_BYTES = 3.5 * 1024 * 1024;
+    var MAX_TOTAL_UPLOAD_BYTES = 25 * 1024 * 1024;
+var EDIT_REQUEST_LABELS = {
+  leadName: "Lead name",
+  category: "Category",
+  hospital: "Hospital / Company",
+  status: "Status",
+  source: "Lead source",
+  salesExec: "Sales executive",
+  assignedTo: "Senior / closer",
+  phone: "Contact number",
+  clientEmail: "Client email",
+  amount: "Deal amount",
+  city: "Address / City",
+  mapLocation: "Address / Maps link",
+  scopeOfWork: "Scope of work",
+  qty: "QTY",
+  unit: "UNIT"
+};
+
+// Har person ka colour (Data validation colours ke hisaab se)
+var PEOPLE = {
+  abid:     {bg:'#e6e8eb', bd:'#9aa0a6', tx:'#202124'},
+  krishna:  {bg:'#fbd0cb', bd:'#e0756a', tx:'#5c1a13'},
+  ramanand: {bg:'#fde9a2', bd:'#e0b000', tx:'#463600'},
+  vishal:   {bg:'#3c4043', bd:'#111111', tx:'#ffffff'},
+  komal:    {bg:'#d3ebc4', bd:'#6fb85a', tx:'#1d4811'},
+  sanjana:  {bg:'#e5d3f6', bd:'#a678d8', tx:'#3b1a62'},
+  mozzamil: {bg:'#c4e2f8', bd:'#4aa0dc', tx:'#0a3857'},
+  arushi:   {bg:'#eceef1', bd:'#b3b8bf', tx:'#202124'},
+  kishan:   {bg:'#ffd9d2', bd:'#f0705c', tx:'#6a1a10'},
+  sahil:    {bg:'#fdd1b0', bd:'#f08a45', tx:'#5a2905'}
+};
+var DEFAULT_COLOR = {bg:'#e8f0fe', bd:'#1a73e8', tx:'#1f2328'};
+
+function personColor(name) {
+  var low = (name || "").toLowerCase();
+  if (low.indexOf("muzzamil") !== -1) return PEOPLE.mozzamil;
+  for (var k in PEOPLE) { if (low.indexOf(k) !== -1) return PEOPLE[k]; }
+  return DEFAULT_COLOR;
+}
+function esc(s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+var SOURCE_COLORS = {
+  "indiamart": {bg:'#b00000', tx:'#fff'}, "referral": {bg:'#fbcdb5', tx:'#5a2905'},
+  "organic": {bg:'#1c5fb8', tx:'#fff'}, "online ads": {bg:'#12804f', tx:'#fff'},
+  "data calling": {bg:'#6a3fa0', tx:'#fff'}, "ground level visit": {bg:'#7a3e0c', tx:'#fff'},
+  "trade india": {bg:'#e1d0f0', tx:'#4a2a6e'}
+};
+function sourceChip(src) {
+  var t = (src || "").toString().trim();
+  if (!t) return '<span class="exec-chip" style="background:#f1f3f4;color:#5f6368">Source: —</span>';
+  var c = SOURCE_COLORS[t.toLowerCase()] || {bg:'#e8eaed', tx:'#202124'};
+  return '<span class="exec-chip" style="background:' + c.bg + ';color:' + c.tx + '">📥 ' + esc(t) + '</span>';
+}
+function fillSelect(id, opts, preferred) {
+  if (!opts || !opts.length) return;
+  var el = document.getElementById(id), cur = el.value || preferred || "";
+  el.innerHTML = opts.map(function(o) { return '<option value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('');
+  if (opts.indexOf(cur) !== -1) el.value = cur;
+}
+function fillUnitSelect(id, opts) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  var cur = el.value || "";
+  var list = opts || [];
+  var html = '<option value="">-- Select Unit --</option>' + list.map(function(o) {
+    return '<option value="' + esc(o) + '">' + esc(o) + '</option>';
+  }).join('');
+  el.innerHTML = html;
+  setSelectValueWithFallback(id, cur);
+}
+function setSelectValueWithFallback(id, val) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  var v = (val || "").toString().trim();
+  if (v && !Array.prototype.some.call(el.options, function(o) { return o.value === v; })) {
+    var opt = document.createElement('option');
+    opt.value = v;
+    opt.textContent = v;
+    el.appendChild(opt);
+  }
+  el.value = v;
+}
+function initSearchableSelect(hiddenId, options) {
+  var wrap = document.getElementById('ss-' + hiddenId);
+  if (!wrap) return null;
+  var hidden = document.getElementById(hiddenId);
+  var input = wrap.querySelector('.ss-input');
+  var clearBtn = wrap.querySelector('.ss-clear');
+  var menu = wrap.querySelector('.ss-menu');
+
+  var state = {
+    options: (options || []).slice(),
+    filtered: [],
+    activeIdx: -1,
+    isOpen: false,
+    disabled: false,
+    setOptions: function(newOpts) {
+      state.options = (newOpts || []).slice();
+      if (state.isOpen) renderMenu(false);
+    },
+    setValue: function(val) {
+      var v = (val || "").toString().trim();
+      hidden.value = v;
+      input.value = v;
+      wrap.classList.toggle('has-value', !!v);
+    },
+    setDisabled: function(disabled) {
+      state.disabled = !!disabled;
+      input.disabled = state.disabled;
+      clearBtn.disabled = state.disabled;
+      wrap.classList.toggle('disabled', state.disabled);
+      if (state.disabled) closeMenu();
+    }
+  };
+
+  function getOrderedMatches(query) {
+    var q = (query || "").toLowerCase().trim();
+    var list = state.options.slice();
+    if (hidden.value && list.indexOf(hidden.value) === -1) {
+      list.unshift(hidden.value);
+    }
+    if (!q) return list;
+    var starts = [], contains = [];
+    for (var i = 0; i < list.length; i++) {
+      var opt = list[i];
+      var idx = opt.toLowerCase().indexOf(q);
+      if (idx === 0) starts.push(opt);
+      else if (idx > 0) contains.push(opt);
+    }
+    return starts.concat(contains);
+  }
+
+  function renderMenu(filterByInput) {
+    var query = filterByInput ? input.value : "";
+    state.filtered = getOrderedMatches(query);
+    if (!state.filtered.length) {
+      state.activeIdx = -1;
+      menu.innerHTML = '<div class="ss-empty">No matching scope found</div>';
+      return;
+    }
+    var cur = hidden.value;
+    state.activeIdx = filterByInput ? 0 : Math.max(0, state.filtered.indexOf(cur));
+    menu.innerHTML = state.filtered.map(function(opt, idx) {
+      var cls = 'ss-opt' + (opt === cur ? ' selected' : '') + (idx === state.activeIdx ? ' active' : '');
+      return '<div class="' + cls + '" role="option" data-idx="' + idx + '">' + esc(opt) + '</div>';
+    }).join('');
+    var activeEl = menu.querySelector('.ss-opt.active');
+    if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+  }
+
+  function openMenu(filterByInput) {
+    if (state.disabled) return;
+    state.isOpen = true;
+    wrap.classList.add('open');
+    renderMenu(filterByInput);
+  }
+
+  function closeMenu() {
+    state.isOpen = false;
+    wrap.classList.remove('open');
+  }
+
+  function selectOption(opt) {
+    state.setValue(opt);
+    closeMenu();
+  }
+
+  function commitOrRevertInput() {
+    var typed = input.value.trim();
+    if (!typed) {
+      state.setValue("");
+      return;
+    }
+    var low = typed.toLowerCase();
+    for (var i = 0; i < state.options.length; i++) {
+      if (state.options[i].toLowerCase() === low) {
+        state.setValue(state.options[i]);
+        return;
+      }
+    }
+    input.value = hidden.value;
+    wrap.classList.toggle('has-value', !!hidden.value);
+  }
+
+  function updateActive() {
+    var items = menu.querySelectorAll('.ss-opt');
+    for (var i = 0; i < items.length; i++) {
+      items[i].classList.toggle('active', i === state.activeIdx);
+    }
+    if (items[state.activeIdx]) items[state.activeIdx].scrollIntoView({ block: 'nearest' });
+  }
+
+  input.addEventListener('focus', function() {
+    openMenu(false);
+    input.select();
+  });
+  input.addEventListener('click', function() {
+    if (!state.isOpen) openMenu(false);
+  });
+  input.addEventListener('input', function() {
+    if (!state.isOpen) state.isOpen = true;
+    wrap.classList.add('open');
+    renderMenu(true);
+  });
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!state.isOpen) { openMenu(false); return; }
+      if (state.filtered.length) {
+        state.activeIdx = (state.activeIdx + 1) % state.filtered.length;
+        updateActive();
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!state.isOpen) { openMenu(false); return; }
+      if (state.filtered.length) {
+        state.activeIdx = (state.activeIdx - 1 + state.filtered.length) % state.filtered.length;
+        updateActive();
+      }
+    } else if (e.key === 'Enter') {
+      if (state.isOpen && state.activeIdx >= 0 && state.filtered[state.activeIdx]) {
+        e.preventDefault();
+        selectOption(state.filtered[state.activeIdx]);
+      }
+    } else if (e.key === 'Escape') {
+      closeMenu();
+      input.value = hidden.value;
+    }
+  });
+  input.addEventListener('blur', function() {
+    setTimeout(function() {
+      if (!wrap.contains(document.activeElement)) {
+        closeMenu();
+        commitOrRevertInput();
+      }
+    }, 150);
+  });
+  menu.addEventListener('mousedown', function(e) {
+    var item = e.target.closest('.ss-opt');
+    if (!item) return;
+    e.preventDefault();
+    var idx = parseInt(item.getAttribute('data-idx'), 10);
+    if (!isNaN(idx) && state.filtered[idx] !== undefined) selectOption(state.filtered[idx]);
+  });
+  menu.addEventListener('click', function(e) {
+    if (!state.isOpen) return;
+    var item = e.target.closest('.ss-opt');
+    if (!item) return;
+    var idx = parseInt(item.getAttribute('data-idx'), 10);
+    if (!isNaN(idx) && state.filtered[idx] !== undefined) selectOption(state.filtered[idx]);
+  });
+  clearBtn.addEventListener('mousedown', function(e) {
+    e.preventDefault();
+    if (state.disabled) return;
+    state.setValue("");
+    input.focus();
+    openMenu(true);
+  });
+
+  SEARCHABLE_SELECTS[hiddenId] = state;
+  return state;
+}
+function setSearchableOptions(hiddenId, opts) {
+  if (!SEARCHABLE_SELECTS[hiddenId]) initSearchableSelect(hiddenId, opts);
+  else SEARCHABLE_SELECTS[hiddenId].setOptions(opts);
+}
+function setSearchableValue(hiddenId, val) {
+  if (!SEARCHABLE_SELECTS[hiddenId]) initSearchableSelect(hiddenId, SCOPE_OPTIONS);
+  if (SEARCHABLE_SELECTS[hiddenId]) SEARCHABLE_SELECTS[hiddenId].setValue(val);
+}
+function setSearchableDisabled(hiddenId, disabled) {
+  if (!SEARCHABLE_SELECTS[hiddenId]) initSearchableSelect(hiddenId, SCOPE_OPTIONS);
+  if (SEARCHABLE_SELECTS[hiddenId]) SEARCHABLE_SELECTS[hiddenId].setDisabled(disabled);
+}
+function daysText(v) {
+  var n = parseInt(v, 10);
+  return isNaN(n) ? (v || "—") : n + (n === 1 ? " day" : " days");
+}
+function daysCls(v) {
+  var n = parseInt(v, 10);
+  if (isNaN(n)) return "";
+  return n <= 15 ? " d-g" : (n <= 60 ? " d-a" : " d-r");
+}
+function toast(msg) {
+  var t = document.getElementById('toast'); t.innerText = msg; t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 2200);
+}
+function generateClientRequestId() {
+  if (window.crypto && typeof window.crypto.randomUUID === "function") {
+    return window.crypto.randomUUID();
+  }
+  return "req_" + Date.now() + "_" + Math.random().toString(36).slice(2, 10);
+}
+function debouncedRenderLeads() {
+  if (SEARCH_DEBOUNCE_TIMER) clearTimeout(SEARCH_DEBOUNCE_TIMER);
+  SEARCH_DEBOUNCE_TIMER = setTimeout(function() {
+    SEARCH_DEBOUNCE_TIMER = null;
+    renderLeads();
+  }, 150);
+}
+function captureListScroll() {
+  if (window.innerWidth <= 820) {
+    LAST_LIST_SCROLL_Y = window.scrollY || window.pageYOffset || 0;
+  } else {
+    var listEl = document.getElementById('leadList');
+    if (listEl) LAST_LIST_SCROLL_Y = listEl.scrollTop || 0;
+  }
+}
+function restoreListScroll() {
+  var targetY = LAST_LIST_SCROLL_Y || 0;
+  requestAnimationFrame(function() {
+    if (window.innerWidth <= 820) {
+      window.scrollTo(0, targetY);
+    } else {
+      var listEl = document.getElementById('leadList');
+      if (listEl) listEl.scrollTop = targetY;
+    }
+  });
+}
+function setActiveLeadHighlight(rowNum) {
+  var items = document.querySelectorAll('#leadList .lead-item');
+  for (var i = 0; i < items.length; i++) {
+    var r = Number(items[i].getAttribute('data-lead-row'));
+    items[i].classList.toggle('active', !!rowNum && r === Number(rowNum));
+  }
+}
+function showPane(p, skipScrollTop) {
+  document.getElementById('mainContainer').classList.toggle('show-right', p === 'right');
+  if (!skipScrollTop && p === 'right') window.scrollTo(0, 0);
+}
+function pushViewHistory(viewName, leadRow) {
+  CURRENT_VIEW = viewName;
+  if (!window.history || typeof window.history.pushState !== "function") return;
+  var curState = window.history.state || {};
+  if (curState.view === viewName && curState.leadRow === (leadRow || null)) return;
+  try {
+    window.history.pushState({ view: viewName, leadRow: leadRow || null }, "");
+  } catch (ignoreHistoryErr) { }
+}
+function showRightSubView(viewId) {
+  ["emptyView", "detailView", "newLeadView", "editRequestView", "adminEditsView", "adminDashboardView"].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = (id === viewId) ? "block" : "none";
+  });
+}
+function returnToLeadListView(skipHistory) {
+  CURRENT_VIEW = "list";
+  showPane('left', true);
+  if (window.innerWidth > 820) {
+    showRightSubView(SELECTED_LEAD ? "detailView" : "emptyView");
+  }
+  restoreListScroll();
+}
+function navigateBack() {
+  if (window.history && window.history.state && window.history.state.view && window.history.state.view !== "list") {
+    window.history.back();
+    return;
+  }
+  if (document.getElementById('editRequestView').style.display === 'block') {
+    cancelEditRequest();
+    return;
+  }
+  returnToLeadListView(true);
+}
+window.addEventListener('popstate', function(event) {
+  var state = event.state || { view: "list" };
+  if (state.view === "detail") {
+    var lead = state.leadRow ? ALL_LEADS.find(function(l) { return l.row === state.leadRow; }) : SELECTED_LEAD;
+    if (lead) {
+      selectLead(lead, true, true);
+      return;
+    }
+  } else if (state.view === "editRequest" && SELECTED_LEAD && !IS_ADMIN) {
+    openEditRequestForm(true);
+    return;
+  } else if (state.view === "newLead") {
+    openNewLeadForm(true);
+    return;
+  } else if (state.view === "adminEdits" && IS_ADMIN) {
+    openAdminEditsView(true);
+    return;
+  } else if (state.view === "adminDashboard" && IS_ADMIN) {
+    openAdminDashboard(true);
+    return;
+  }
+  returnToLeadListView(true);
+});
+
+document.getElementById('logDate').valueAsDate = new Date();
+function setHdr() { document.documentElement.style.setProperty('--hdr', document.querySelector('.header').offsetHeight + 'px'); }
+window.addEventListener('resize', setHdr); setHdr();
+document.getElementById('loginPin').addEventListener('keydown', function(e) { if (e.key === 'Enter') doLogin(); });
+
+function getTodayIso() {
+  var d = new Date();
+  return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+}
+function getPlus7Iso() {
+  var d = new Date(Date.now() + 7 * 86400000);
+  return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+}
+function setFollowupFilter(mode) {
+  FU_FILTER = mode;
+  ["ALL","OVERDUE","TODAY","UPCOMING"].forEach(function(m) { document.getElementById("pill-" + m).classList.remove("active"); });
+  document.getElementById("pill-" + mode).classList.add("active");
+  renderLeads();
+}
+function normalizePersonName(name) {
+  if (!name) return "";
+  var low = name.toLowerCase().trim();
+  if (low.indexOf("mozzamil") !== -1 || low.indexOf("muzzamil") !== -1) return "Mr. Mozzamil";
+  if (low.indexOf("kishan") !== -1) return "Mr. Kishan";
+  if (low.indexOf("komal") !== -1) return "Mrs. Komal";
+  if (low.indexOf("sanjana") !== -1) return "Mrs. Sanjana";
+  if (low.indexOf("sahil") !== -1) return "Mr. Sahil";
+  if (low.indexOf("vishal") !== -1) return "Mr. Vishal";
+  if (low.indexOf("ramanand") !== -1) return "Mr. Ramanand";
+  if (low.indexOf("krishna") !== -1) return "Mr. Krishna";
+  if (low.indexOf("abid") !== -1) return "Mr. Abid";
+  return name.trim();
+}
+
+function showSessionBoot(msg, showRetry) {
+  document.getElementById('loginOverlay').style.display = "flex";
+  document.getElementById('sessionBootState').style.display = "block";
+  document.getElementById('loginFormWrap').style.display = "none";
+  document.getElementById('sessionBootMsg').innerText = msg || "Restoring your authenticated session...";
+  document.getElementById('bootRetryBtn').style.display = showRetry ? "block" : "none";
+  document.getElementById('bootSwitchBtn').style.display = showRetry ? "inline-block" : "none";
+}
+
+function showManualLogin(errorMessage) {
+  document.getElementById('loginOverlay').style.display = "flex";
+  document.getElementById('sessionBootState').style.display = "none";
+  document.getElementById('loginFormWrap').style.display = "block";
+  document.getElementById('loginErr').innerText = errorMessage || "";
+}
+
+function showLoginError(message) {
+  showManualLogin(message || "Unable to sign in. Please try again.");
+}
+
+function isTransientNetworkError(err) {
+  var message = err && err.message ? err.message : "";
+  var status = err && err.status ? Number(err.status) : 0;
+  return !navigator.onLine || status === 502 || status === 503 || status === 504 || /failed to fetch|network|could not reach|timed out|unreadable response/i.test(message);
+}
+
+function finishCRMLogin(data, token, email) {
+  if (IS_NETLIFY_PWA) {
+    localStorage.setItem("medgenz_email", email);
+    localStorage.removeItem("medgenz_session");
+    localStorage.removeItem("medgenz_pin");
+    CURRENT_SESSION_TOKEN = "";
+  } else {
+    localStorage.setItem("medgenz_email", email);
+    if (token) localStorage.setItem("medgenz_session", token);
+    localStorage.removeItem("medgenz_pin");
+    CURRENT_SESSION_TOKEN = token || "";
+  }
+  CURRENT_USER_EMAIL = email;
+  CURRENT_USER_NAME = data.displayName || "";
+  document.getElementById('loginOverlay').style.display = "none";
+  document.getElementById('sessionBootState').style.display = "none";
+  document.getElementById('loginFormWrap').style.display = "block";
+  document.getElementById('loginBtn').disabled = false;
+  document.getElementById('loginBtn').innerText = "Login to CRM";
+  document.getElementById('loginErr').innerText = "";
+  applyCRMData(data);
+}
+
+function doLogin(savedEmail, savedPin) {
+  var email = (typeof savedEmail === 'string' && savedEmail) || document.getElementById('loginEmail').value.trim();
+  var pin = (typeof savedPin === 'string' && savedPin) || document.getElementById('loginPin').value.trim();
+  if (!email || !pin) { showLoginError("Email aur PIN dono daalein."); return; }
+  if (!navigator.onLine) { showLoginError("You are offline. Connect to the internet to sign in."); return; }
+  var btn = document.getElementById('loginBtn');
+  btn.disabled = true; btn.innerText = "Checking...";
+  google.script.run
+    .withSuccessHandler(function(res) {
+      document.getElementById('loginPin').value = "";
+      finishCRMLogin(res.data, res.token || "", res.userEmail || email);
+    })
+    .withFailureHandler(function(err) {
+      var message = err && err.message ? err.message : "Login failed. Please check your details.";
+      var networkIssue = isTransientNetworkError(err);
+      if (!networkIssue) {
+        localStorage.removeItem("medgenz_session");
+        localStorage.removeItem("medgenz_pin");
+      }
+      btn.disabled = false; btn.innerText = "Login to CRM";
+      showLoginError(networkIssue ? "No internet connection or server timeout. Please reconnect and retry." : message);
+    })
+    .createCRMLoginSession(email, pin);
+}
+
+function restoreCRMSession(email, token) {
+  if (IS_NETLIFY_PWA) {
+    showSessionBoot("Restoring your authenticated session...", false);
+    google.script.run
+      .withSuccessHandler(function(res) {
+        finishCRMLogin(res.data, "", res.userEmail || email || localStorage.getItem("medgenz_email") || "");
+      })
+      .withFailureHandler(function(err) {
+        var code = err && err.code ? err.code : "";
+        var message = err && err.message ? err.message : "";
+        if (code === "NO_SESSION") {
+          var savedEmail = localStorage.getItem("medgenz_email");
+          if (savedEmail) document.getElementById('loginEmail').value = savedEmail;
+          showManualLogin("");
+          return;
+        }
+        if (code === "SESSION_EXPIRED" || /session has expired/i.test(message)) {
+          localStorage.removeItem("medgenz_session");
+          localStorage.removeItem("medgenz_pin");
+          showManualLogin("Your session has expired. Please sign in again.");
+          return;
+        }
+        if (isTransientNetworkError(err)) {
+          showSessionBoot("Unable to reach the CRM server. Your session is preserved — check your connection and retry.", true);
+        } else {
+          showManualLogin(message || "Session could not be restored. Please sign in again.");
+        }
+      })
+      .restoreCRMSession();
+    return;
+  }
+
+  var btn = document.getElementById('loginBtn');
+  CURRENT_USER_EMAIL = email;
+  CURRENT_SESSION_TOKEN = token;
+  showSessionBoot("Restoring your authenticated session...", false);
+  btn.disabled = true; btn.innerText = "Restoring session...";
+  google.script.run
+    .withSuccessHandler(function(res) {
+      finishCRMLogin(res, token, email);
+    })
+    .withFailureHandler(function(err) {
+      var message = err && err.message ? err.message : "Session expired.";
+      btn.disabled = false; btn.innerText = "Login to CRM";
+      if (isTransientNetworkError(err)) {
+        showSessionBoot("Unable to reach the CRM server. Your saved session is kept — reconnect and retry.", true);
+      } else {
+        localStorage.removeItem("medgenz_session");
+        localStorage.removeItem("medgenz_pin");
+        CURRENT_SESSION_TOKEN = "";
+        showLoginError(message + " Please sign in again.");
+      }
+    })
+    .verifyAndGetCRMData(email, token);
+}
+
+function retrySessionRestore() {
+  var savedEmail = localStorage.getItem("medgenz_email") || "";
+  var savedToken = localStorage.getItem("medgenz_session") || "";
+  restoreCRMSession(savedEmail, savedToken);
+}
+
+function retryConnection() {
+  if (!navigator.onLine) {
+    toast("Still offline. Waiting for internet connection...");
+    return;
+  }
+  if (document.getElementById('loginOverlay').style.display !== "none") {
+    retrySessionRestore();
+  } else {
+    reloadLeads(SELECTED_LEAD ? SELECTED_LEAD.row : undefined);
+  }
+}
+
+window.handleConnectionRestored = function() {
+  if (document.getElementById('loginOverlay').style.display !== "none") {
+    if (document.getElementById('sessionBootState').style.display !== "none") {
+      retrySessionRestore();
+    }
+  } else {
+    reloadLeads(SELECTED_LEAD ? SELECTED_LEAD.row : undefined);
+  }
+};
+
+function logout() {
+  var email = CURRENT_USER_EMAIL || localStorage.getItem("medgenz_email");
+  var token = CURRENT_SESSION_TOKEN || localStorage.getItem("medgenz_session");
+  localStorage.removeItem("medgenz_session");
+  localStorage.removeItem("medgenz_pin");
+  CURRENT_SESSION_TOKEN = "";
+  ALL_LEADS = [];
+  SELECTED_LEAD = null;
+  if (IS_NETLIFY_PWA || (email && token)) {
+    google.script.run.withSuccessHandler(function() { location.reload(); })
+      .withFailureHandler(function() { location.reload(); })
+      .logoutCRMSession(email || "", token || "");
+  } else {
+    location.reload();
+  }
+}
+
+function reloadLeads(keepRow) {
+  var e = CURRENT_USER_EMAIL || localStorage.getItem("medgenz_email") || "";
+  var token = CURRENT_SESSION_TOKEN || localStorage.getItem("medgenz_session") || "";
+  if (!IS_NETLIFY_PWA && (!e || !token)) { showLoginError("Please sign in to continue."); return; }
+  if (IS_RELOADING_LEADS) return;
+  IS_RELOADING_LEADS = true;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      IS_RELOADING_LEADS = false;
+      applyCRMData(res, keepRow);
+    })
+    .withFailureHandler(function(err) {
+      IS_RELOADING_LEADS = false;
+      var message = err && err.message ? err.message : "Could not refresh CRM data.";
+      var code = err && err.code ? err.code : "";
+      if (code === "NO_SESSION" || code === "SESSION_EXPIRED" || /session has expired|invalid email|invalid.*pin/i.test(message)) {
+        localStorage.removeItem("medgenz_session");
+        CURRENT_SESSION_TOKEN = "";
+        showLoginError("Your session has expired. Please sign in again.");
+      } else {
+        toast("Refresh failed: " + message);
+      }
+    })
+    .verifyAndGetCRMData(e, token);
+}
+function applyCRMData(res, keepRow) {
+  ALL_LEADS = res.leads || [];
+  SCOPE_OPTIONS = res.scopeOptions || [];
+  UNIT_OPTIONS = res.unitOptions || [];
+  HAS_MAP_COL = !!res.hasMapCol;
+  ["detMapLocationWrap", "newMapLocationWrap", "editReqMapLocationWrap"].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = HAS_MAP_COL ? "" : "none";
+  });
+  fillSelect('newCategory', res.categoryOptions, 'Doctor');
+  fillSelect('newSource', res.sourceOptions, 'Indiamart');
+  fillUnitSelect('newUnit', UNIT_OPTIONS);
+  fillUnitSelect('detUnit', UNIT_OPTIONS);
+  setSearchableOptions('newScope', SCOPE_OPTIONS);
+  setSearchableOptions('detScope', SCOPE_OPTIONS);
+  setSearchableOptions('editReqScopeOfWork', SCOPE_OPTIONS);
+  IS_ADMIN = res.isAdmin;
+  CURRENT_USER_NAME = res.displayName;
+  if (res.userEmail) CURRENT_USER_EMAIL = res.userEmail;
+  TEAM_PHONE_NUMBERS = IS_ADMIN ? (res.teamPhoneNumbers || {}) : {};
+  document.getElementById('userBadge').innerText = res.displayName + " (" + ALL_LEADS.length + ") • " + res.role;
+  document.getElementById('adminEditsToolbar').style.display = IS_ADMIN ? "flex" : "none";
+  if (IS_ADMIN) {
+    document.getElementById('filterAssignee').style.display = "block";
+    document.getElementById('adminReassignBox').style.display = "grid";
+    document.getElementById('adminNewExecBox').style.display = "block";
+    populateAssigneeFilter();
+    if (Array.isArray(res.editRequests)) {
+      renderAdminEditRequests(res.editRequests);
+    } else {
+      loadAdminEditRequests();
+    }
+  }
+  renderLeads();
+  if (IS_ADMIN && document.getElementById('adminDashboardView').style.display === 'block') {
+    renderAdminDashboard();
+  }
+  if (keepRow) {
+    var found = ALL_LEADS.find(function(l) { return l.row === keepRow; });
+    if (found) selectLead(found, true, true);
+  }
+}
+function populateAssigneeFilter() {
+  var sel = document.getElementById('filterAssignee'), current = sel.value, counts = {};
+  ALL_LEADS.forEach(function(l) {
+    var e1 = normalizePersonName(l.salesExec), e2 = normalizePersonName(l.assignedTo);
+    if (e1 && e1 !== "Unassigned") counts[e1] = (counts[e1] || 0) + 1;
+    if (e2 && e2 !== "Unassigned" && e2 !== e1) counts[e2] = (counts[e2] || 0) + 1;
+  });
+  var html = '<option value="ALL">All Team / Seniors (' + ALL_LEADS.length + ')</option>';
+  Object.keys(counts).sort().forEach(function(n) {
+    html += '<option value="' + esc(n) + '">' + esc(n) + ' (' + counts[n] + ')</option>';
+  });
+  sel.innerHTML = html;
+  sel.value = current || "ALL";
+  var dashSel = document.getElementById('dashAssignee');
+  if (dashSel) {
+    var dashCur = dashSel.value;
+    dashSel.innerHTML = html;
+    dashSel.value = dashCur || "ALL";
+  }
+}
+
+function renderLeads() {
+  var q = document.getElementById('searchInput').value.toLowerCase();
+  var st = document.getElementById('filterStatus').value;
+  var emp = document.getElementById('filterAssignee').value;
+  var todayIso = getTodayIso(), plus7Iso = getPlus7Iso();
+
+  var baseLeads = ALL_LEADS.filter(function(l) {
+    var matchQ = !q || (l.leadName + " " + l.phone + " " + l.clientEmail + " " + l.hospital + " " + l.city + " " + l.scopeOfWork).toLowerCase().indexOf(q) !== -1;
+    var matchSt = (st === "ALL") || (l.status === st);
+    var matchEmp = (emp === "ALL") || (normalizePersonName(l.salesExec) === emp) || (normalizePersonName(l.assignedTo) === emp);
+    return matchQ && matchSt && matchEmp;
+  });
+
+  var cntOverdue = 0, cntToday = 0, cntUpcoming = 0;
+  baseLeads.forEach(function(l) {
+    if (l.nextFollowup) {
+      if (l.nextFollowup.isoDate < todayIso) cntOverdue++;
+      else if (l.nextFollowup.isoDate === todayIso) cntToday++;
+      else if (l.nextFollowup.isoDate <= plus7Iso) cntUpcoming++;
+    }
+  });
+  document.getElementById('cnt-ALL').innerText = baseLeads.length;
+  document.getElementById('cnt-OVERDUE').innerText = cntOverdue;
+  document.getElementById('cnt-TODAY').innerText = cntToday;
+  document.getElementById('cnt-UPCOMING').innerText = cntUpcoming;
+
+  var filtered = baseLeads.filter(function(l) {
+    if (FU_FILTER === "ALL") return true;
+    if (!l.nextFollowup) return false;
+    if (FU_FILTER === "OVERDUE") return l.nextFollowup.isoDate < todayIso;
+    if (FU_FILTER === "TODAY") return l.nextFollowup.isoDate === todayIso;
+    if (FU_FILTER === "UPCOMING") return l.nextFollowup.isoDate > todayIso && l.nextFollowup.isoDate <= plus7Iso;
+    return true;
+  });
+
+  var totalAmt = 0;
+  filtered.forEach(function(l) {
+    var num = parseFloat((l.amount || "0").toString().replace(/[^0-9.]/g, ""));
+    if (!isNaN(num)) totalAmt += num;
+  });
+  document.getElementById('filteredCountText').innerText = "Showing: " + filtered.length + " Leads";
+  document.getElementById('filteredAmountText').innerText = "Total: ₹" + totalAmt.toLocaleString('en-IN');
+
+  var listEl = document.getElementById('leadList');
+  if (filtered.length === 0) {
+    listEl.innerHTML = '<div style="padding:24px;text-align:center;color:#5f6368">Is filter mein koi client nahi hai.</div>';
+    return;
+  }
+  listEl.innerHTML = filtered.map(function(l) {
+    var isAct = SELECTED_LEAD && SELECTED_LEAD.row === l.row ? ' active' : '';
+    var stClass = 'st-' + (l.status || 'WARM').replace(/[^A-Za-z0-9_-]/g, '');
+    var amtHtml = (l.amount && l.amount !== "0") ? ' • <span class="amt-tag">₹' + esc(l.amount) + '</span>' : '';
+    var c = personColor(l.salesExec);
+    var fuHtml = "";
+    if (l.nextFollowup) {
+      var fuCls = l.nextFollowup.isoDate < todayIso ? "overdue" : (l.nextFollowup.isoDate === todayIso ? "today" : "");
+      fuHtml = '<div><span class="fu-tag ' + fuCls + '">📅 ' + esc(l.nextFollowup.type) + ': ' + esc(l.nextFollowup.displayDate) + ' (' + esc(l.nextFollowup.time) + ')</span></div>';
+    }
+    var qtyNum = parseFloat((l.qty || "").toString().replace(/[^0-9.]/g, ""));
+    var qtyPart = (!isNaN(qtyNum) && qtyNum > 0) ? l.qty : "";
+    var qtyUnitText = [qtyPart, l.unit].filter(Boolean).join(" ");
+    var scopeParts = [l.scopeOfWork, qtyUnitText ? "(" + qtyUnitText + ")" : ""].filter(Boolean).join(" ");
+    var scopeHtml = scopeParts ? '<div class="lead-scope">🛠 ' + esc(scopeParts) + '</div>' : '';
+    return '<div class="lead-item' + isAct + '" data-lead-row="' + l.row + '" style="border-left-color:' + c.bd + '" onclick="selectLeadByRow(' + l.row + ')">' +
+      '<div class="lead-top"><span class="lead-name">' + esc(l.leadName) + '</span><div class="lead-right"><span class="status-badge ' + stClass + '">' + esc(l.status) + '</span>' +
+        '<span class="lt' + daysCls(l.daysLapsed) + '">📅 ' + esc(l.leadDate || "—") + ' • ⏳ ' + esc(daysText(l.daysLapsed)) + '</span></div></div>' +
+      '<div class="lead-sub">' + esc(l.hospital || 'NA') + amtHtml + '</div>' + scopeHtml +
+      '<div class="chip-row"><span class="exec-chip" style="background:' + c.bg + ';color:' + c.tx + ';border-color:' + c.bd + '">' + esc(l.salesExec) + '</span>' + sourceChip(l.source) + '</div>' +
+      fuHtml + '</div>';
+  }).join('');
+}
+
+function selectLeadByRow(row) {
+  var lead = ALL_LEADS.find(function(l) { return l.row === row; });
+  if (lead) selectLead(lead);
+}
+
+// History ko entries mein todna aur har person ke colour mein dikhana
+function buildHistory(text) {
+  var legend = document.getElementById('histLegend');
+  if (!text) { legend.innerHTML = ""; return '<div class="empty-hist">Abhi tak koi conversation nahi hai.</div>'; }
+  var entries = [];
+  text.split("\n").forEach(function(line) {
+    if (!line.trim()) return;
+    if (/^\s*\d{1,2}[-\/.]\d{1,2}[-\/.]\d{2,4}(\s|:|$)/.test(line) || entries.length === 0) entries.push(line.trim());
+    else entries[entries.length - 1] += "\n" + line;
+  });
+  var seen = {}, legendHtml = "";
+  var html = entries.map(function(e) {
+    var who = "", date = "", body = e;
+    var am = body.match(/\(\s*((?:Mr|Mrs|Miss|Ms)\.?\s+[A-Za-z]+|Admin\s*\(Sales\))\s*\)\s*$/i);
+    if (am) { who = am[1].trim(); body = body.slice(0, am.index).trim(); }
+    var dm = body.match(/^\s*(\d{1,2}[-\/.]\d{1,2}[-\/.]\d{2,4})(?:\s+(\d{2}:\d{2}:\d{2}))?\s*(?::|-|–)?\s*/);
+    if (dm) {
+      date = dm[1] + (dm[2] ? " • " + dm[2] : "");
+      body = body.slice(dm[0].length);
+    }
+    var chips = "";
+    var fm = body.match(/\[Next Follow-up:\s*([^\]]+)\]/i);
+    if (fm) { chips += '<span class="chip">📅 ' + esc(fm[1]) + '</span>'; body = body.replace(fm[0], ""); }
+    body = body.replace(/\[File:\s*([^\]]*?)\s*->\s*(https?:\/\/[^\s\]]+)\]/g, function(_, name, url) {
+      chips += '<a class="chip" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">📎 ' + esc(name) + '</a>';
+      return "";
+    });
+    var bodyHtml = esc(body.trim()).replace(/(https?:\/\/[^\s\]<]+)/g, '<a class="chip" href="$1" target="_blank" rel="noopener noreferrer">🔗 Open link</a>');
+    var c = who ? personColor(who) : {bg:'#f1f3f4', bd:'#9aa0a6', tx:'#202124'};
+    var key = who;
+    if (key && !seen[key]) {
+      seen[key] = 1;
+      legendHtml += '<span class="exec-chip" style="background:' + c.bg + ';color:' + c.tx + ';border-color:' + c.bd + '">' + esc(key) + '</span>';
+    }
+    var whoHtml = esc(who || "Note");
+    var phoneNumber = IS_ADMIN ? (TEAM_PHONE_NUMBERS[who.toLowerCase()] || "") : "";
+    phoneNumber = phoneNumber.toString().replace(/\D/g, "");
+    if (who && phoneNumber) {
+      whoHtml = '<a class="msg-who-link" href="https://wa.me/' + phoneNumber + '" target="_blank" rel="noopener noreferrer" aria-label="Open WhatsApp chat with ' + esc(who) + '" title="Open WhatsApp chat with ' + esc(who) + '">' + esc(who) + '</a>';
+    }
+    return '<div class="msg" style="background:' + c.bg + ';color:' + c.tx + ';border-left-color:' + c.bd + '">' +
+      '<div class="msg-h"><span class="msg-who">' + whoHtml + '</span><span class="msg-d">' + esc(date) + '</span></div>' +
+      '<div class="msg-b">' + bodyHtml + '</div>' + (chips ? '<div class="chips">' + chips + '</div>' : '') + '</div>';
+  }).join('');
+  legend.innerHTML = legendHtml;
+  return html;
+}
+
+function setBadge(id, label, name) {
+  var el = document.getElementById(id), c = personColor(name);
+  el.innerText = label + name;
+  el.style.background = c.bg; el.style.color = c.tx; el.style.borderColor = c.bd;
+}
+
+function selectLead(lead, keepScroll, skipHistory) {
+  if (!keepScroll && CURRENT_VIEW === "list") captureListScroll();
+  SELECTED_LEAD = lead;
+  setActiveLeadHighlight(lead.row);
+  showRightSubView('detailView');
+  if (!keepScroll) showPane('right'); else document.getElementById('mainContainer').classList.add('show-right');
+  if (!skipHistory) pushViewHistory('detail', lead.row);
+
+  document.getElementById('detName').innerText = lead.leadName + " (" + lead.category + ")";
+  var locDisplay = lead.mapLocation || lead.city || "No Location";
+  document.getElementById('detMeta').innerHTML = esc(lead.hospital || "NA") +
+    ' • <span class="map-link-inline" onclick="openGoogleMaps()" title="Open in Google Maps">📍 ' + esc(locDisplay) + '</span>' +
+    ' • Source: ' + esc(lead.source);
+
+  setBadge('detExecBadge', "Exec: ", lead.salesExec);
+  setBadge('detSeniorBadge', "Senior: ", lead.assignedTo);
+  var qtyUnitDisplay = [lead.qty, lead.unit].filter(Boolean).join(" ") || "—";
+  var extraStats = "";
+  if (lead.quotation && lead.quotation.toUpperCase() !== "NA") {
+    extraStats += '<div class="stat wide"><small>📄 Quotation</small><b>' + esc(lead.quotation) + '</b></div>';
+  }
+  if (lead.closingMonth) {
+    extraStats += '<div class="stat"><small>🗓 Closing Month</small><b>' + esc(lead.closingMonth) + '</b></div>';
+  }
+  if (lead.followupStatus) {
+    extraStats += '<div class="stat wide"><small>📌 Follow-up Status</small><b>' + esc(lead.followupStatus) + '</b></div>';
+  }
+  document.getElementById('detStats').innerHTML =
+    '<div class="stat"><small>📅 Lead Date</small><b>' + esc(lead.leadDate || "—") + '</b></div>' +
+    '<div class="stat"><small>⏳ Days Lapsed</small><b>' + esc(daysText(lead.daysLapsed)) + '</b></div>' +
+    '<div class="stat"><small>💬 Last Interaction</small><b>' + esc(lead.lastInteraction || "—") + '</b></div>' +
+    '<div class="stat"><small>📞 Last Called</small><b>' + esc(lead.lastCalled === "" || lead.lastCalled == null ? "—" : daysText(lead.lastCalled) + (isNaN(parseInt(lead.lastCalled, 10)) ? "" : " ago")) + '</b></div>' +
+    '<div class="stat"><small>📥 Lead Came From</small>' + sourceChip(lead.source) + '</div>' +
+    '<div class="stat wide"><small>🛠 Scope of Work</small><b>' + esc(lead.scopeOfWork || "—") + '</b></div>' +
+    '<div class="stat"><small>📦 Qty / Unit</small><b>' + esc(qtyUnitDisplay) + '</b></div>' +
+    extraStats;
+  document.getElementById('detPhone').value = lead.phone || "";
+  document.getElementById('detEmail').value = lead.clientEmail || "";
+  document.getElementById('detAmount').value = lead.amount || "";
+  document.getElementById('detCity').value = lead.city || "";
+  document.getElementById('detMapLocation').value = HAS_MAP_COL ? (lead.mapLocation || "") : "";
+  document.getElementById('detStatus').value = lead.status;
+  setSearchableValue('detScope', lead.scopeOfWork || "");
+  document.getElementById('detQty').value = lead.qty || "";
+  setSelectValueWithFallback('detUnit', lead.unit || "");
+  setSearchableDisabled('detScope', !IS_ADMIN);
+  ["detPhone", "detEmail", "detAmount", "detCity", "detMapLocation", "detStatus", "detQty", "detUnit"].forEach(function(id) {
+    document.getElementById(id).disabled = !IS_ADMIN;
+  });
+  document.getElementById('editLockNotice').style.display = IS_ADMIN ? "none" : "flex";
+  if (IS_ADMIN) {
+    document.getElementById('detExecSelect').value = normalizePersonName(lead.salesExec);
+    document.getElementById('detSeniorSelect').value = normalizePersonName(lead.assignedTo);
+  }
+  document.getElementById('detHistory').innerHTML = buildHistory(lead.remarks);
+  document.getElementById('logNote').value = "";
+  document.getElementById('followupDate').value = "";
+  clearSelectedUpload();
+}
+
+function openWhatsApp() {
+  var rawPhone = document.getElementById('detPhone').value || (SELECTED_LEAD ? SELECTED_LEAD.phone : "");
+  var digits = rawPhone.replace(/\D/g, "");
+  if (!digits || digits.length < 10) { alert("Kripya pehle client ka valid 10-digit mobile number daalein."); return; }
+  if (digits.length === 10) digits = "91" + digits;
+  var clientName = SELECTED_LEAD ? SELECTED_LEAD.leadName : "";
+  var msg = "Hello " + clientName + ", greetings from MedGenz! This is " + CURRENT_USER_NAME + " connecting regarding your requirement.";
+  window.open("https://wa.me/" + digits + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+}
+function openEmailClient() {
+  var toEmail = document.getElementById('detEmail').value.trim() || (SELECTED_LEAD ? SELECTED_LEAD.clientEmail : "");
+  if (!toEmail || toEmail === "NA") { alert("Kripya pehle client ki valid Email ID daalein."); return; }
+  var clientName = SELECTED_LEAD ? SELECTED_LEAD.leadName : "";
+  var subject = "MedGenz Medical Equipment / Requirement - " + clientName;
+  var body = "Dear " + clientName + ",\n\nGreetings from MedGenz!\n\nThis is " + CURRENT_USER_NAME + " connecting regarding your medical equipment requirement.\n\nBest Regards,\n" + CURRENT_USER_NAME + "\nMedGenz Team";
+  window.open("https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(toEmail) + "&su=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body), "_blank", "noopener,noreferrer");
+}
+function openGoogleMaps() {
+  var mapVal = document.getElementById('detMapLocation').value.trim();
+  var cityVal = document.getElementById('detCity').value.trim();
+  var hospVal = SELECTED_LEAD && SELECTED_LEAD.hospital && SELECTED_LEAD.hospital !== "NA" ? SELECTED_LEAD.hospital : "";
+  var query = mapVal || (hospVal ? hospVal + ", " + cityVal : cityVal);
+  if (!query) { alert("Kripya pehle City ya Address / Google Maps link daalein."); return; }
+  if (query.indexOf("http://") === 0 || query.indexOf("https://") === 0) window.open(query, "_blank", "noopener,noreferrer");
+  else window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(query), "_blank", "noopener,noreferrer");
+}
+function openNewLeadForm(skipHistory) {
+  if (CURRENT_VIEW === "list") captureListScroll();
+  SELECTED_LEAD = null;
+  setActiveLeadHighlight(null);
+  showRightSubView('newLeadView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('newLead');
+}
+
+function copyRequestSelectOptions(sourceId, targetId, selectedValue) {
+  var source = document.getElementById(sourceId);
+  var target = document.getElementById(targetId);
+  target.innerHTML = source.innerHTML;
+
+  var hasValue = Array.prototype.some.call(target.options, function(option) {
+    return option.value === selectedValue;
+  });
+  if (!hasValue) {
+    var option = document.createElement('option');
+    option.value = selectedValue;
+    option.textContent = selectedValue || "(blank)";
+    target.appendChild(option);
+  }
+  target.value = selectedValue;
+}
+
+function openEditRequestForm(skipHistory) {
+  if (!SELECTED_LEAD || IS_ADMIN) return;
+
+  var lead = SELECTED_LEAD;
+  document.getElementById('editReqLeadName').value = lead.leadName || "";
+  document.getElementById('editReqHospital').value = lead.hospital || "";
+  document.getElementById('editReqPhone').value = lead.phone || "";
+  document.getElementById('editReqClientEmail').value = lead.clientEmail || "";
+  document.getElementById('editReqAmount').value = lead.amount || "";
+  document.getElementById('editReqCity').value = lead.city || "";
+  document.getElementById('editReqMapLocation').value = HAS_MAP_COL ? (lead.mapLocation || "") : "";
+  setSearchableValue('editReqScopeOfWork', lead.scopeOfWork || "");
+  document.getElementById('editReqQty').value = lead.qty || "";
+
+  copyRequestSelectOptions('newCategory', 'editReqCategory', lead.category || "");
+  copyRequestSelectOptions('detStatus', 'editReqStatus', lead.status || "");
+  copyRequestSelectOptions('newSource', 'editReqSource', lead.source || "");
+  copyRequestSelectOptions('detExecSelect', 'editReqSalesExec', lead.salesExec || "");
+  copyRequestSelectOptions('detSeniorSelect', 'editReqAssignedTo', lead.assignedTo || "");
+  copyRequestSelectOptions('newUnit', 'editReqUnit', lead.unit || "");
+
+  showRightSubView('editRequestView');
+  if (!skipHistory) pushViewHistory('editRequest', lead.row);
+}
+
+function cancelEditRequest() {
+  CURRENT_VIEW = "detail";
+  showRightSubView('detailView');
+}
+
+function submitEditRequest() {
+  if (!SELECTED_LEAD || IS_ADMIN || IS_SUBMITTING_EDIT) return;
+  if (!navigator.onLine) {
+    alert("You are offline. Reconnect to the internet before sending an edit request.");
+    return;
+  }
+
+  var values = {
+    leadName: document.getElementById('editReqLeadName').value.trim(),
+    category: document.getElementById('editReqCategory').value.trim(),
+    hospital: document.getElementById('editReqHospital').value.trim(),
+    status: document.getElementById('editReqStatus').value.trim(),
+    source: document.getElementById('editReqSource').value.trim(),
+    salesExec: document.getElementById('editReqSalesExec').value.trim(),
+    assignedTo: document.getElementById('editReqAssignedTo').value.trim(),
+    phone: document.getElementById('editReqPhone').value.trim(),
+    clientEmail: document.getElementById('editReqClientEmail').value.trim(),
+    amount: document.getElementById('editReqAmount').value.trim(),
+    city: document.getElementById('editReqCity').value.trim(),
+    scopeOfWork: document.getElementById('editReqScopeOfWork').value.trim(),
+    qty: document.getElementById('editReqQty').value.trim(),
+    unit: document.getElementById('editReqUnit').value.trim()
+  };
+  if (HAS_MAP_COL) {
+    values.mapLocation = document.getElementById('editReqMapLocation').value.trim();
+  }
+  var changes = {};
+  Object.keys(values).forEach(function(field) {
+    var currentValue = (SELECTED_LEAD[field] || "").toString().trim();
+    if (values[field] !== currentValue) changes[field] = values[field];
+  });
+
+  if (Object.keys(changes).length === 0) {
+    toast("No changes to request");
+    return;
+  }
+
+  var button = document.getElementById('sendEditRequestBtn');
+  IS_SUBMITTING_EDIT = true;
+  button.disabled = true;
+  button.innerText = "Sending Request...";
+  google.script.run
+    .withSuccessHandler(function() {
+      IS_SUBMITTING_EDIT = false;
+      button.disabled = false;
+      button.innerText = "Send Edit Request";
+      navigateBack();
+      toast("✅ Edit request sent to admin");
+    })
+    .withFailureHandler(function(err) {
+      IS_SUBMITTING_EDIT = false;
+      button.disabled = false;
+      button.innerText = "Send Edit Request";
+      alert("Error: " + err.message);
+    })
+    .createCRMEditRequest({
+      userEmail: CURRENT_USER_EMAIL,
+      userPin: CURRENT_SESSION_TOKEN,
+      row: SELECTED_LEAD.row,
+      changes: changes
+    });
+}
+
+function openAdminEditsView(skipHistory) {
+  if (!IS_ADMIN) return;
+  if (CURRENT_VIEW === "list") captureListScroll();
+  SELECTED_LEAD = null;
+  setActiveLeadHighlight(null);
+  showRightSubView('adminEditsView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('adminEdits');
+  loadAdminEditRequests();
+}
+
+function closeAdminEditsView() {
+  navigateBack();
+}
+
+function loadAdminEditRequests() {
+  if (!IS_ADMIN) return;
+  google.script.run
+    .withSuccessHandler(renderAdminEditRequests)
+    .withFailureHandler(function(err) {
+      alert("Error loading edit requests: " + err.message);
+    })
+    .getCRMEditRequests(CURRENT_USER_EMAIL, CURRENT_SESSION_TOKEN);
+}
+
+var PENDING_EDIT_REQUESTS = [];
+
+function isOptionInList(val, opts) {
+  if (!val) return true;
+  if (!opts || !opts.length) return true;
+  var low = val.toLowerCase().trim();
+  return opts.some(function(o) { return o.toLowerCase().trim() === low; });
+}
+
+function renderAdminEditRequests(requests) {
+  requests = requests || [];
+  PENDING_EDIT_REQUESTS = requests;
+  document.getElementById('pendingEditCount').innerText = requests.length;
+  var list = document.getElementById('adminEditRequestsList');
+  if (requests.length === 0) {
+    list.innerHTML = '<div class="empty-hist">No pending edit requests.</div>';
+    return;
+  }
+
+  var fixScopes = [];
+  list.innerHTML = requests.map(function(request, idx) {
+    var changesHtml = Object.keys(request.changes).map(function(field) {
+      var label = EDIT_REQUEST_LABELS[field] || field;
+      var previousValue = request.previousValues[field] === "" ? '<em>(blank)</em>' : esc(request.previousValues[field]);
+      var value = request.changes[field] === "" ? '<em>(blank)</em>' : esc(request.changes[field]);
+      return '<div><b>' + esc(label) + ':</b> ' + previousValue + ' &rarr; ' + value + '</div>';
+    }).join('');
+
+    var fixHtml = '';
+    var reqScope = request.changes.scopeOfWork;
+    if (reqScope && !isOptionInList(reqScope, SCOPE_OPTIONS)) {
+      var fixId = 'fixScope_' + idx;
+      fixScopes.push(fixId);
+      fixHtml += '<div class="edit-invalid-box">' +
+        '<b>⚠️ "' + esc(reqScope) + '" is not in the sheet\'s Scope of Work list.</b> Select a valid option before approving, or Reject:' +
+        '<label>Replace Scope of Work with:</label>' +
+        '<div class="ss-wrap" id="ss-' + fixId + '">' +
+          '<input type="hidden" id="' + fixId + '" value="">' +
+          '<div class="ss-control">' +
+            '<input type="text" class="ss-input" placeholder="Search valid Scope of Work..." autocomplete="off">' +
+            '<button type="button" class="ss-clear" title="Clear" aria-label="Clear selection">&times;</button>' +
+            '<span class="ss-arrow">▾</span>' +
+          '</div>' +
+          '<div class="ss-menu" role="listbox"></div>' +
+        '</div>' +
+      '</div>';
+    }
+    var reqUnit = request.changes.unit;
+    if (reqUnit && !isOptionInList(reqUnit, UNIT_OPTIONS)) {
+      var unitOptsHtml = '<option value="">-- Select Valid Unit --</option>' + UNIT_OPTIONS.map(function(u) {
+        return '<option value="' + esc(u) + '">' + esc(u) + '</option>';
+      }).join('');
+      fixHtml += '<div class="edit-invalid-box">' +
+        '<b>⚠️ "' + esc(reqUnit) + '" is not in the sheet\'s UNIT list.</b>' +
+        '<label>Replace UNIT with:</label>' +
+        '<select id="fixUnit_' + idx + '">' + unitOptsHtml + '</select>' +
+      '</div>';
+    }
+
+    return '<div class="edit-request-card">' +
+      '<b>' + esc(request.leadName || "Lead") + '</b>' +
+      '<div class="edit-request-meta">Requested by ' + esc(request.requestedBy) + ' • ' + esc(request.requestedAt) + '</div>' +
+      '<div class="edit-request-changes">' + changesHtml + '</div>' +
+      fixHtml +
+      '<div class="edit-request-actions">' +
+        '<button type="button" class="btn-approve" onclick="reviewEditRequest(' + idx + ', \'APPROVE\')">Approve</button>' +
+        '<button type="button" class="btn-reject" onclick="reviewEditRequest(' + idx + ', \'REJECT\')">Reject</button>' +
+      '</div></div>';
+  }).join('');
+
+  fixScopes.forEach(function(id) {
+    initSearchableSelect(id, SCOPE_OPTIONS);
+  });
+}
+
+function reviewEditRequest(idx, action) {
+  var request = PENDING_EDIT_REQUESTS[idx];
+  if (!request) return;
+  var overrides = {};
+  if (action === "APPROVE") {
+    var fixScopeEl = document.getElementById('fixScope_' + idx);
+    if (fixScopeEl) {
+      var fixedScope = fixScopeEl.value.trim();
+      if (!fixedScope) {
+        alert('"' + request.changes.scopeOfWork + '" sheet validation mein allowed nahi hai. Kripya pehle valid Scope of Work select karein ya Reject karein.');
+        return;
+      }
+      overrides.scopeOfWork = fixedScope;
+    }
+    var fixUnitEl = document.getElementById('fixUnit_' + idx);
+    if (fixUnitEl) {
+      var fixedUnit = fixUnitEl.value.trim();
+      if (!fixedUnit) {
+        alert('"' + request.changes.unit + '" sheet validation mein allowed nahi hai. Kripya pehle valid UNIT select karein ya Reject karein.');
+        return;
+      }
+      overrides.unit = fixedUnit;
+    }
+  }
+  var actionLabel = action === "APPROVE" ? "approve" : "reject";
+  if (!navigator.onLine) {
+    alert("You are offline. Reconnect to the internet before reviewing edit requests.");
+    return;
+  }
+  if (!confirm("Are you sure you want to " + actionLabel + " this edit request?")) return;
+
+  google.script.run
+    .withSuccessHandler(function() {
+      toast(action === "APPROVE" ? "✅ Edit request approved" : "Edit request rejected");
+      if (action === "APPROVE") reloadLeads();
+      else loadAdminEditRequests();
+    })
+    .withFailureHandler(function(err) {
+      alert("Error: " + err.message);
+    })
+    .reviewCRMEditRequest(CURRENT_USER_EMAIL, CURRENT_SESSION_TOKEN, request.id, action, overrides);
+}
+
+// ===== ADMIN ANALYTICS DASHBOARD (LIGHTWEIGHT PURE SVG + IN-MEMORY) =====
+function openAdminDashboard(skipHistory) {
+  if (!IS_ADMIN) return;
+  if (CURRENT_VIEW === "list") captureListScroll();
+  SELECTED_LEAD = null;
+  setActiveLeadHighlight(null);
+  showRightSubView('adminDashboardView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('adminDashboard');
+  renderAdminDashboard();
+}
+
+function closeAdminDashboard() {
+  navigateBack();
+}
+
+function parseAmountNum(val) {
+  var num = parseFloat((val || "0").toString().replace(/[^0-9.]/g, ""));
+  return isNaN(num) ? 0 : num;
+}
+
+function fmtINR(num) {
+  num = Math.round(num || 0);
+  if (num >= 10000000) return "₹" + (num / 10000000).toFixed(2) + " Cr";
+  if (num >= 100000) return "₹" + (num / 100000).toFixed(2) + " L";
+  return "₹" + num.toLocaleString('en-IN');
+}
+
+function parseLeadDateDMY(str) {
+  if (!str) return null;
+  var m = String(str).trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if (!m) return null;
+  var d = parseInt(m[1], 10), mo = parseInt(m[2], 10) - 1, y = parseInt(m[3], 10);
+  if (y < 100) y += 2000;
+  var dt = new Date(y, mo, d);
+  return isNaN(dt.getTime()) ? null : dt;
+}
+
+function filterLeadsByStatusFromDash(status) {
+  document.getElementById('filterStatus').value = status;
+  setFollowupFilter('ALL');
+  returnToLeadListView(true);
+}
+
+function buildStatusDonutSvg(items, total) {
+  var r = 54, cx = 78, cy = 78, circ = 2 * Math.PI * r;
+  var offset = 0;
+  var segments = items.map(function(it) {
+    if (!it.count || !total) return '';
+    var len = (it.count / total) * circ;
+    var seg = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + it.color + '" stroke-width="22" stroke-dasharray="' + len.toFixed(2) + ' ' + circ.toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '"><title>' + esc(it.label) + ': ' + it.count + ' (' + Math.round((it.count / total) * 100) + '%)</title></circle>';
+    offset += len;
+    return seg;
+  }).join('');
+  return '<svg class="donut-svg" viewBox="0 0 156 156">' +
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#eef1f4" stroke-width="22"></circle>' +
+    '<g transform="rotate(-90 ' + cx + ' ' + cy + ')">' + segments + '</g>' +
+    '<text x="' + cx + '" y="' + (cy - 3) + '" text-anchor="middle" font-size="22" font-weight="800" fill="#151a22">' + total + '</text>' +
+    '<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#68717d">LEADS</text>' +
+    '</svg>';
+}
+
+function buildColumnChartSvg(bars, emptyMsg) {
+  if (!bars.length) return '<div class="empty-hist">' + esc(emptyMsg || "No dated records") + '</div>';
+  var w = 460, h = 168, padL = 28, padR = 10, padT = 16, padB = 34;
+  var chartW = w - padL - padR, chartH = h - padT - padB;
+  var maxV = Math.max.apply(null, bars.map(function(b) { return b.total; }).concat([1]));
+  var step = chartW / bars.length;
+  var barW = Math.min(28, Math.max(10, step * 0.62));
+  var grid = [0, 0.5, 1].map(function(f) {
+    var y = padT + chartH * (1 - f);
+    var v = Math.round(maxV * f);
+    return '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + y.toFixed(1) + '" stroke="#eef1f4" stroke-width="1"/>' +
+      '<text x="' + (padL - 4) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="#68717d">' + v + '</text>';
+  }).join('');
+  var cols = bars.map(function(b, i) {
+    var x = padL + i * step + (step - barW) / 2;
+    var bh = (b.total / maxV) * chartH;
+    var y = padT + chartH - bh;
+    var ch = b.converted ? (b.converted / maxV) * chartH : 0;
+    var cy = padT + chartH - ch;
+    return '<g>' +
+      '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="4" fill="' + (b.color || '#1a73e8') + '" opacity="0.88"><title>' + esc(b.label) + ': ' + b.total + ' leads' + (b.converted ? ', ' + b.converted + ' converted' : '') + '</title></rect>' +
+      (ch > 0 ? '<rect x="' + x.toFixed(1) + '" y="' + cy.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + ch.toFixed(1) + '" rx="3" fill="#137333"></rect>' : '') +
+      '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (y - 3).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#151a22">' + b.total + '</text>' +
+      '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (h - 10) + '" text-anchor="middle" font-size="9" fill="#68717d">' + esc(b.label) + '</text>' +
+    '</g>';
+  }).join('');
+  return '<svg class="svg-chart" viewBox="0 0 ' + w + ' ' + h + '">' + grid + cols + '</svg>';
+}
+
+function renderAdminDashboard() {
+  if (!IS_ADMIN) return;
+  var period = (document.getElementById('dashPeriod') || {}).value || "ALL";
+  var emp = (document.getElementById('dashAssignee') || {}).value || "ALL";
+  var now = new Date();
+  var todayIso = getTodayIso(), plus7Iso = getPlus7Iso();
+
+  var list = ALL_LEADS.filter(function(l) {
+    if (emp !== "ALL" && normalizePersonName(l.salesExec) !== emp && normalizePersonName(l.assignedTo) !== emp) return false;
+    if (period === "ALL") return true;
+    var dt = parseLeadDateDMY(l.leadDate);
+    if (!dt) return false;
+    if (period === "THIS_MONTH") return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth();
+    var diffDays = (now.getTime() - dt.getTime()) / 86400000;
+    if (period === "LAST_30") return diffDays >= -1 && diffDays <= 30;
+    if (period === "LAST_7") return diffDays >= -1 && diffDays <= 7;
+    return true;
+  });
+
+  document.getElementById('dashSubtitle').innerText = "Showing " + list.length + " of " + ALL_LEADS.length + " leads • Updated live from sheet";
+
+  var statusOrder = [
+    { key: "HOT", label: "HOT", color: "#c5221f" },
+    { key: "WARM", label: "WARM", color: "#e09600" },
+    { key: "COLD", label: "COLD", color: "#70757a" },
+    { key: "CONVERTED", label: "CONVERTED", color: "#137333" },
+    { key: "LOST", label: "LOST", color: "#202124" }
+  ];
+  var statusStats = {};
+  statusOrder.forEach(function(s) { statusStats[s.key] = { count: 0, amount: 0 }; });
+
+  var totalAmt = 0, overdue = 0, dueToday = 0, upcoming7 = 0, activeNoFollowup = 0;
+  var staleCalls = 0, daysSum = 0, daysCount = 0;
+  var execMap = {}, seniorMap = {}, sourceMap = {}, scopeMap = {}, fuStatusMap = {}, closingMap = {}, monthMap = {};
+  var aging = [
+    { label: "0-7d", total: 0, color: "#137333" },
+    { label: "8-15d", total: 0, color: "#1a73e8" },
+    { label: "16-30d", total: 0, color: "#e09600" },
+    { label: "31-60d", total: 0, color: "#e8710a" },
+    { label: "60+d", total: 0, color: "#c5221f" }
+  ];
+  var overdueList = [], topHotList = [];
+
+  list.forEach(function(l) {
+    var st = statusStats[l.status] ? l.status : "WARM";
+    var amt = parseAmountNum(l.amount);
+    totalAmt += amt;
+    statusStats[st].count++;
+    statusStats[st].amount += amt;
+
+    var isActive = (st !== "CONVERTED" && st !== "LOST");
+    if (l.nextFollowup) {
+      if (l.nextFollowup.isoDate < todayIso) {
+        overdue++;
+        overdueList.push(l);
+      } else if (l.nextFollowup.isoDate === todayIso) {
+        dueToday++;
+      } else if (l.nextFollowup.isoDate <= plus7Iso) {
+        upcoming7++;
+      }
+    } else if (isActive) {
+      activeNoFollowup++;
+    }
+
+    if (st === "HOT") topHotList.push({ lead: l, amt: amt });
+
+    var dl = parseInt(l.daysLapsed, 10);
+    if (!isNaN(dl)) {
+      daysSum += dl;
+      daysCount++;
+      if (dl <= 7) aging[0].total++;
+      else if (dl <= 15) aging[1].total++;
+      else if (dl <= 30) aging[2].total++;
+      else if (dl <= 60) aging[3].total++;
+      else aging[4].total++;
+    }
+    var lc = parseInt(l.lastCalled, 10);
+    if (isActive && !isNaN(lc) && lc > 15) staleCalls++;
+
+    var ex = normalizePersonName(l.salesExec) || "Unassigned";
+    if (!execMap[ex]) execMap[ex] = { name: ex, total: 0, amt: 0, convAmt: 0, overdue: 0, HOT: 0, WARM: 0, COLD: 0, CONVERTED: 0, LOST: 0 };
+    execMap[ex].total++;
+    execMap[ex].amt += amt;
+    execMap[ex][st]++;
+    if (st === "CONVERTED") execMap[ex].convAmt += amt;
+    if (l.nextFollowup && l.nextFollowup.isoDate < todayIso) execMap[ex].overdue++;
+
+    var sr = normalizePersonName(l.assignedTo) || "Unassigned";
+    if (!seniorMap[sr]) seniorMap[sr] = { name: sr, total: 0, amt: 0, hot: 0, conv: 0 };
+    seniorMap[sr].total++;
+    seniorMap[sr].amt += amt;
+    if (st === "HOT") seniorMap[sr].hot++;
+    if (st === "CONVERTED") seniorMap[sr].conv++;
+
+    var src = (l.source || "Unknown").trim() || "Unknown";
+    if (!sourceMap[src]) sourceMap[src] = { name: src, total: 0, amt: 0, conv: 0 };
+    sourceMap[src].total++;
+    sourceMap[src].amt += amt;
+    if (st === "CONVERTED") sourceMap[src].conv++;
+
+    var sc = (l.scopeOfWork || "Unspecified").trim() || "Unspecified";
+    if (!scopeMap[sc]) scopeMap[sc] = { name: sc, total: 0, amt: 0, qty: 0 };
+    scopeMap[sc].total++;
+    scopeMap[sc].amt += amt;
+    var qn = parseFloat((l.qty || "").toString().replace(/[^0-9.]/g, ""));
+    if (!isNaN(qn)) scopeMap[sc].qty += qn;
+
+    var fs = (l.followupStatus || "Not Set").trim() || "Not Set";
+    if (!fuStatusMap[fs]) fuStatusMap[fs] = { name: fs, total: 0, amt: 0 };
+    fuStatusMap[fs].total++;
+    fuStatusMap[fs].amt += amt;
+
+    if (l.closingMonth) {
+      var cm = l.closingMonth.trim();
+      if (!closingMap[cm]) closingMap[cm] = { name: cm, total: 0, amt: 0 };
+      closingMap[cm].total++;
+      closingMap[cm].amt += amt;
+    }
+
+    var dt = parseLeadDateDMY(l.leadDate);
+    if (dt) {
+      var ym = dt.getFullYear() + "-" + ("0" + (dt.getMonth() + 1)).slice(-2);
+      var lbl = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][dt.getMonth()] + " '" + String(dt.getFullYear()).slice(-2);
+      if (!monthMap[ym]) monthMap[ym] = { ym: ym, label: lbl, total: 0, converted: 0, color: "#1a73e8" };
+      monthMap[ym].total++;
+      if (st === "CONVERTED") monthMap[ym].converted++;
+    }
+  });
+
+  var convCnt = statusStats.CONVERTED.count;
+  var convAmt = statusStats.CONVERTED.amount;
+  var convRate = list.length ? ((convCnt / list.length) * 100).toFixed(1) : "0.0";
+  var hotCnt = statusStats.HOT.count;
+  var hotAmt = statusStats.HOT.amount;
+  var avgDeal = list.length ? (totalAmt / list.length) : 0;
+  var avgDays = daysCount ? Math.round(daysSum / daysCount) : 0;
+  var activeCount = statusStats.HOT.count + statusStats.WARM.count + statusStats.COLD.count;
+
+  document.getElementById('dashKpis').innerHTML =
+    '<div class="kpi-card k-dark"><div class="kpi-lbl">Total Leads</div><div class="kpi-val">' + list.length + '</div><div class="kpi-sub">Active: <b>' + activeCount + '</b> • Closed: <b>' + (convCnt + statusStats.LOST.count) + '</b></div></div>' +
+    '<div class="kpi-card k-blue"><div class="kpi-lbl">Total Pipeline Value</div><div class="kpi-val" title="₹' + Math.round(totalAmt).toLocaleString('en-IN') + '">' + fmtINR(totalAmt) + '</div><div class="kpi-sub">Avg Deal: <b>' + fmtINR(avgDeal) + '</b></div></div>' +
+    '<div class="kpi-card k-green"><div class="kpi-lbl">Converted Revenue</div><div class="kpi-val" title="₹' + Math.round(convAmt).toLocaleString('en-IN') + '">' + fmtINR(convAmt) + '</div><div class="kpi-sub"><b>' + convCnt + '</b> won • <b>' + convRate + '%</b> win rate</div></div>' +
+    '<div class="kpi-card k-red"><div class="kpi-lbl">HOT Pipeline</div><div class="kpi-val">' + hotCnt + ' <span style="font-size:14px;font-weight:700;color:#c5221f">(' + fmtINR(hotAmt) + ')</span></div><div class="kpi-sub">High-priority closing targets</div></div>' +
+    '<div class="kpi-card k-amber"><div class="kpi-lbl">Follow-up Health</div><div class="kpi-val" style="color:' + (overdue ? '#c5221f' : '#137333') + '">' + overdue + ' Overdue</div><div class="kpi-sub">Today: <b>' + dueToday + '</b> • Next 7d: <b>' + upcoming7 + '</b> • Unscheduled: <b>' + activeNoFollowup + '</b></div></div>' +
+    '<div class="kpi-card"><div class="kpi-lbl">Aging &amp; Call Freshness</div><div class="kpi-val">' + avgDays + 'd Avg Age</div><div class="kpi-sub"><b>' + staleCalls + '</b> active leads uncalled &gt;15 days</div></div>';
+
+  var donutItems = statusOrder.map(function(s) {
+    return { key: s.key, label: s.label, color: s.color, count: statusStats[s.key].count, amount: statusStats[s.key].amount };
+  });
+  var statusCard = '<div class="dash-card"><div class="dash-card-h"><h4>Pipeline by Status</h4><span>Click status to filter</span></div>' +
+    '<div class="donut-wrap">' + buildStatusDonutSvg(donutItems, list.length) +
+    '<div class="donut-legend">' + donutItems.map(function(it) {
+      var pct = list.length ? Math.round((it.count / list.length) * 100) : 0;
+      return '<div class="donut-row" onclick="filterLeadsByStatusFromDash(\'' + it.key + '\')">' +
+        '<span class="donut-left"><span class="dot" style="background:' + it.color + '"></span>' + esc(it.label) + '</span>' +
+        '<span class="donut-right"><b>' + it.count + '</b> (' + pct + '%) • ' + fmtINR(it.amount) + '</span></div>';
+    }).join('') + '</div></div></div>';
+
+  var agingCard = '<div class="dash-card"><div class="dash-card-h"><h4>Lead Aging (Days Lapsed)</h4><span>' + daysCount + ' dated leads</span></div>' +
+    buildColumnChartSvg(aging, "No Days Lapsed data") + '</div>';
+
+  var execRows = Object.keys(execMap).map(function(k) { return execMap[k]; }).sort(function(a, b) { return b.total - a.total; });
+  var maxExec = Math.max.apply(null, execRows.map(function(e) { return e.total; }).concat([1]));
+  var teamCard = '<div class="dash-card wide"><div class="dash-card-h"><h4>Sales Team Performance</h4><span>Stacked by status (Converted / Hot / Warm / Cold / Lost)</span></div>' +
+    '<div class="dash-table-wrap"><table class="dash-table"><thead><tr><th>Executive</th><th style="min-width:170px">Status Mix</th><th class="num">Leads</th><th class="num">Hot</th><th class="num">Won</th><th class="num">Win %</th><th class="num">Overdue</th><th class="num">Pipeline ₹</th></tr></thead><tbody>' +
+    (execRows.length ? execRows.map(function(e) {
+      var wPct = e.total ? ((e.CONVERTED / e.total) * 100).toFixed(0) : "0";
+      var barW = (e.total / maxExec) * 100;
+      var segs = [
+        { n: e.CONVERTED, c: '#137333', t: 'Converted' },
+        { n: e.HOT, c: '#c5221f', t: 'Hot' },
+        { n: e.WARM, c: '#e09600', t: 'Warm' },
+        { n: e.COLD, c: '#9aa0a6', t: 'Cold' },
+        { n: e.LOST, c: '#202124', t: 'Lost' }
+      ].map(function(s) {
+        if (!s.n) return '';
+        return '<div class="hbar-fill" title="' + s.t + ': ' + s.n + '" style="width:' + ((s.n / e.total) * barW).toFixed(1) + '%;background:' + s.c + '"></div>';
+      }).join('');
+      var pc = personColor(e.name);
+      return '<tr><td><span class="exec-chip" style="background:' + pc.bg + ';color:' + pc.tx + ';border-color:' + pc.bd + '">' + esc(e.name) + '</span></td>' +
+        '<td><div class="hbar-track">' + segs + '</div></td>' +
+        '<td class="num"><b>' + e.total + '</b></td>' +
+        '<td class="num" style="color:#c5221f;font-weight:700">' + e.HOT + '</td>' +
+        '<td class="num" style="color:#137333;font-weight:700">' + e.CONVERTED + '</td>' +
+        '<td class="num">' + wPct + '%</td>' +
+        '<td class="num" style="color:' + (e.overdue ? '#c5221f' : '#68717d') + ';font-weight:700">' + e.overdue + '</td>' +
+        '<td class="num" title="₹' + Math.round(e.amt).toLocaleString('en-IN') + '"><b>' + fmtINR(e.amt) + '</b></td></tr>';
+    }).join('') : '<tr><td colspan="8" class="empty-hist">No team data</td></tr>') +
+    '</tbody></table></div></div>';
+
+  var seniorRows = Object.keys(seniorMap).map(function(k) { return seniorMap[k]; }).sort(function(a, b) { return b.total - a.total; });
+  var maxSr = Math.max.apply(null, seniorRows.map(function(s) { return s.total; }).concat([1]));
+  var seniorCard = '<div class="dash-card"><div class="dash-card-h"><h4>Senior Closer Load</h4><span>Leads &amp; value</span></div><div class="hbar-list">' +
+    (seniorRows.length ? seniorRows.map(function(s) {
+      var pc = personColor(s.name);
+      return '<div class="hbar-item"><div class="hbar-top"><span class="hbar-name">' + esc(s.name) + '</span><span class="hbar-meta"><b>' + s.total + '</b> leads (' + s.hot + ' hot, ' + s.conv + ' won) • ' + fmtINR(s.amt) + '</span></div>' +
+        '<div class="hbar-track"><div class="hbar-fill" style="width:' + ((s.total / maxSr) * 100).toFixed(1) + '%;background:' + pc.bd + '"></div></div></div>';
+    }).join('') : '<div class="empty-hist">No senior data</div>') + '</div></div>';
+
+  var srcRows = Object.keys(sourceMap).map(function(k) { return sourceMap[k]; }).sort(function(a, b) { return b.total - a.total; });
+  var maxSrc = Math.max.apply(null, srcRows.map(function(s) { return s.total; }).concat([1]));
+  var sourceCard = '<div class="dash-card"><div class="dash-card-h"><h4>Lead Sources</h4><span>Volume, win % &amp; value</span></div><div class="hbar-list">' +
+    (srcRows.length ? srcRows.map(function(s) {
+      var sc = SOURCE_COLORS[s.name.toLowerCase()] || { bg: '#1a73e8' };
+      var wp = s.total ? Math.round((s.conv / s.total) * 100) : 0;
+      return '<div class="hbar-item"><div class="hbar-top"><span class="hbar-name">' + esc(s.name) + '</span><span class="hbar-meta"><b>' + s.total + '</b> (' + wp + '% won) • ' + fmtINR(s.amt) + '</span></div>' +
+        '<div class="hbar-track"><div class="hbar-fill" style="width:' + ((s.total / maxSrc) * 100).toFixed(1) + '%;background:' + sc.bg + '"></div></div></div>';
+    }).join('') : '<div class="empty-hist">No source data</div>') + '</div></div>';
+
+  var scopeRows = Object.keys(scopeMap).map(function(k) { return scopeMap[k]; }).sort(function(a, b) { return b.total - a.total; }).slice(0, 10);
+  var maxSc = Math.max.apply(null, scopeRows.map(function(s) { return s.total; }).concat([1]));
+  var scopeCard = '<div class="dash-card"><div class="dash-card-h"><h4>Top Scope of Work</h4><span>Top 10 by demand</span></div><div class="hbar-list">' +
+    (scopeRows.length ? scopeRows.map(function(s) {
+      var qTxt = s.qty ? ' • Qty: ' + (Number.isInteger(s.qty) ? s.qty : s.qty.toFixed(1)) : '';
+      return '<div class="hbar-item"><div class="hbar-top"><span class="hbar-name">' + esc(s.name) + '</span><span class="hbar-meta"><b>' + s.total + '</b> leads' + qTxt + ' • ' + fmtINR(s.amt) + '</span></div>' +
+        '<div class="hbar-track"><div class="hbar-fill" style="width:' + ((s.total / maxSc) * 100).toFixed(1) + '%;background:#d9ad00"></div></div></div>';
+    }).join('') : '<div class="empty-hist">No scope data</div>') + '</div></div>';
+
+  var fuRows = Object.keys(fuStatusMap).map(function(k) { return fuStatusMap[k]; }).sort(function(a, b) { return b.total - a.total; }).slice(0, 8);
+  var maxFu = Math.max.apply(null, fuRows.map(function(s) { return s.total; }).concat([1]));
+  var fuCard = '<div class="dash-card"><div class="dash-card-h"><h4>Follow-up Status</h4><span>Sheet workflow stage</span></div><div class="hbar-list">' +
+    (fuRows.length ? fuRows.map(function(s) {
+      return '<div class="hbar-item"><div class="hbar-top"><span class="hbar-name">' + esc(s.name) + '</span><span class="hbar-meta"><b>' + s.total + '</b> • ' + fmtINR(s.amt) + '</span></div>' +
+        '<div class="hbar-track"><div class="hbar-fill" style="width:' + ((s.total / maxFu) * 100).toFixed(1) + '%;background:#151a22"></div></div></div>';
+    }).join('') : '<div class="empty-hist">No follow-up status data</div>') + '</div></div>';
+
+  var monthBars = Object.keys(monthMap).sort().slice(-8).map(function(k) { return monthMap[k]; });
+  var closingRows = Object.keys(closingMap).map(function(k) { return closingMap[k]; }).sort(function(a, b) { return b.amt - a.amt; }).slice(0, 6);
+  var maxCm = Math.max.apply(null, closingRows.map(function(c) { return c.amt; }).concat([1]));
+  var trendCard = '<div class="dash-card wide"><div class="dash-card-h"><h4>Monthly Lead Trend &amp; Closing Forecast</h4><span>Blue = Total Leads • Green = Converted</span></div>' +
+    '<div class="dash-split"><div>' + buildColumnChartSvg(monthBars, "No valid Lead Dates found") + '</div>' +
+    '<div><div style="font-size:12px;font-weight:700;color:#3c4043;margin-bottom:8px">Closing Month Pipeline</div><div class="hbar-list">' +
+    (closingRows.length ? closingRows.map(function(c) {
+      return '<div class="hbar-item"><div class="hbar-top"><span class="hbar-name">' + esc(c.name) + '</span><span class="hbar-meta"><b>' + c.total + '</b> leads • ' + fmtINR(c.amt) + '</span></div>' +
+        '<div class="hbar-track"><div class="hbar-fill" style="width:' + ((c.amt / maxCm) * 100).toFixed(1) + '%;background:#137333"></div></div></div>';
+    }).join('') : '<div class="empty-hist">No closing months entered yet.</div>') +
+    '</div></div></div></div>';
+
+  overdueList.sort(function(a, b) { return a.nextFollowup.isoDate.localeCompare(b.nextFollowup.isoDate); });
+  topHotList.sort(function(a, b) { return b.amt - a.amt; });
+  var actionCard = '<div class="dash-card wide"><div class="dash-card-h"><h4>Action Spotlight</h4><span>Click any lead to open details</span></div>' +
+    '<div class="dash-split">' +
+    '<div><div style="font-size:12px;font-weight:700;color:#c5221f;margin-bottom:6px">⚠️ Overdue Follow-ups (' + overdueList.length + ')</div><div class="mini-list">' +
+    (overdueList.length ? overdueList.slice(0, 5).map(function(l) {
+      return '<div class="mini-row" onclick="selectLeadByRow(' + l.row + ')"><div><b>' + esc(l.leadName) + '</b><div style="font-size:11px;color:#68717d">' + esc(l.salesExec) + ' • ' + esc(l.nextFollowup.type) + '</div></div><span class="fu-tag overdue">' + esc(l.nextFollowup.displayDate) + '</span></div>';
+    }).join('') : '<div class="empty-hist">No overdue follow-ups!</div>') +
+    '</div></div>' +
+    '<div><div style="font-size:12px;font-weight:700;color:#137333;margin-bottom:6px">🔥 Highest Value HOT Leads</div><div class="mini-list">' +
+    (topHotList.length ? topHotList.slice(0, 5).map(function(item) {
+      var l = item.lead;
+      return '<div class="mini-row" onclick="selectLeadByRow(' + l.row + ')"><div><b>' + esc(l.leadName) + '</b><div style="font-size:11px;color:#68717d">' + esc(l.hospital || 'NA') + ' • ' + esc(l.salesExec) + '</div></div><span class="amt-tag">' + fmtINR(item.amt) + '</span></div>';
+    }).join('') : '<div class="empty-hist">No HOT leads in filter.</div>') +
+    '</div></div></div></div>';
+
+  document.getElementById('dashCharts').innerHTML = statusCard + agingCard + teamCard + seniorCard + sourceCard + scopeCard + fuCard + trendCard + actionCard;
+}
+
+function formatFileBytes(bytes) {
+  if (!bytes || bytes < 1024) return (bytes || 0) + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+}
+
+function setUploadUIState(opts) {
+  var box = document.getElementById('uploadStatusBox');
+  var labelEl = document.getElementById('uploadFileLabel');
+  var trackEl = document.getElementById('uploadProgressTrack');
+  var fillEl = document.getElementById('uploadProgressFill');
+  var stateEl = document.getElementById('uploadStateText');
+  var retryBtn = document.getElementById('retrySaveBtn');
+  var clearBtn = document.getElementById('clearFileBtn');
+  if (!box) return;
+  if (!opts || opts.hidden) {
+    box.style.display = "none";
+    box.className = "upload-status-box";
+    return;
+  }
+  box.style.display = "grid";
+  box.className = "upload-status-box" + (opts.variant === "error" ? " is-error" : (opts.variant === "success" ? " is-success" : ""));
+  if (opts.fileLabel !== undefined) labelEl.innerText = opts.fileLabel;
+  if (typeof opts.progress === "number") {
+    trackEl.style.display = "block";
+    fillEl.style.width = Math.max(0, Math.min(100, opts.progress)) + "%";
+  } else {
+    trackEl.style.display = "none";
+  }
+  stateEl.innerText = opts.stateText || "";
+  retryBtn.style.display = opts.showRetry ? "inline-block" : "none";
+  clearBtn.style.display = opts.hideClear ? "none" : "inline-block";
+}
+
+function clearSelectedUpload() {
+  var input = document.getElementById('clientFile');
+  if (input) input.value = "";
+  UPLOADED_ATTACHMENT = null;
+  PENDING_SAVE_REQUEST_ID = "";
+  setUploadUIState({ hidden: true });
+}
+
+function validateSelectedFile(file) {
+  if (!file) return null;
+  if (!file.size || file.size <= 0) {
+    return "Selected file is empty (0 bytes). Please choose a valid file.";
+  }
+  if (!ALLOWED_UPLOAD_EXT_RE.test(file.name || "")) {
+    return "Unsupported file type. Allowed: PDF, DWG/DXF/CAD, images, Office, CSV, TXT, or ZIP/RAR/7Z.";
+  }
+  if (file.size > MAX_TOTAL_UPLOAD_BYTES) {
+    return "File is larger than 25 MB (" + formatFileBytes(file.size) + "). Compress it or share a Google Drive link.";
+  }
+  return null;
+}
+
+document.getElementById('clientFile').addEventListener('change', function() {
+  UPLOADED_ATTACHMENT = null;
+  PENDING_SAVE_REQUEST_ID = "";
+  var file = this.files && this.files[0];
+  if (!file) {
+    setUploadUIState({ hidden: true });
+    return;
+  }
+  var err = validateSelectedFile(file);
+  if (err) {
+    this.value = "";
+    setUploadUIState({
+      hidden: false,
+      variant: "error",
+      fileLabel: file.name + " (" + formatFileBytes(file.size) + ")",
+      stateText: err,
+      showRetry: false,
+      hideClear: true
+    });
+    return;
+  }
+  setUploadUIState({
+    hidden: false,
+    fileLabel: "📎 " + file.name + " (" + formatFileBytes(file.size) + ")",
+    stateText: "Ready to upload on Save"
+  });
+});
+
+function readBlobAsBase64(blob) {
+  return new Promise(function(resolve, reject) {
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var dataUrl = e.target && e.target.result ? e.target.result.toString() : "";
+      var comma = dataUrl.indexOf(',');
+      if (comma < 0 || !dataUrl.substring(comma + 1)) {
+        reject(new Error("Could not read file contents. Please re-select the file."));
+        return;
+      }
+      resolve(dataUrl.substring(comma + 1));
+    };
+    reader.onerror = function() {
+      reject(new Error("The browser could not read this file."));
+    };
+    reader.onabort = function() {
+      reject(new Error("File reading was cancelled."));
+    };
+    reader.readAsDataURL(blob);
+  });
+}
+
+function runAppsScriptAsync(methodName) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function(resolve, reject) {
+    var runner = google.script.run
+      .withSuccessHandler(resolve)
+      .withFailureHandler(function(err) {
+        var error = new Error(err && err.message ? err.message : "Request failed.");
+        error.code = err && err.code ? err.code : "";
+        error.status = err && err.status ? err.status : 0;
+        reject(error);
+      });
+    runner[methodName].apply(runner, args);
+  });
+}
+
+async function uploadSelectedAttachment(rowNum, file) {
+  var fileLabel = "📎 " + file.name + " (" + formatFileBytes(file.size) + ")";
+  if (file.size <= MAX_SINGLE_UPLOAD_BYTES) {
+    setUploadUIState({
+      hidden: false,
+      fileLabel: fileLabel,
+      progress: 25,
+      stateText: "Uploading file to Google Drive...",
+      hideClear: true
+    });
+    var b64 = await readBlobAsBase64(file);
+    setUploadUIState({
+      hidden: false,
+      fileLabel: fileLabel,
+      progress: 70,
+      stateText: "Uploading file to Google Drive...",
+      hideClear: true
+    });
+    var singleRes = await runAppsScriptAsync('uploadLeadFileCRM', {
+      userEmail: CURRENT_USER_EMAIL,
+      userPin: CURRENT_SESSION_TOKEN,
+      row: rowNum,
+      fileData: {
+        bytes: b64,
+        mimeType: file.type || "application/octet-stream",
+        fileName: file.name
+      }
+    });
+    return singleRes;
+  }
+
+  // Chunked Google Drive Resumable Upload for files > 3.5 MB (up to 25 MB)
+  setUploadUIState({
+    hidden: false,
+    fileLabel: fileLabel,
+    progress: 5,
+    stateText: "Starting resumable Drive upload...",
+    hideClear: true
+  });
+  var initRes = await runAppsScriptAsync('initResumableUploadCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    row: rowNum,
+    fileName: file.name,
+    mimeType: file.type || "application/octet-stream",
+    totalSize: file.size
+  });
+
+  var chunkSize = initRes.chunkSize || (2 * 1024 * 1024);
+  var offset = 0;
+  var finalRes = null;
+  while (offset < file.size) {
+    var slice = file.slice(offset, Math.min(offset + chunkSize, file.size));
+    var chunkB64 = await readBlobAsBase64(slice);
+    var pct = Math.min(95, Math.round((offset / file.size) * 100));
+    setUploadUIState({
+      hidden: false,
+      fileLabel: fileLabel,
+      progress: pct,
+      stateText: "Uploading... " + pct + "% (" + formatFileBytes(offset) + " / " + formatFileBytes(file.size) + ")",
+      hideClear: true
+    });
+    var chunkRes = await runAppsScriptAsync('uploadFileChunkCRM', {
+      userEmail: CURRENT_USER_EMAIL,
+      userPin: CURRENT_SESSION_TOKEN,
+      uploadId: initRes.uploadId,
+      offset: offset,
+      bytes: chunkB64
+    });
+    offset += slice.size;
+    if (chunkRes && chunkRes.completed) {
+      finalRes = chunkRes;
+      break;
+    }
+  }
+  if (!finalRes || !finalRes.fileId) {
+    throw new Error("File upload did not finish cleanly. Please retry.");
+  }
+  return finalRes;
+}
+
+async function saveClientUpdate(isRetry) {
+  if (!SELECTED_LEAD || IS_SAVING_UPDATE) return;
+  if (!navigator.onLine) {
+    alert("You are offline. Saving remarks and uploading files require an internet connection.");
+    return;
+  }
+
+  var fileInput = document.getElementById('clientFile');
+  var file = fileInput && fileInput.files ? fileInput.files[0] : null;
+  if (file) {
+    var fileErr = validateSelectedFile(file);
+    if (fileErr) {
+      alert(fileErr);
+      return;
+    }
+  }
+
+  IS_SAVING_UPDATE = true;
+  var btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  if (!PENDING_SAVE_REQUEST_ID || !isRetry) {
+    PENDING_SAVE_REQUEST_ID = generateClientRequestId();
+  }
+
+  var rowNum = SELECTED_LEAD.row;
+  var uploadWarning = "";
+
+  try {
+    if (file && !UPLOADED_ATTACHMENT) {
+      btn.innerText = "Uploading file...";
+      var upRes = await uploadSelectedAttachment(rowNum, file);
+      UPLOADED_ATTACHMENT = {
+        fileId: upRes.fileId,
+        fileName: upRes.fileName,
+        fileUrl: upRes.fileUrl
+      };
+      if (upRes.warning) uploadWarning = upRes.warning;
+      setUploadUIState({
+        hidden: false,
+        variant: "success",
+        fileLabel: "📎 " + UPLOADED_ATTACHMENT.fileName,
+        progress: 100,
+        stateText: "Upload completed. Saving metadata...",
+        hideClear: true
+      });
+    }
+
+    btn.innerText = "Saving metadata...";
+    var payload = {
+      userEmail: CURRENT_USER_EMAIL,
+      userPin: CURRENT_SESSION_TOKEN,
+      clientRequestId: PENDING_SAVE_REQUEST_ID,
+      row: rowNum,
+      dateStr: document.getElementById('logDate').value,
+      status: document.getElementById('detStatus').value,
+      phone: document.getElementById('detPhone').value.trim(),
+      clientEmail: document.getElementById('detEmail').value.trim(),
+      city: document.getElementById('detCity').value.trim(),
+      mapLocation: HAS_MAP_COL ? document.getElementById('detMapLocation').value.trim() : undefined,
+      amount: document.getElementById('detAmount').value.trim(),
+      scopeOfWork: IS_ADMIN ? document.getElementById('detScope').value.trim() : undefined,
+      qty: IS_ADMIN ? document.getElementById('detQty').value.trim() : undefined,
+      unit: IS_ADMIN ? document.getElementById('detUnit').value.trim() : undefined,
+      salesExec: IS_ADMIN ? document.getElementById('detExecSelect').value : null,
+      assignedTo: IS_ADMIN ? document.getElementById('detSeniorSelect').value : null,
+      note: document.getElementById('logNote').value.trim(),
+      followupType: document.getElementById('followupType').value,
+      followupDate: document.getElementById('followupDate').value,
+      followupTime: document.getElementById('followupTime').value,
+      uploadedFile: UPLOADED_ATTACHMENT
+    };
+
+    var result = await runAppsScriptAsync('updateLeadCRM', payload);
+    var combinedWarn = [uploadWarning, result && result.warning ? result.warning : ""].filter(Boolean).join(" ");
+    if (UPLOADED_ATTACHMENT) {
+      setUploadUIState({
+        hidden: false,
+        variant: "success",
+        fileLabel: "📎 " + UPLOADED_ATTACHMENT.fileName,
+        stateText: "Metadata saved",
+        hideClear: true
+      });
+    }
+    PENDING_SAVE_REQUEST_ID = "";
+    UPLOADED_ATTACHMENT = null;
+    IS_SAVING_UPDATE = false;
+    btn.disabled = false;
+    btn.innerText = "Save Remark & Sync Calendar";
+    toast(combinedWarn ? "Saved. " + combinedWarn : "✅ Saved successfully");
+    reloadLeads(rowNum);
+  } catch (err) {
+    IS_SAVING_UPDATE = false;
+    btn.disabled = false;
+    btn.innerText = "Save Remark & Sync Calendar";
+    var msg = err && err.message ? err.message : "Save failed. Please retry.";
+    if (err && (err.code === "NO_SESSION" || err.code === "SESSION_EXPIRED" || /session has expired/i.test(msg))) {
+      showLoginError("Your session has expired. Please sign in again.");
+      return;
+    }
+    if (file || UPLOADED_ATTACHMENT) {
+      setUploadUIState({
+        hidden: false,
+        variant: "error",
+        fileLabel: UPLOADED_ATTACHMENT ? ("📎 " + UPLOADED_ATTACHMENT.fileName + " (uploaded)") : ("📎 " + file.name),
+        stateText: UPLOADED_ATTACHMENT
+          ? ("Upload completed, but saving metadata failed: " + msg)
+          : ("Upload failed: " + msg),
+        showRetry: true,
+        hideClear: false
+      });
+    }
+    alert("Error: " + msg);
+  }
+}
+
+function submitNewLead() {
+  if (IS_CREATING_LEAD) return;
+  if (!navigator.onLine) {
+    alert("You are offline. Creating a lead requires an internet connection.");
+    return;
+  }
+  var name = document.getElementById('newName').value.trim();
+  if (!name) { alert("Client Name dalna zaroori hai."); return; }
+  var btn = document.getElementById('createBtn');
+  IS_CREATING_LEAD = true;
+  btn.disabled = true; btn.innerText = "Creating...";
+  var data = {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    clientRequestId: generateClientRequestId(),
+    leadName: name,
+    phone: document.getElementById('newPhone').value.trim(),
+    clientEmail: document.getElementById('newEmail').value.trim(),
+    category: document.getElementById('newCategory').value,
+    hospital: document.getElementById('newHospital').value.trim(),
+    city: document.getElementById('newCity').value.trim(),
+    mapLocation: document.getElementById('newMapLocation').value.trim(),
+    amount: document.getElementById('newAmount').value.trim(),
+    source: document.getElementById('newSource').value,
+    status: document.getElementById('newStatus').value,
+    salesExec: IS_ADMIN ? document.getElementById('newExecSelect').value : null,
+    assignedSenior: document.getElementById('newSeniorSelect').value,
+    scopeOfWork: document.getElementById('newScope').value.trim(),
+    qty: document.getElementById('newQty').value.trim(),
+    unit: document.getElementById('newUnit').value.trim(),
+    initialRemark: document.getElementById('newRemark').value.trim()
+  };
+  google.script.run
+    .withSuccessHandler(function() {
+      IS_CREATING_LEAD = false;
+      ["newName","newPhone","newEmail","newHospital","newCity","newMapLocation","newAmount","newQty","newUnit","newRemark"].forEach(function(id) { document.getElementById(id).value = ""; });
+      setSearchableValue('newScope', "");
+      btn.disabled = false; btn.innerText = "Create Lead";
+      toast("✅ Lead created");
+      returnToLeadListView(true);
+      if (window.history && window.history.state && window.history.state.view === "newLead") {
+        window.history.replaceState({ view: "list" }, "");
+      }
+      reloadLeads();
+    })
+    .withFailureHandler(function(err) {
+      IS_CREATING_LEAD = false;
+      alert("Error: " + err.message);
+      btn.disabled = false; btn.innerText = "Create Lead";
+    })
+    .createNewLeadCRM(data);
+}
+
+if (window.history && typeof window.history.replaceState === "function") {
+  try { window.history.replaceState({ view: "list" }, ""); } catch (ignoreHistInit) { }
+}
+
+var savedE = localStorage.getItem("medgenz_email");
+var savedSession = localStorage.getItem("medgenz_session");
+var legacyPin = localStorage.getItem("medgenz_pin");
+if (IS_NETLIFY_PWA) {
+  if (savedE && legacyPin) {
+    doLogin(savedE, legacyPin);
+  } else {
+    localStorage.removeItem("medgenz_pin");
+    restoreCRMSession(savedE || "", "");
+  }
+} else if (savedE && savedSession) {
+  restoreCRMSession(savedE, savedSession);
+} else if (savedE && legacyPin) {
+  // One-time migration from the previous version: validate the saved PIN,
+  // exchange it for a revocable session token, then erase the PIN locally.
+  doLogin(savedE, legacyPin);
+} else {
+  localStorage.removeItem("medgenz_pin");
+  showManualLogin("");
+}
+  </script>
+
+<script src="/pwa-runtime.js" defer></script>
+</body>
+
+</html>

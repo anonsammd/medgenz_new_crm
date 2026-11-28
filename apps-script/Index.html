@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080c13">
+  <title>MedGenz Smart CRM</title>
+  <?!= include('Styles'); ?>
+</head>
+
+<body>
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+      <div id="sessionBootState" class="session-boot" style="display:none">
+        <div class="boot-spinner" aria-hidden="true"></div>
+        <h2>MedGenz Smart CRM</h2>
+        <p id="sessionBootMsg">Restoring your authenticated session...</p>
+        <button type="button" class="btn-secondary" id="bootRetryBtn" style="display:none;width:100%;margin-top:10px"
+          onclick="retrySessionRestore()">Retry Connection</button>
+        <button type="button" class="btn-link" id="bootSwitchBtn" style="display:none;margin-top:8px"
+          onclick="showManualLogin()">Sign in with another account</button>
+      </div>
+      <div id="loginFormWrap">
+        <h2>MedGenz CRM Login</h2>
+        <p style="font-size:12px;color:#5f6368;margin:0 0 10px">Apni official Email ID aur 4-digit PIN daalein</p>
+        <label for="loginEmail">Email ID:</label>
+        <input type="email" id="loginEmail" placeholder="e.g. komal.medgenz@gmail.com" autocomplete="username">
+        <label for="loginPin">4-Digit PIN:</label>
+        <input type="password" id="loginPin" maxlength="4" inputmode="numeric" placeholder="****"
+          autocomplete="current-password">
+        <button class="btn-primary" id="loginBtn" onclick="doLogin()">Login to CRM</button>
+        <div id="loginErr" role="alert" style="color:#c5221f;font-size:12px;margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="header">
+    <h2>MedGenz Smart CRM 2026</h2>
+    <div class="header-right">
+      <div class="user-pill" id="userBadge">Loading...</div>
+      <button type="button" class="btn-install" id="installAppBtn" style="display:none"
+        aria-label="Install MedGenz CRM">Install</button>
+      <button type="button" class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="pwa-update-banner" id="pwaUpdateBanner" role="status" aria-live="polite" style="display:none">
+    <span>A newer version of MedGenz CRM is ready.</span>
+    <button type="button" class="btn-update-now" id="pwaUpdateBtn">Update Now</button>
+  </div>
+
+  <div class="offline-banner" id="offlineBanner" role="status" aria-live="polite" style="display:none">
+    <span>You are offline. Viewing cached shell only — saving and live CRM updates require internet.</span>
+    <button type="button" class="btn-offline-retry" id="offlineRetryBtn" onclick="retryConnection()">Retry</button>
+  </div>
+
+  <div class="container" id="mainContainer">
+    <div class="left-panel">
+      <div class="toolbar">
+        <div class="toolbar-row" id="adminEditsToolbar" style="display:none">
+          <button type="button" class="btn-add" onclick="openAdminEditsView()">Edits (<span
+              id="pendingEditCount">0</span>)</button>
+          <button type="button" class="btn-analytics" onclick="openAdminDashboard()">📊 Analytics</button>
+        </div>
+        <div class="fu-dashboard">
+          <div class="fu-pill fu-all active" id="pill-ALL" onclick="setFollowupFilter('ALL')">All
+            Leads<span id="cnt-ALL">0</span></div>
+          <div class="fu-pill fu-overdue" id="pill-OVERDUE" onclick="setFollowupFilter('OVERDUE')">⚠️
+            Overdue<span id="cnt-OVERDUE">0</span></div>
+          <div class="fu-pill fu-today" id="pill-TODAY" onclick="setFollowupFilter('TODAY')">📅
+            Today<span id="cnt-TODAY">0</span></div>
+          <div class="fu-pill fu-upcoming" id="pill-UPCOMING" onclick="setFollowupFilter('UPCOMING')">🗓️ Next
+            7d<span id="cnt-UPCOMING">0</span></div>
+        </div>
+        <div class="toolbar-row">
+          <input type="text" id="searchInput" placeholder="Search client, phone, hospital..."
+            oninput="debouncedRenderLeads()">
+          <button type="button" class="btn-add" onclick="openNewLeadForm()">+ New Lead</button>
+        </div>
+        <div class="toolbar-row" style="margin-bottom:0">
+          <select id="filterStatus" onchange="renderLeads()">
+            <option value="ALL">All Status</option>
+            <option value="HOT">HOT</option>
+            <option value="WARM">WARM</option>
+            <option value="COLD">COLD</option>
+            <option value="CONVERTED">CONVERTED</option>
+            <option value="LOST">LOST</option>
+          </select>
+          <select id="filterAssignee" onchange="renderLeads()" style="display:none">
+            <option value="ALL">All Team / Seniors</option>
+          </select>
+        </div>
+        <div class="count-strip">
+          <span id="filteredCountText">Showing: 0 Leads</span><span id="filteredAmountText">₹0</span>
+        </div>
+      </div>
+      <div class="lead-list" id="leadList"></div>
+    </div>
+
+    <div class="right-panel">
+      <button type="button" class="btn-back" id="mobileBackBtn" onclick="navigateBack()">← Back</button>
+
+      <div id="emptyView" class="card" style="text-align:center;padding:40px 20px">
+        <h3>Left side se koi Client select karein</h3>
+        <p style="color:#5f6368">Upar <b>⚠️ Overdue</b> ya <b>📅 Today</b> par click karke aaj ki calls/visits dekhein.
+        </p>
+      </div>
+
+      <div id="detailView" style="display:none">
+        <div class="card sticky-sum">
+          <div class="sum-top">
+            <div class="sum-left">
+              <h3 id="detName">Client Name</h3>
+              <div id="detMeta" class="sum-meta"></div>
+            </div>
+            <div class="sum-right">
+              <div class="sum-badges">
+                <span id="detExecBadge" class="exec-chip"></span>
+                <span id="detSeniorBadge" class="exec-chip"></span>
+              </div>
+              <div class="action-bar">
+                <button type="button" class="btn-wa" onclick="openWhatsApp()">💬 WhatsApp</button>
+                <button type="button" class="btn-mail" onclick="openEmailClient()">✉️ Email</button>
+                <button type="button" class="btn-map" onclick="openGoogleMaps()">📍 Maps</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-grid" id="detStats"></div>
+        </div>
+        <div class="card">
+          <div class="edit-lock-notice" id="editLockNotice" style="display:none">
+            <span>Lead details are locked after creation. Request changes from an admin.</span>
+            <button type="button" class="btn-secondary" onclick="openEditRequestForm()">Request Edit</button>
+          </div>
+          <div class="grid-3">
+            <div><label for="detPhone">Contact Number (WhatsApp):</label><input type="tel" id="detPhone"
+                placeholder="e.g. 9876543210">
+            </div>
+            <div><label for="detEmail">Client Email ID:</label><input type="email" id="detEmail"
+                placeholder="e.g. doctor@gmail.com">
+            </div>
+            <div><label for="detAmount">Deal Amount (₹):</label><input type="text" id="detAmount" inputmode="decimal"
+                placeholder="e.g. 50000">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div><label for="detCity">Address / City:</label><input type="text" id="detCity" placeholder="e.g. Delhi">
+            </div>
+            <div id="detMapLocationWrap"><label for="detMapLocation">📍 Full Address / Google Maps Link:</label><input
+                type="text" id="detMapLocation" placeholder="Address ya Maps URL paste karein">
+            </div>
+          </div>
+          <div class="grid-scope">
+            <div><label>🛠 Scope of Work:</label>
+              <div class="ss-wrap" id="ss-detScope">
+                <input type="hidden" id="detScope" value="">
+                <div class="ss-control">
+                  <input type="text" class="ss-input" placeholder="Search Scope of Work..." autocomplete="off">
+                  <button type="button" class="ss-clear" title="Clear" aria-label="Clear selection">&times;</button>
+                  <span class="ss-arrow">▾</span>
+                </div>
+                <div class="ss-menu" role="listbox"></div>
+              </div>
+            </div>
+            <div><label for="detQty">QTY:</label><input type="text" id="detQty" inputmode="decimal"
+                placeholder="e.g. 1"></div>
+            <div><label for="detUnit">UNIT:</label><select id="detUnit">
+                <option value="">-- Select Unit --</option>
+              </select></div>
+          </div>
+          <div class="grid-2">
+            <div><label for="logDate">Log Date:</label><input type="date" id="logDate"></div>
+            <div><label for="detStatus">Lead Status:</label>
+              <select id="detStatus">
+                <option value="HOT">HOT</option>
+                <option value="WARM">WARM</option>
+                <option value="COLD">COLD</option>
+                <option value="CONVERTED">CONVERTED</option>
+                <option value="LOST">LOST</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="adminReassignBox" class="grid-2" style="display:none">
+            <div><label for="detExecSelect">Sales Executive (Col I):</label>
+              <select id="detExecSelect">
+                <option value="Mrs. Komal">Mrs. Komal</option>
+                <option value="Mr. Kishan">Mr. Kishan</option>
+                <option value="Mr. Mozzamil">Mr. Mozzamil</option>
+                <option value="Mrs. Sanjana">Mrs. Sanjana</option>
+                <option value="Mr. Sahil">Mr. Sahil</option>
+                <option value="Mr. Vishal">Mr. Vishal</option>
+              </select>
+            </div>
+            <div><label for="detSeniorSelect">Senior Support / Closer (Col J):</label>
+              <select id="detSeniorSelect">
+                <option value="Mr. Vishal">Mr. Vishal</option>
+                <option value="Mr. Ramanand">Mr. Ramanand</option>
+                <option value="Mr. Krishna">Mr. Krishna</option>
+                <option value="Mr. Abid">Mr. Abid</option>
+                <option value="Mrs. Komal">Mrs. Komal</option>
+              </select>
+            </div>
+          </div>
+
+          <label for="logNote">Conversation / Remark:</label>
+          <textarea id="logNote" rows="3" placeholder="Client se kya baat hui..."></textarea>
+
+          <div class="calendar-box">
+            <label>📅 Schedule Next Follow-up / Meeting / Site Visit:</label>
+            <div class="grid-3">
+              <div>
+                <select id="followupType">
+                  <option value="Call Follow-up">📞 Call Follow-up</option>
+                  <option value="Online Demo">💻 Online Demo</option>
+                  <option value="Hospital / Site Visit">🏥 Hospital / Site Visit</option>
+                  <option value="Office Meeting">🤝 Office Meeting</option>
+                </select>
+              </div>
+              <div><input type="date" id="followupDate"></div>
+              <div><input type="time" id="followupTime" value="11:00"></div>
+            </div>
+          </div>
+
+          <label for="clientFile">📎 Attach File (PDF, CAD/DWG, Photo, Quotation — up to 25 MB):</label>
+          <div class="upload-box">
+            <input type="file" id="clientFile"
+              accept=".pdf,.dwg,.dxf,.step,.stp,.iges,.igs,.rvt,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.rar,.7z">
+            <div id="uploadStatusBox" class="upload-status-box" style="display:none" aria-live="polite">
+              <div class="upload-status-row">
+                <span id="uploadFileLabel" class="upload-file-label"></span>
+                <button type="button" class="btn-clear-file" id="clearFileBtn"
+                  onclick="clearSelectedUpload()">Remove</button>
+              </div>
+              <div class="upload-progress-track" id="uploadProgressTrack" style="display:none">
+                <div class="upload-progress-fill" id="uploadProgressFill" style="width:0%"></div>
+              </div>
+              <div class="upload-state-row">
+                <span id="uploadStateText" class="upload-state-text"></span>
+                <button type="button" class="btn-retry-inline" id="retrySaveBtn" style="display:none"
+                  onclick="saveClientUpdate(true)">Retry</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary" id="saveBtn" onclick="saveClientUpdate()">Save Remark & Sync
+            Calendar</button>
+        </div>
+
+        <div class="card">
+          <h3>Conversation History & Files</h3>
+          <div class="legend" id="histLegend"></div>
+          <div class="history-box" id="detHistory"></div>
+        </div>
+      </div>
+
+      <div id="newLeadView" class="card" style="display:none">
+        <div class="edit-view-heading">
+          <h3>+ Add New Client Lead</h3>
+          <button type="button" class="btn-secondary desktop-only-back" onclick="navigateBack()">← Back</button>
+        </div>
+        <div class="grid-3">
+          <div><label for="newName">Client / Lead Name *:</label><input type="text" id="newName"
+              placeholder="e.g. Dr. Amit Verma">
+          </div>
+          <div><label for="newPhone">Contact Number (WhatsApp):</label><input type="tel" id="newPhone"
+              placeholder="e.g. 9876543210">
+          </div>
+          <div><label for="newEmail">Client Email ID:</label><input type="email" id="newEmail"
+              placeholder="e.g. doctor@gmail.com">
+          </div>
+        </div>
+        <div class="grid-3">
+          <div><label for="newCategory">Category:</label>
+            <select id="newCategory">
+              <option value="Architect">Architect</option>
+              <option value="College/Institution">College/Institution</option>
+              <option value="Contractor">Contractor</option>
+              <option value="Doctor" selected>Doctor</option>
+              <option value="Hospital Manager">Hospital Manager</option>
+              <option value="Hospital staff">Hospital staff</option>
+              <option value="Interior Designer">Interior Designer</option>
+              <option value="Owner">Owner</option>
+              <option value="Personal">Personal</option>
+              <option value="Purchase Team">Purchase Team</option>
+              <option value="Chief Engineer">Chief Engineer</option>
+            </select>
+          </div>
+          <div><label for="newHospital">Hospital / Company:</label><input type="text" id="newHospital"
+              placeholder="e.g. City Hospital">
+          </div>
+          <div><label for="newCity">Address / City:</label><input type="text" id="newCity" placeholder="e.g. Delhi">
+          </div>
+        </div>
+        <div id="newMapLocationWrap"><label for="newMapLocation">📍 Full Address / Google Maps Link:</label><input
+            type="text" id="newMapLocation" placeholder="Client ka full address ya Google Maps link paste karein">
+        </div>
+        <div class="grid-scope">
+          <div><label>🛠 Scope of Work:</label>
+            <div class="ss-wrap" id="ss-newScope">
+              <input type="hidden" id="newScope" value="">
+              <div class="ss-control">
+                <input type="text" class="ss-input" placeholder="Search Scope of Work..." autocomplete="off">
+                <button type="button" class="ss-clear" title="Clear" aria-label="Clear selection">&times;</button>
+                <span class="ss-arrow">▾</span>
+              </div>
+              <div class="ss-menu" role="listbox"></div>
+            </div>
+          </div>
+          <div><label for="newQty">QTY:</label><input type="text" id="newQty" inputmode="decimal" placeholder="e.g. 1">
+          </div>
+          <div><label for="newUnit">UNIT:</label><select id="newUnit">
+              <option value="">-- Select Unit --</option>
+            </select></div>
+        </div>
+        <div class="grid-3">
+          <div><label for="newAmount">Deal Amount (₹):</label><input type="text" id="newAmount" inputmode="decimal"
+              placeholder="e.g. 50000">
+          </div>
+          <div><label for="newSource">Lead Came From:</label>
+            <select id="newSource">
+              <option value="Indiamart" selected>Indiamart</option>
+              <option value="Referral">Referral</option>
+              <option value="Organic">Organic</option>
+              <option value="Online ads">Online ads</option>
+              <option value="Data Calling">Data Calling</option>
+              <option value="Ground Level Visit">Ground Level Visit</option>
+              <option value="Trade India">Trade India</option>
+            </select>
+          </div>
+          <div><label for="newStatus">Initial Status:</label>
+            <select id="newStatus">
+              <option value="WARM">WARM</option>
+              <option value="HOT">HOT</option>
+              <option value="COLD">COLD</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div id="adminNewExecBox" style="display:none"><label for="newExecSelect">Sales Executive (Col I):</label>
+            <select id="newExecSelect">
+              <option value="Mrs. Komal">Mrs. Komal</option>
+              <option value="Mr. Kishan">Mr. Kishan</option>
+              <option value="Mr. Mozzamil">Mr. Mozzamil</option>
+              <option value="Mrs. Sanjana">Mrs. Sanjana</option>
+              <option value="Mr. Sahil">Mr. Sahil</option>
+              <option value="Mr. Vishal">Mr. Vishal</option>
+            </select>
+          </div>
+          <div><label for="newSeniorSelect">Senior Support / Closer (Col J):</label>
+            <select id="newSeniorSelect">
+              <option value="Mr. Vishal">Mr. Vishal (Team Head)</option>
+              <option value="Mr. Ramanand">Mr. Ramanand</option>
+              <option value="Mr. Krishna">Mr. Krishna</option>
+              <option value="Mr. Abid">Mr. Abid</option>
+              <option value="Mrs. Komal">Mrs. Komal</option>
+            </select>
+          </div>
+        </div>
+        <label for="newRemark">First Remark / Conversation:</label>
+        <textarea id="newRemark" rows="3" placeholder="Pehli baat-cheet ki details..."></textarea>
+        <button type="button" class="btn-primary" id="createBtn" onclick="submitNewLead()">Create Lead</button>
+      </div>
+
+      <div id="editRequestView" class="card" style="display:none">
+        <div class="edit-view-heading">
+          <h3>Request Lead Changes</h3>
+          <button type="button" class="btn-secondary desktop-only-back" onclick="navigateBack()">Cancel</button>
+        </div>
+        <p class="edit-view-help">Only changed fields are sent to the admin for approval. Your request will not change
+          the lead until it is approved.</p>
+        <div class="grid-2">
+          <div><label for="editReqLeadName">Client / Lead Name:</label><input type="text" id="editReqLeadName"></div>
+          <div><label for="editReqCategory">Category:</label><select id="editReqCategory"></select></div>
+          <div><label for="editReqHospital">Hospital / Company:</label><input type="text" id="editReqHospital"></div>
+          <div><label for="editReqStatus">Lead Status:</label><select id="editReqStatus">
+              <option value="HOT">HOT</option>
+              <option value="WARM">WARM</option>
+              <option value="COLD">COLD</option>
+              <option value="CONVERTED">CONVERTED</option>
+              <option value="LOST">LOST</option>
+            </select></div>
+          <div><label for="editReqSource">Lead Came From:</label><select id="editReqSource"></select></div>
+          <div><label for="editReqSalesExec">Sales Executive:</label><select id="editReqSalesExec"></select></div>
+          <div><label for="editReqAssignedTo">Senior Support / Closer:</label><select id="editReqAssignedTo"></select>
+          </div>
+          <div><label for="editReqPhone">Contact Number:</label><input type="tel" id="editReqPhone"></div>
+          <div><label for="editReqClientEmail">Client Email:</label><input type="email" id="editReqClientEmail"></div>
+          <div><label for="editReqAmount">Deal Amount (₹):</label><input type="text" id="editReqAmount"
+              inputmode="decimal"></div>
+          <div><label for="editReqCity">Address / City:</label><input type="text" id="editReqCity"></div>
+          <div id="editReqMapLocationWrap"><label for="editReqMapLocation">Address / Maps Link:</label><input
+              type="text" id="editReqMapLocation"></div>
+          <div><label>Scope of Work:</label>
+            <div class="ss-wrap" id="ss-editReqScopeOfWork">
+              <input type="hidden" id="editReqScopeOfWork" value="">
+              <div class="ss-control">
+                <input type="text" class="ss-input" placeholder="Search Scope of Work..." autocomplete="off">
+                <button type="button" class="ss-clear" title="Clear" aria-label="Clear selection">&times;</button>
+                <span class="ss-arrow">▾</span>
+              </div>
+              <div class="ss-menu" role="listbox"></div>
+            </div>
+          </div>
+          <div><label for="editReqQty">QTY:</label><input type="text" id="editReqQty" inputmode="decimal"
+              placeholder="e.g. 1"></div>
+          <div><label for="editReqUnit">UNIT:</label><select id="editReqUnit">
+              <option value="">-- Select Unit --</option>
+            </select></div>
+        </div>
+        <button type="button" class="btn-primary" id="sendEditRequestBtn" onclick="submitEditRequest()">Send Edit
+          Request</button>
+      </div>
+
+      <div id="adminEditsView" style="display:none">
+        <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back
+          to Leads</button>
+        <div class="card">
+          <div class="edit-view-heading">
+            <div>
+              <h3>Edits</h3>
+              <p class="edit-view-help">Review pending requests to change lead details.</p>
+            </div>
+            <button type="button" class="btn-secondary" onclick="loadAdminEditRequests()">Refresh</button>
+          </div>
+          <div id="adminEditRequestsList">
+            <div class="empty-hist">Loading edit requests...</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="adminDashboardView" style="display:none">
+        <div class="dash-topbar">
+          <div>
+            <h3>📊 Admin Analytics Dashboard</h3>
+            <p class="edit-view-help" id="dashSubtitle" style="margin:2px 0 0">Live overview across all leads</p>
+          </div>
+          <div class="dash-controls">
+            <select id="dashPeriod" onchange="renderAdminDashboard()">
+              <option value="ALL">All Time</option>
+              <option value="THIS_MONTH">This Month</option>
+              <option value="LAST_30">Last 30 Days</option>
+              <option value="LAST_7">Last 7 Days</option>
+            </select>
+            <select id="dashAssignee" onchange="renderAdminDashboard()">
+              <option value="ALL">All Team / Seniors</option>
+            </select>
+            <button type="button" class="btn-secondary" onclick="reloadLeads()">↻ Refresh</button>
+            <button type="button" class="btn-secondary desktop-only-back" onclick="navigateBack()">← Leads</button>
+          </div>
+        </div>
+        <div class="dash-kpis" id="dashKpis"></div>
+        <div class="dash-grid" id="dashCharts"></div>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <?!= include('ClientScript'); ?>
+</body>
+
+</html>

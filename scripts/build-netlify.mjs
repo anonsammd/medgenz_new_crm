@@ -25,7 +25,8 @@ window.__MEDGENZ_API_ENDPOINT__ = ${JSON.stringify(apiEndpoint)};
     initResumableUploadCRM: 35000,
     uploadFileChunkCRM: 65000,
     updateLeadCRM: 45000,
-    addServiceLogCRM: 45000
+    addServiceLogCRM: 45000,
+    generateQuotationCRM: 45000
   };
 
   function createRunner() {

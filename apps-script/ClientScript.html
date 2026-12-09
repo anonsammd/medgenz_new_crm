@@ -476,7 +476,7 @@ function pushViewHistory(viewName, leadRow) {
   } catch (ignoreHistoryErr) { }
 }
 function showRightSubView(viewId) {
-  ["emptyView", "detailView", "newLeadView", "editRequestView", "adminEditsView", "adminDashboardView", "adminServiceView", "adminUsersView"].forEach(function(id) {
+  ["emptyView", "detailView", "newLeadView", "editRequestView", "adminEditsView", "adminDashboardView", "adminServiceView", "adminUsersView", "quotationMakerView"].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.style.display = (id === viewId) ? "block" : "none";
   });
@@ -552,6 +552,9 @@ window.addEventListener('popstate', function(event) {
     return;
   } else if (state.view === "adminUsers" && IS_ADMIN) {
     openAdminUsersView(true);
+    return;
+  } else if (state.view === "quotationMaker" && !IS_SERVICE) {
+    openQuotationMaker(null, true);
     return;
   }
   returnToLeadListView(true);
@@ -903,6 +906,12 @@ function applyCRMData(res, keepRow, opts) {
   document.getElementById('userBadge').innerText = res.displayName + " (" + ALL_LEADS.length + ") • " + res.role;
   document.getElementById('adminEditsToolbar').style.display = IS_ADMIN ? "flex" : "none";
   document.getElementById('newLeadBtn').style.display = IS_SERVICE ? "none" : "inline-block";
+  var openQtBtn = document.getElementById('openQuotationBtn');
+  if (openQtBtn) openQtBtn.style.display = IS_SERVICE ? "none" : "inline-block";
+  var detQtBtn = document.getElementById('detMakeQuoteBtn');
+  if (detQtBtn) detQtBtn.style.display = IS_SERVICE ? "none" : "inline-block";
+  var qtCatBtn = document.getElementById('qtManageCatalogBtn');
+  if (qtCatBtn) qtCatBtn.style.display = IS_ADMIN ? "inline-block" : "none";
   document.getElementById('salesFuDashboard').style.display = IS_SERVICE ? "none" : "grid";
   document.getElementById('salesFiltersRow1').style.display = IS_SERVICE ? "none" : "flex";
   document.getElementById('salesFiltersRow2').style.display = IS_SERVICE ? "none" : "flex";
@@ -2838,6 +2847,374 @@ function saveAdminUser() {
   }).catch(function(err) {
     btn.disabled = false;
     btn.innerText = "Save User / Update PIN";
+    alert("Error: " + (err && err.message ? err.message : err));
+  });
+}
+
+// ==========================================
+// QUOTATION MAKER & PRODUCT CATALOG
+// ==========================================
+var QT_CATALOG = [];
+var QT_COUNTER = { prefix: "MIPL/QT/2026-27/", nextSeq: 449, nextQuotationNo: "MIPL/QT/2026-27/449" };
+var QT_ITEMS = [];
+var QT_LINKED_LEAD_ROW = 0;
+var QT_LOADED = false;
+
+function formatTodayShortDate() {
+  var d = new Date();
+  var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return ("0" + d.getDate()).slice(-2) + "-" + months[d.getMonth()] + "-" + String(d.getFullYear()).slice(-2);
+}
+
+function openQuotationMaker(lead, skipHistory) {
+  if (IS_SERVICE) return;
+  if (CURRENT_VIEW === "list") captureListScroll();
+  showRightSubView('quotationMakerView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('quotationMaker');
+
+  if (lead) {
+    QT_LINKED_LEAD_ROW = lead.row || 0;
+    var lines = [
+      "To,",
+      "The Managing Director",
+      (lead.hospital && lead.hospital !== "NA") ? lead.hospital : (lead.leadName || ""),
+      lead.city || ""
+    ];
+    document.getElementById('qtRecipientHeader').value = lines.join("\n");
+    document.getElementById('qtClientNameLink').value = lead.leadName || lead.hospital || "";
+  } else if (!document.getElementById('qtRecipientHeader').value.trim()) {
+    QT_LINKED_LEAD_ROW = 0;
+    document.getElementById('qtRecipientHeader').value = "To,\nThe Managing Director\n\n";
+  }
+
+  if (!document.getElementById('qtDateInput').value) {
+    document.getElementById('qtDateInput').value = formatTodayShortDate();
+  }
+  loadQuotationInit(false);
+}
+
+function loadQuotationInit(forceRefresh) {
+  if (QT_LOADED && !forceRefresh) return;
+  runAppsScriptAsync('getQuotationInitCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN
+  }).then(function(res) {
+    QT_LOADED = true;
+    QT_CATALOG = Array.isArray(res.catalog) ? res.catalog : [];
+    QT_COUNTER = res.counter || QT_COUNTER;
+    document.getElementById('qtNoDisplay').innerText = QT_COUNTER.nextQuotationNo || "";
+    document.getElementById('qtGlobalPrefix').value = QT_COUNTER.prefix || "";
+    document.getElementById('qtGlobalSeq').value = QT_COUNTER.nextSeq || 449;
+    if (!document.getElementById('qtTerms').value.trim() && res.defaultTerms) {
+      document.getElementById('qtTerms').value = res.defaultTerms;
+    }
+    var spokes = Array.isArray(res.salesSpokes) ? res.salesSpokes : [CURRENT_USER_NAME];
+    var spSel = document.getElementById('qtSalesSpoke');
+    spSel.innerHTML = spokes.map(function(n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join("");
+    if (SELECTED_LEAD && SELECTED_LEAD.salesExec && SELECTED_LEAD.salesExec !== "Unassigned") {
+      setSelectValueWithFallback('qtSalesSpoke', SELECTED_LEAD.salesExec);
+    } else if (CURRENT_USER_NAME) {
+      setSelectValueWithFallback('qtSalesSpoke', CURRENT_USER_NAME);
+    }
+    refreshQuotationProductPicker();
+    if (QT_ITEMS.length === 0) {
+      loadAllCategoryProducts();
+    }
+    renderRecentQuotations(res.recentQuotations || []);
+    if (IS_ADMIN) renderAdminCatalogList();
+  }).catch(function(err) {
+    alert("Could not load Quotation Catalog: " + (err && err.message ? err.message : err));
+  });
+}
+
+function onQuotationCategoryChange() {
+  refreshQuotationProductPicker();
+  loadAllCategoryProducts();
+}
+
+function refreshQuotationProductPicker() {
+  var cat = document.getElementById('qtCategory').value;
+  var picker = document.getElementById('qtProductPicker');
+  var list = QT_CATALOG.filter(function(p) { return p.active && p.category === cat; });
+  if (list.length === 0) {
+    picker.innerHTML = '<option value="">-- No products in ' + esc(cat) + ' yet --</option>';
+    return;
+  }
+  picker.innerHTML = list.map(function(p) {
+    return '<option value="' + esc(p.id) + '">' + esc((p.title || p.description).substring(0, 60)) + ' (₹' + Number(p.rate || 0).toLocaleString('en-IN') + ')</option>';
+  }).join("");
+}
+
+function loadAllCategoryProducts() {
+  var cat = document.getElementById('qtCategory').value;
+  QT_ITEMS = QT_CATALOG.filter(function(p) { return p.active && p.category === cat; }).map(function(p) {
+    return { title: p.title, description: p.description, make: p.make, qty: p.qty, unit: p.unit, rate: p.rate };
+  });
+  renderQuotationItems();
+}
+
+function addPickedProductRow() {
+  var pid = document.getElementById('qtProductPicker').value;
+  var p = QT_CATALOG.find(function(x) { return x.id === pid; });
+  if (!p) { toast("Select a product first"); return; }
+  QT_ITEMS.push({ title: p.title, description: p.description, make: p.make, qty: p.qty, unit: p.unit, rate: p.rate });
+  renderQuotationItems();
+}
+
+function addBlankQuotationRow() {
+  QT_ITEMS.push({ title: "", description: "", make: "", qty: 1, unit: "Nos.", rate: 0 });
+  renderQuotationItems();
+}
+
+function removeQuotationRow(idx) {
+  QT_ITEMS.splice(idx, 1);
+  renderQuotationItems();
+}
+
+function onQuotationFieldInput(idx, field, el) {
+  if (!QT_ITEMS[idx]) return;
+  QT_ITEMS[idx][field] = (field === "qty" || field === "rate") ? (parseFloat(el.value) || 0) : el.value;
+  var amtCell = document.getElementById('qtAmt-' + idx);
+  if (amtCell) {
+    var amt = (Number(QT_ITEMS[idx].qty) || 0) * (Number(QT_ITEMS[idx].rate) || 0);
+    amtCell.innerText = amt.toFixed(2);
+  }
+  updateQuotationGrandTotal();
+}
+
+function updateQuotationGrandTotal() {
+  var total = QT_ITEMS.reduce(function(acc, it) {
+    return acc + (Number(it.qty) || 0) * (Number(it.rate) || 0);
+  }, 0);
+  document.getElementById('qtGrandTotal').innerText = total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function renderQuotationItems() {
+  var body = document.getElementById('qtItemsBody');
+  if (QT_ITEMS.length === 0) {
+    body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#5f6368;padding:16px">No items added. Choose a category, add a product, or click + Custom Row.</td></tr>';
+    updateQuotationGrandTotal();
+    return;
+  }
+  body.innerHTML = QT_ITEMS.map(function(it, idx) {
+    var amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
+    return '<tr>' +
+      '<td style="text-align:center;font-weight:700">' + (idx + 1) + '</td>' +
+      '<td><input type="text" placeholder="Item heading..." value="' + esc(it.title) + '" oninput="onQuotationFieldInput(' + idx + ',\'title\',this)" style="font-weight:700;margin-bottom:4px">' +
+      '<textarea rows="2" placeholder="Specification..." oninput="onQuotationFieldInput(' + idx + ',\'description\',this)">' + esc(it.description) + '</textarea></td>' +
+      '<td><input type="text" value="' + esc(it.make) + '" oninput="onQuotationFieldInput(' + idx + ',\'make\',this)"></td>' +
+      '<td><input type="number" step="any" min="0" value="' + esc(it.qty) + '" oninput="onQuotationFieldInput(' + idx + ',\'qty\',this)"></td>' +
+      '<td><input type="text" value="' + esc(it.unit) + '" oninput="onQuotationFieldInput(' + idx + ',\'unit\',this)"></td>' +
+      '<td><input type="number" step="any" min="0" value="' + esc(it.rate) + '" oninput="onQuotationFieldInput(' + idx + ',\'rate\',this)"></td>' +
+      '<td id="qtAmt-' + idx + '" style="text-align:right;font-weight:700">' + amt.toFixed(2) + '</td>' +
+      '<td style="text-align:center"><button type="button" class="btn-clear-file" style="padding:2px 6px" onclick="removeQuotationRow(' + idx + ')">✕</button></td>' +
+    '</tr>';
+  }).join("");
+  updateQuotationGrandTotal();
+}
+
+function buildLocalPrintHtml() {
+  var qNo = document.getElementById('qtNoDisplay').innerText || QT_COUNTER.nextQuotationNo;
+  var qDate = document.getElementById('qtDateInput').value || formatTodayShortDate();
+  var spoke = document.getElementById('qtSalesSpoke').value || CURRENT_USER_NAME;
+  var cat = document.getElementById('qtCategory').value;
+  var logoUrl = (window.location && window.location.origin ? window.location.origin : "") + "/icons/medgenz-logo.png";
+  var recLines = (document.getElementById('qtRecipientHeader').value || "To,\nThe Managing Director").split(/\r?\n/).slice(0, 4).map(function(l) { return "<div><b><i>" + esc(l) + "</i></b></div>"; }).join("");
+  var total = QT_ITEMS.reduce(function(acc, it) { return acc + (Number(it.qty) || 0) * (Number(it.rate) || 0); }, 0);
+  var rowsHtml = QT_ITEMS.map(function(it, idx) {
+    var amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
+    return '<tr><td style="text-align:center;vertical-align:top;font-style:italic">' + (idx + 1) + '</td>' +
+      '<td style="vertical-align:top;padding:0">' + (it.title ? '<div style="font-weight:bold;font-style:italic;text-align:center;border-bottom:1px solid #000;padding:3px 6px;background:#f7f7f7">' + esc(it.title) + '</div>' : '') +
+      '<div style="white-space:pre-line;font-size:10.5px;line-height:1.35;font-style:italic;padding:4px 6px">' + esc(it.description) + '</div></td>' +
+      '<td style="text-align:center;font-style:italic">' + esc(it.make) + '</td><td style="text-align:center;font-style:italic">' + esc(it.qty) + '</td>' +
+      '<td style="text-align:center;font-style:italic">' + esc(it.unit) + '</td><td style="text-align:right;font-style:italic">' + Number(it.rate || 0).toFixed(2) + '</td>' +
+      '<td style="text-align:right;font-weight:bold;font-style:italic">' + amt.toFixed(2) + '</td></tr>';
+  }).join("");
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(qNo) + '</title><style>' +
+    '@page{size:A4;margin:10mm;}' +
+    'body{font-family:Calibri,Arial,Helvetica,sans-serif;font-size:11px;color:#000;margin:0;padding:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+    'table{width:100%;border-collapse:collapse;}th,td{border:1px solid #000;padding:4px 6px;}' +
+    '.hdr-tbl td{border:1px solid #000;padding:6px 10px;}.hdr-title{font-size:22px;font-weight:900;letter-spacing:0.6px;margin:0;text-align:center;}' +
+    '.sub{font-size:10.5px;margin-top:3px;line-height:1.35;text-align:center;font-weight:600;}' +
+    '.meta td{padding:3px 6px;font-size:11px;font-style:italic;}' +
+    '.titlebar{text-align:center;font-weight:bold;font-size:13px;border:1px solid #000;border-top:none;padding:5px;background:#fff;}' +
+    '.gstbar{border:1px solid #000;border-top:none;padding:4px 8px;font-weight:bold;background:#ffff00;color:#000;}' +
+    '.terms{border:1px solid #000;border-top:none;padding:6px 8px;font-size:10.5px;font-weight:bold;line-height:1.4;white-space:pre-line;}' +
+    '.sig-space{height:58px;}@media print{body{padding:0;}}</style></head><body>' +
+    '<table class="hdr-tbl"><tr><td style="width:18%;text-align:center;vertical-align:middle;border-right:none"><img src="' + esc(logoUrl) + '" alt="MedGenz Logo" style="height:54px;width:auto;display:inline-block"></td>' +
+    '<td style="width:82%;border-left:none;vertical-align:middle"><div class="hdr-title">MEDGENZ INDIA PVT. LTD.</div>' +
+    '<div class="sub">Add : Plot No.87, 3rd Floor Kh No.31/25, Matiyala Village, Behind DPS Dwarka Sector 3, New Delhi-110059<br>Website : www.medgenz.com || Email : contact@medgenz.com<br>Phone No. 011-41574141, Mob. : +91 9716412630 / +91 8383939473</div></td></tr></table>' +
+    '<table class="meta"><tr><td style="width:52%;vertical-align:top;border-top:none">' + recLines + '</td><td style="width:48%;padding:0;border-top:none"><table style="width:100%">' +
+    '<tr><td style="border-top:none;border-left:none"><b>GSTIN :</b></td><td style="border-top:none;border-right:none">07AARCM0666J1Z0</td></tr>' +
+    '<tr><td style="border-left:none"><b>PAN No :</b></td><td style="border-right:none">AARCM0666J</td></tr>' +
+    '<tr><td style="border-left:none"><b>MSME No :</b></td><td style="border-right:none">UDYAM-DL-10-0062114</td></tr>' +
+    '<tr><td style="border-left:none"><b>Quotation No.:</b></td><td style="border-right:none"><b>' + esc(qNo) + '</b></td></tr>' +
+    '<tr><td style="border-left:none"><b>Date:</b></td><td style="border-right:none">' + esc(qDate) + '</td></tr>' +
+    '<tr><td style="border-bottom:none;border-left:none"><b>Sales Spoke :</b></td><td style="border-bottom:none;border-right:none">' + esc(spoke) + '</td></tr>' +
+    '</table></td></tr></table>' +
+    '<div class="titlebar">Quotation - ' + esc(cat) + ' Unit Price</div>' +
+    '<table><thead><tr style="background:#f2f2f2;font-style:italic"><th style="width:5%">Item<br>No.</th><th style="width:49%">Description</th><th style="width:12%">Make</th><th style="width:7%">Qty./sq-Nos</th><th style="width:7%">Unit</th><th style="width:10%">Rate</th><th style="width:10%">Amount</th></tr></thead>' +
+    '<tbody>' + rowsHtml + '<tr style="background:#f2f2f2;font-weight:bold"><td colspan="6" style="text-align:right">Total (₹)</td><td style="text-align:right">' + total.toFixed(2) + '</td></tr></tbody></table>' +
+    '<div class="gstbar">' + esc(document.getElementById('qtGstNote').value) + '</div>' +
+    '<div class="terms">Terms &amp; Conditions:\n' + esc(document.getElementById('qtTerms').value) + '</div>' +
+    '<table><tr><td style="width:55%;vertical-align:top;font-size:10.5px;font-weight:bold;line-height:1.45;border-top:none">Company\'s Bank Detail:<br>Bank Name : ICICI Bank<br>Beneficiary Name : MEDGENZ INDIA PRIVATE LIMITED<br>Account No : 539305000064<br>IFSC Code : ICIC0005393<br>Branch Name : Plot No.29, Dwarka Sec-3, Delhi-110075</td>' +
+    '<td style="width:45%;text-align:center;vertical-align:top;border-top:none;padding-top:6px"><div style="font-size:11px;font-weight:bold">For MedGenz India Pvt Ltd</div><div class="sig-space"><!-- Verified Signature Image Slot --></div><div style="font-weight:bold">Authorised Signatory</div></td></tr></table>' +
+    '</body></html>';
+}
+
+function openPrintPreviewWindow(html) {
+  var win = window.open("", "_blank");
+  if (!win) { toast("Allow popups to preview/print PDF"); return; }
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  setTimeout(function() { try { win.print(); } catch (e) { } }, 300);
+}
+
+function previewQuotationLocal() {
+  if (QT_ITEMS.length === 0) { alert("Add at least one item first."); return; }
+  openPrintPreviewWindow(buildLocalPrintHtml());
+}
+
+function submitQuotation(openPrint) {
+  if (QT_ITEMS.length === 0) { alert("Add at least one product item."); return; }
+  var btn = document.getElementById('generateQtBtn');
+  btn.disabled = true;
+  btn.innerText = "Generating PDF & Saving...";
+  runAppsScriptAsync('generateQuotationCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: QT_LINKED_LEAD_ROW || 0,
+    clientName: document.getElementById('qtClientNameLink').value.trim(),
+    category: document.getElementById('qtCategory').value,
+    quotationDate: document.getElementById('qtDateInput').value.trim(),
+    salesSpoke: document.getElementById('qtSalesSpoke').value,
+    recipientHeader: document.getElementById('qtRecipientHeader').value,
+    gstNote: document.getElementById('qtGstNote').value.trim(),
+    terms: document.getElementById('qtTerms').value,
+    items: QT_ITEMS
+  }).then(function(res) {
+    btn.disabled = false;
+    btn.innerText = "Save Quotation & Export PDF";
+    if (res && res.nextCounter) {
+      QT_COUNTER = res.nextCounter;
+      document.getElementById('qtNoDisplay').innerText = QT_COUNTER.nextQuotationNo;
+    }
+    toast("Quotation " + (res.quotationNo || "") + " saved!" + (res.warning ? (" (" + res.warning + ")") : ""));
+    if (openPrint && res && res.printHtml) {
+      openPrintPreviewWindow(res.printHtml);
+    }
+    loadQuotationInit(true);
+    if (QT_LINKED_LEAD_ROW) reloadLeads(QT_LINKED_LEAD_ROW);
+  }).catch(function(err) {
+    btn.disabled = false;
+    btn.innerText = "Save Quotation & Export PDF";
+    alert("Error: " + (err && err.message ? err.message : err));
+  });
+}
+
+function renderRecentQuotations(list) {
+  var box = document.getElementById('qtRecentList');
+  if (!box) return;
+  if (!list || list.length === 0) {
+    box.innerHTML = '<div class="empty-hist">No quotations saved yet.</div>';
+    return;
+  }
+  box.innerHTML = '<h4 style="margin:0 0 8px">📁 Saved Quotations</h4>' + list.map(function(q) {
+    return '<div class="admin-svc-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px">' +
+      '<div><b>' + esc(q.quotationNo) + '</b> • ' + esc(q.category) + (q.clientName ? (' • ' + esc(q.clientName)) : '') +
+      '<div class="edit-view-help">' + esc(q.quotationDate) + ' • Spoke: ' + esc(q.salesSpoke) + ' • ₹' + Number(q.totalAmount || 0).toLocaleString('en-IN') + '</div></div>' +
+      (q.pdfUrl ? '<a class="svc-photo-link" href="' + esc(q.pdfUrl) + '" target="_blank" rel="noopener noreferrer">📄 Open PDF</a>' : '') +
+      '</div>';
+  }).join("");
+}
+
+function toggleAdminCatalogPanel() {
+  if (!IS_ADMIN) return;
+  var el = document.getElementById('adminCatalogPanel');
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  if (el.style.display === 'block') renderAdminCatalogList();
+}
+
+function renderAdminCatalogList() {
+  var el = document.getElementById('adminCatalogList');
+  if (!el) return;
+  el.innerHTML = QT_CATALOG.map(function(p) {
+    return '<div class="admin-svc-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px">' +
+      '<div><b>[' + esc(p.category) + ']</b> ' + esc(p.title || p.description.substring(0, 40)) +
+      '<div class="edit-view-help">' + esc(p.make) + ' • ' + esc(p.qty) + ' ' + esc(p.unit) + ' • ₹' + Number(p.rate || 0).toLocaleString('en-IN') + '</div></div>' +
+      '<button type="button" class="btn-secondary" onclick="editCatalogProduct(\'' + esc(p.id) + '\')">Edit</button>' +
+      '</div>';
+  }).join("");
+}
+
+function editCatalogProduct(id) {
+  var p = QT_CATALOG.find(function(x) { return x.id === id; });
+  if (!p) return;
+  document.getElementById('catProdId').value = p.id;
+  document.getElementById('catProdCategory').value = p.category;
+  document.getElementById('catProdTitle').value = p.title;
+  document.getElementById('catProdMake').value = p.make;
+  document.getElementById('catProdQty').value = p.qty;
+  document.getElementById('catProdUnit').value = p.unit;
+  document.getElementById('catProdRate').value = p.rate;
+  document.getElementById('catProdDesc').value = p.description;
+}
+
+function resetCatalogForm() {
+  document.getElementById('catProdId').value = "";
+  document.getElementById('catProdTitle').value = "";
+  document.getElementById('catProdMake').value = "";
+  document.getElementById('catProdQty').value = "1";
+  document.getElementById('catProdUnit').value = "Nos.";
+  document.getElementById('catProdRate').value = "0";
+  document.getElementById('catProdDesc').value = "";
+}
+
+function saveAdminCatalogProduct() {
+  if (!IS_ADMIN) return;
+  var btn = document.getElementById('saveCatProdBtn');
+  btn.disabled = true;
+  runAppsScriptAsync('adminSaveCatalogProductCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    id: document.getElementById('catProdId').value.trim(),
+    category: document.getElementById('catProdCategory').value,
+    title: document.getElementById('catProdTitle').value.trim(),
+    make: document.getElementById('catProdMake').value.trim(),
+    qty: Number(document.getElementById('catProdQty').value || 1),
+    unit: document.getElementById('catProdUnit').value.trim() || "Nos.",
+    rate: Number(document.getElementById('catProdRate').value || 0),
+    description: document.getElementById('catProdDesc').value.trim(),
+    active: true
+  }).then(function(res) {
+    btn.disabled = false;
+    QT_CATALOG = Array.isArray(res.catalog) ? res.catalog : QT_CATALOG;
+    resetCatalogForm();
+    renderAdminCatalogList();
+    refreshQuotationProductPicker();
+    toast("Product saved to Catalog!");
+  }).catch(function(err) {
+    btn.disabled = false;
+    alert("Error: " + (err && err.message ? err.message : err));
+  });
+}
+
+function saveGlobalQuotationCounter() {
+  if (!IS_ADMIN) return;
+  runAppsScriptAsync('adminUpdateQuotationCounterCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    prefix: document.getElementById('qtGlobalPrefix').value.trim(),
+    nextSeq: Number(document.getElementById('qtGlobalSeq').value || 1)
+  }).then(function(res) {
+    if (res && res.counter) {
+      QT_COUNTER = res.counter;
+      document.getElementById('qtNoDisplay').innerText = QT_COUNTER.nextQuotationNo;
+    }
+    toast("Global Quotation No. updated!");
+  }).catch(function(err) {
     alert("Error: " + (err && err.message ? err.message : err));
   });
 }

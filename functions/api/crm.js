@@ -20,6 +20,10 @@ const ALLOWED_METHODS = new Set([
   "getServiceLogsCRM",
   "updateAMCSettingsCRM",
   "adminUpdateUserCRM",
+  "getQuotationInitCRM",
+  "adminSaveCatalogProductCRM",
+  "adminUpdateQuotationCounterCRM",
+  "generateQuotationCRM",
 ]);
 
 const POSITIONAL_AUTH_METHODS = new Set([
@@ -39,6 +43,10 @@ const OBJECT_AUTH_METHODS = new Set([
   "getServiceLogsCRM",
   "updateAMCSettingsCRM",
   "adminUpdateUserCRM",
+  "getQuotationInitCRM",
+  "adminSaveCatalogProductCRM",
+  "adminUpdateQuotationCounterCRM",
+  "generateQuotationCRM",
 ]);
 
 const COOKIE_NAME = "medgenz_crm_session";

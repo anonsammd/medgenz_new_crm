@@ -87,6 +87,7 @@
           <input type="text" id="searchInput" placeholder="Search client, phone, hospital..."
             oninput="debouncedRenderLeads()">
           <button type="button" class="btn-add" id="newLeadBtn" onclick="openNewLeadForm()">+ New Lead</button>
+          <button type="button" class="btn-secondary" id="openQuotationBtn" onclick="openQuotationMaker()" style="display:none;white-space:nowrap">📄 Quote</button>
         </div>
         <div class="toolbar-row" id="salesFiltersRow1">
           <select id="filterStatus" onchange="renderLeads()">
@@ -139,6 +140,7 @@
                 <button type="button" class="btn-wa" onclick="openWhatsApp()">💬 WhatsApp</button>
                 <button type="button" class="btn-mail" onclick="openEmailClient()">✉️ Email</button>
                 <button type="button" class="btn-map" onclick="openGoogleMaps()">📍 Maps</button>
+                <button type="button" class="btn-secondary" id="detMakeQuoteBtn" onclick="openQuotationMaker(SELECTED_LEAD)">📄 Quote</button>
                 <button type="button" class="btn-back-inline desktop-only-back" onclick="navigateBack()">← Back</button>
               </div>
             </div>
@@ -598,6 +600,136 @@
           </div>
           <button type="button" class="btn-primary" id="saveUserBtn" onclick="saveAdminUser()">Save User / Update PIN</button>
           <div id="adminUsersList" style="margin-top:16px"></div>
+        </div>
+      </div>
+
+      <div id="quotationMakerView" style="display:none">
+        <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back to Leads</button>
+        <div class="card qt-shell">
+          <div class="qt-company-hdr">
+            <div style="display:flex;align-items:center;gap:12px">
+              <img src="icons/medgenz-logo.png" alt="MedGenz Logo" style="height:44px;width:auto;border-radius:6px">
+              <div>
+                <h3 style="margin:0;letter-spacing:.4px">MEDGENZ INDIA PVT. LTD.</h3>
+                <div class="edit-view-help" style="margin-top:2px">Plot No.87, 3rd Floor Kh No.31/25, Matiyala Village, Behind DPS Dwarka Sector 3, New Delhi-110059 • www.medgenz.com • contact@medgenz.com</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn-secondary" id="qtManageCatalogBtn" style="display:none" onclick="toggleAdminCatalogPanel()">⚙️ Manage Catalog</button>
+              <button type="button" class="btn-secondary" onclick="loadQuotationInit(true)">↻ Sync Catalog</button>
+            </div>
+          </div>
+
+          <div id="adminCatalogPanel" class="qt-catalog-panel" style="display:none">
+            <div class="svc-box-head">
+              <h4 style="margin:0">⚙️ Admin: Product Catalog & Global Quotation No.</h4>
+              <button type="button" class="btn-secondary" onclick="toggleAdminCatalogPanel()">Close</button>
+            </div>
+            <div class="grid-3" style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)">
+              <div><label for="qtGlobalPrefix">Quotation Prefix:</label><input type="text" id="qtGlobalPrefix" placeholder="MIPL/QT/2026-27/"></div>
+              <div><label for="qtGlobalSeq">Next Sequence No.:</label><input type="number" id="qtGlobalSeq" min="1"></div>
+              <div style="display:flex;align-items:flex-end"><button type="button" class="btn-secondary" style="width:100%" onclick="saveGlobalQuotationCounter()">Update Global No.</button></div>
+            </div>
+            <input type="hidden" id="catProdId" value="">
+            <div class="grid-3">
+              <div><label for="catProdCategory">Category:</label>
+                <select id="catProdCategory">
+                  <option value="Modular OT">Modular OT</option>
+                  <option value="MGPS">MGPS</option>
+                  <option value="Hospital Furniture">Hospital Furniture</option>
+                </select>
+              </div>
+              <div><label for="catProdTitle">Item Title:</label><input type="text" id="catProdTitle" placeholder="e.g. Modular Wall Panelling"></div>
+              <div><label for="catProdMake">Make:</label><input type="text" id="catProdMake" placeholder="e.g. Tata/Jindal"></div>
+            </div>
+            <div class="grid-3">
+              <div><label for="catProdQty">Default Qty:</label><input type="number" id="catProdQty" value="1" min="0" step="any"></div>
+              <div><label for="catProdUnit">Unit:</label><input type="text" id="catProdUnit" value="Nos." placeholder="SQMT / Nos. / Lot / Set"></div>
+              <div><label for="catProdRate">Standard Rate (₹):</label><input type="number" id="catProdRate" value="0" min="0" step="any"></div>
+            </div>
+            <label for="catProdDesc">Description:</label>
+            <textarea id="catProdDesc" rows="2" placeholder="Full technical specification..."></textarea>
+            <div class="form-action-row" style="margin-bottom:10px">
+              <button type="button" class="btn-primary" id="saveCatProdBtn" onclick="saveAdminCatalogProduct()">Save Product to Catalog</button>
+              <button type="button" class="btn-secondary" onclick="resetCatalogForm()">Clear Form</button>
+            </div>
+            <div id="adminCatalogList" style="max-height:220px;overflow:auto"></div>
+          </div>
+
+          <div class="grid-2" style="margin-top:10px">
+            <div>
+              <label for="qtRecipientHeader">Recipient Header (4 Editable Lines - Left Side):</label>
+              <textarea id="qtRecipientHeader" rows="4" placeholder="To,&#10;The Managing Director&#10;Hospital Name&#10;City / Address"></textarea>
+            </div>
+            <div class="qt-meta-box">
+              <div><span>GSTIN:</span><b>07AARCM0666J1Z0</b></div>
+              <div><span>PAN No:</span><b>AARCM0666J</b></div>
+              <div><span>MSME No:</span><b>UDYAM-DL-10-0062114</b></div>
+              <div><span>Quotation No.:</span><b id="qtNoDisplay">MIPL/QT/2026-27/449</b></div>
+              <div><span>Date:</span><input type="text" id="qtDateInput" style="padding:3px 6px;width:130px"></div>
+              <div><span>Sales Spoke:</span><select id="qtSalesSpoke" style="padding:3px 6px;width:160px"></select></div>
+            </div>
+          </div>
+
+          <div class="qt-controls-bar">
+            <div>
+              <label for="qtCategory">Product Category:</label>
+              <select id="qtCategory" onchange="onQuotationCategoryChange()">
+                <option value="Modular OT">Modular OT</option>
+                <option value="MGPS">MGPS</option>
+                <option value="Hospital Furniture">Hospital Furniture</option>
+              </select>
+            </div>
+            <div>
+              <label for="qtProductPicker">Add Product from Category List:</label>
+              <div style="display:flex;gap:6px">
+                <select id="qtProductPicker"></select>
+                <button type="button" class="btn-secondary" onclick="addPickedProductRow()" style="white-space:nowrap">+ Add</button>
+              </div>
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:6px">
+              <button type="button" class="btn-secondary" onclick="loadAllCategoryProducts()">Load All</button>
+              <button type="button" class="btn-secondary" onclick="addBlankQuotationRow()">+ Custom Row</button>
+            </div>
+          </div>
+
+          <div class="qt-table-wrap">
+            <table class="qt-table">
+              <thead>
+                <tr>
+                  <th style="width:42px">#</th>
+                  <th>Description (Title & Specs)</th>
+                  <th style="width:110px">Make</th>
+                  <th style="width:72px">Qty</th>
+                  <th style="width:76px">Unit</th>
+                  <th style="width:105px">Rate (₹)</th>
+                  <th style="width:110px">Amount (₹)</th>
+                  <th style="width:36px"></th>
+                </tr>
+              </thead>
+              <tbody id="qtItemsBody"></tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="6" style="text-align:right;font-weight:700">Total (₹)</td>
+                  <td id="qtGrandTotal" style="text-align:right;font-weight:700">0.00</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div class="grid-2" style="margin-top:10px">
+            <div><label for="qtGstNote">GST &amp; Transport Note:</label><input type="text" id="qtGstNote" value="GST and Transport Extra"></div>
+            <div><label for="qtClientNameLink">Linked Client / Hospital Name:</label><input type="text" id="qtClientNameLink" placeholder="Client or Hospital name"></div>
+          </div>
+          <label for="qtTerms">Terms &amp; Conditions:</label>
+          <textarea id="qtTerms" rows="4"></textarea>
+
+          <div class="form-action-row" style="margin-top:12px">
+            <button type="button" class="btn-primary" id="generateQtBtn" onclick="submitQuotation(true)">Save Quotation &amp; Export PDF</button>
+            <button type="button" class="btn-secondary" onclick="previewQuotationLocal()">Preview Print Format</button>
+          </div>
+          <div id="qtRecentList" style="margin-top:16px"></div>
         </div>
       </div>
     </div>

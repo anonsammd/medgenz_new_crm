@@ -2243,4 +2243,40 @@
         grid-template-columns: 1fr;
       }
     }
+
+    .mot-calc-card {
+      margin: 0 0 12px;
+      padding: 12px;
+      border: 1px solid #d0d5dd;
+      border-left: 4px solid #151a22;
+      border-radius: 8px;
+      background: #fafafa;
+    }
+
+    .mot-calc-inputs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mot-calc-summary {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .mot-stat-chip {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    @media (max-width: 900px) {
+      .mot-calc-inputs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
   </style>

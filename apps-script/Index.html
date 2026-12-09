@@ -693,6 +693,29 @@
             </div>
           </div>
 
+          <div id="motCalculatorCard" class="mot-calc-card" style="display:none">
+            <div class="svc-box-head" style="margin-bottom:8px">
+              <div>
+                <h4 style="margin:0">📐 Modular OT Area &amp; Qty Calculator</h4>
+                <div class="edit-view-help" style="margin:2px 0 0">Formula: Wall = ((2L + 2W) × H) / 10.76 • Ceiling = (L × W) / 10.76 • Corner = 7 SQMT (fixed)</div>
+              </div>
+              <button type="button" class="btn-primary" onclick="applyMotCalculatorToQuotation()">Apply Qty to Quotation</button>
+            </div>
+            <div class="mot-calc-inputs">
+              <div><label for="motLenFt">Length (ft):</label><input type="number" id="motLenFt" value="14.5" min="0" step="any" oninput="recalcMotPreview()"></div>
+              <div><label for="motWidFt">Width (ft):</label><input type="number" id="motWidFt" value="16.5" min="0" step="any" oninput="recalcMotPreview()"></div>
+              <div><label for="motHgtFt">Height (ft):</label><input type="number" id="motHgtFt" value="10" min="0" step="any" oninput="recalcMotPreview()"></div>
+              <div><label for="motPanelMode">Panelling Mode:</label>
+                <select id="motPanelMode" onchange="recalcMotPreview()">
+                  <option value="FULL">Wall + Ceiling + Corner</option>
+                  <option value="CORNER_CEILING">Corner + Ceiling Only</option>
+                </select>
+              </div>
+              <div><label for="motDuctQty">Aluminum Ducting (SQMT):</label><input type="number" id="motDuctQty" placeholder="According to AHU" min="0" step="any" oninput="recalcMotPreview()"></div>
+            </div>
+            <div id="motCalcSummary" class="mot-calc-summary"></div>
+          </div>
+
           <div class="qt-table-wrap">
             <table class="qt-table">
               <thead>

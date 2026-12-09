@@ -2859,6 +2859,8 @@ var QT_COUNTER = { prefix: "MIPL/QT/2026-27/", nextSeq: 449, nextQuotationNo: "M
 var QT_ITEMS = [];
 var QT_LINKED_LEAD_ROW = 0;
 var QT_LOADED = false;
+var QT_DEFAULT_MOT_TERMS = "";
+var QT_DEFAULT_MGPS_TERMS = "";
 
 function formatTodayShortDate() {
   var d = new Date();
@@ -2891,6 +2893,7 @@ function openQuotationMaker(lead, skipHistory) {
   if (!document.getElementById('qtDateInput').value) {
     document.getElementById('qtDateInput').value = formatTodayShortDate();
   }
+  toggleMotCalculatorVisibility();
   loadQuotationInit(false);
 }
 
@@ -2906,8 +2909,11 @@ function loadQuotationInit(forceRefresh) {
     document.getElementById('qtNoDisplay').innerText = QT_COUNTER.nextQuotationNo || "";
     document.getElementById('qtGlobalPrefix').value = QT_COUNTER.prefix || "";
     document.getElementById('qtGlobalSeq').value = QT_COUNTER.nextSeq || 449;
-    if (!document.getElementById('qtTerms').value.trim() && res.defaultTerms) {
-      document.getElementById('qtTerms').value = res.defaultTerms;
+    if (res.defaultTerms) QT_DEFAULT_MOT_TERMS = res.defaultTerms;
+    if (res.defaultMgpsTerms) QT_DEFAULT_MGPS_TERMS = res.defaultMgpsTerms;
+    var curCat = document.getElementById('qtCategory').value;
+    if (!document.getElementById('qtTerms').value.trim()) {
+      document.getElementById('qtTerms').value = curCat === "MGPS" ? (QT_DEFAULT_MGPS_TERMS || res.defaultTerms || "") : (res.defaultTerms || "");
     }
     var spokes = Array.isArray(res.salesSpokes) ? res.salesSpokes : [CURRENT_USER_NAME];
     var spSel = document.getElementById('qtSalesSpoke');
@@ -2929,8 +2935,99 @@ function loadQuotationInit(forceRefresh) {
 }
 
 function onQuotationCategoryChange() {
+  var cat = document.getElementById('qtCategory').value;
+  var termsEl = document.getElementById('qtTerms');
+  if (termsEl) {
+    var val = termsEl.value.trim();
+    if (!val || val === QT_DEFAULT_MOT_TERMS.trim() || val === QT_DEFAULT_MGPS_TERMS.trim()) {
+      termsEl.value = cat === "MGPS" ? (QT_DEFAULT_MGPS_TERMS || QT_DEFAULT_MOT_TERMS) : QT_DEFAULT_MOT_TERMS;
+    }
+  }
+  toggleMotCalculatorVisibility();
   refreshQuotationProductPicker();
   loadAllCategoryProducts();
+}
+
+function toggleMotCalculatorVisibility() {
+  var card = document.getElementById('motCalculatorCard');
+  var catEl = document.getElementById('qtCategory');
+  if (!card || !catEl) return;
+  var isMot = catEl.value === "Modular OT";
+  card.style.display = isMot ? "block" : "none";
+  if (isMot) recalcMotPreview();
+}
+
+function computeMotAreas(lengthFt, widthFt, heightFt) {
+  var L = Number(lengthFt) || 0;
+  var W = Number(widthFt) || 0;
+  var H = Number(heightFt) || 0;
+  var wall = ((L * 2 + W * 2) * H) / 10.76;
+  var ceiling = (L * W) / 10.76;
+  var corner = 7;
+  return {
+    wall: wall,
+    ceiling: ceiling,
+    corner: corner,
+    cornerPlusCeilingQty: Math.round(corner + ceiling),
+    fullPanellingQty: Math.round(wall + ceiling + corner),
+    paintQty: Math.round(wall + ceiling + corner),
+    flooringQty: Math.round(ceiling)
+  };
+}
+
+function recalcMotPreview() {
+  var summaryEl = document.getElementById('motCalcSummary');
+  if (!summaryEl) return;
+  var L = document.getElementById('motLenFt').value;
+  var W = document.getElementById('motWidFt').value;
+  var H = document.getElementById('motHgtFt').value;
+  var mode = document.getElementById('motPanelMode').value;
+  var calc = computeMotAreas(L, W, H);
+  var panellingQty = mode === "CORNER_CEILING" ? calc.cornerPlusCeilingQty : calc.fullPanellingQty;
+  summaryEl.innerHTML =
+    '<span class="mot-stat-chip">Wall: <b>' + calc.wall.toFixed(2) + '</b> SQMT</span>' +
+    '<span class="mot-stat-chip">Ceiling: <b>' + Math.round(calc.ceiling) + '</b> SQMT (' + calc.ceiling.toFixed(2) + ')</span>' +
+    '<span class="mot-stat-chip">Corner (Fixed): <b>' + calc.corner + '</b> SQMT</span>' +
+    '<span class="mot-stat-chip">Panelling Qty: <b>' + panellingQty + '</b></span>' +
+    '<span class="mot-stat-chip">Anti-Bacterial Paint Qty: <b>' + calc.paintQty + '</b></span>' +
+    '<span class="mot-stat-chip">Vinyl Flooring Qty: <b>' + calc.flooringQty + '</b></span>';
+}
+
+function applyMotCalculatorToQuotation() {
+  if (document.getElementById('qtCategory').value !== "Modular OT") return;
+  var L = Number(document.getElementById('motLenFt').value) || 0;
+  var W = Number(document.getElementById('motWidFt').value) || 0;
+  var H = Number(document.getElementById('motHgtFt').value) || 0;
+  if (L <= 0 || W <= 0 || H <= 0) {
+    alert("Enter valid Length, Width, and Height in feet.");
+    return;
+  }
+  var mode = document.getElementById('motPanelMode').value;
+  var ductRaw = document.getElementById('motDuctQty').value;
+  var ductQty = ductRaw !== "" ? (Number(ductRaw) || 0) : null;
+  var calc = computeMotAreas(L, W, H);
+  var panellingQty = mode === "CORNER_CEILING" ? calc.cornerPlusCeilingQty : calc.fullPanellingQty;
+
+  var updatedCount = 0;
+  QT_ITEMS.forEach(function(it) {
+    var text = ((it.title || "") + " " + (it.description || "")).toLowerCase();
+    if (text.indexOf("panelling") !== -1 || text.indexOf("modular wall") !== -1 || text.indexOf("modular corner") !== -1) {
+      it.qty = panellingQty;
+      updatedCount++;
+    } else if (text.indexOf("anti-bacterial paint") !== -1 || text.indexOf("jointless coatings") !== -1) {
+      it.qty = calc.paintQty;
+      updatedCount++;
+    } else if (text.indexOf("homogenous vinyl floor") !== -1 || text.indexOf("vinyl flooring") !== -1) {
+      it.qty = calc.flooringQty;
+      updatedCount++;
+    } else if (ductQty !== null && ductQty > 0 && text.indexOf("aluminum ducting") !== -1) {
+      it.qty = ductQty;
+      updatedCount++;
+    }
+  });
+
+  renderQuotationItems();
+  toast(updatedCount > 0 ? ("Updated " + updatedCount + " MOT item quantities from room dimensions!") : "No matching MOT items in current table. Click 'Load All' first.");
 }
 
 function refreshQuotationProductPicker() {
@@ -2949,7 +3046,7 @@ function refreshQuotationProductPicker() {
 function loadAllCategoryProducts() {
   var cat = document.getElementById('qtCategory').value;
   QT_ITEMS = QT_CATALOG.filter(function(p) { return p.active && p.category === cat; }).map(function(p) {
-    return { title: p.title, description: p.description, make: p.make, qty: p.qty, unit: p.unit, rate: p.rate };
+    return { sno: p.sno || "", isSection: !!p.isSection, title: p.title, description: p.description, make: p.make, qty: p.qty, unit: p.unit, rate: p.rate };
   });
   renderQuotationItems();
 }
@@ -2958,7 +3055,7 @@ function addPickedProductRow() {
   var pid = document.getElementById('qtProductPicker').value;
   var p = QT_CATALOG.find(function(x) { return x.id === pid; });
   if (!p) { toast("Select a product first"); return; }
-  QT_ITEMS.push({ title: p.title, description: p.description, make: p.make, qty: p.qty, unit: p.unit, rate: p.rate });
+  QT_ITEMS.push({ sno: p.sno || "", isSection: !!p.isSection, title: p.title, description: p.description, make: p.make, qty: p.qty, unit: p.unit, rate: p.rate });
   renderQuotationItems();
 }
 
@@ -2984,10 +3081,21 @@ function onQuotationFieldInput(idx, field, el) {
 }
 
 function updateQuotationGrandTotal() {
+  var cat = (document.getElementById('qtCategory') || {}).value || "Modular OT";
   var total = QT_ITEMS.reduce(function(acc, it) {
+    if (it.isSection) return acc;
     return acc + (Number(it.qty) || 0) * (Number(it.rate) || 0);
   }, 0);
-  document.getElementById('qtGrandTotal').innerText = total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var el = document.getElementById('qtGrandTotal');
+  if (!el) return;
+  if (cat === "MGPS") {
+    var gst = total * 0.18;
+    var net = Math.round(total + gst);
+    el.innerHTML = total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+      '<div style="font-size:11px;font-weight:600;color:#5f6368">+18% GST = Net ₹' + net.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div>';
+  } else {
+    el.innerText = total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
 }
 
 function renderQuotationItems() {
@@ -2998,9 +3106,17 @@ function renderQuotationItems() {
     return;
   }
   body.innerHTML = QT_ITEMS.map(function(it, idx) {
+    var snoLabel = it.sno || (idx + 1);
+    if (it.isSection) {
+      return '<tr style="background:#f1f3f5">' +
+        '<td style="text-align:center;font-weight:700">' + esc(snoLabel) + '</td>' +
+        '<td colspan="6"><input type="text" value="' + esc(it.title || it.description) + '" oninput="onQuotationFieldInput(' + idx + ',\'title\',this)" style="font-weight:700"></td>' +
+        '<td style="text-align:center"><button type="button" class="btn-clear-file" style="padding:2px 6px" onclick="removeQuotationRow(' + idx + ')">✕</button></td>' +
+      '</tr>';
+    }
     var amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
     return '<tr>' +
-      '<td style="text-align:center;font-weight:700">' + (idx + 1) + '</td>' +
+      '<td style="text-align:center;font-weight:700">' + esc(snoLabel) + '</td>' +
       '<td><input type="text" placeholder="Item heading..." value="' + esc(it.title) + '" oninput="onQuotationFieldInput(' + idx + ',\'title\',this)" style="font-weight:700;margin-bottom:4px">' +
       '<textarea rows="2" placeholder="Specification..." oninput="onQuotationFieldInput(' + idx + ',\'description\',this)">' + esc(it.description) + '</textarea></td>' +
       '<td><input type="text" value="' + esc(it.make) + '" oninput="onQuotationFieldInput(' + idx + ',\'make\',this)"></td>' +
@@ -3019,18 +3135,51 @@ function buildLocalPrintHtml() {
   var qDate = document.getElementById('qtDateInput').value || formatTodayShortDate();
   var spoke = document.getElementById('qtSalesSpoke').value || CURRENT_USER_NAME;
   var cat = document.getElementById('qtCategory').value;
+  var isMgps = cat === "MGPS";
   var logoUrl = (window.location && window.location.origin ? window.location.origin : "") + "/icons/medgenz-logo.png";
   var recLines = (document.getElementById('qtRecipientHeader').value || "To,\nThe Managing Director").split(/\r?\n/).slice(0, 4).map(function(l) { return "<div><b><i>" + esc(l) + "</i></b></div>"; }).join("");
-  var total = QT_ITEMS.reduce(function(acc, it) { return acc + (Number(it.qty) || 0) * (Number(it.rate) || 0); }, 0);
+  var total = QT_ITEMS.reduce(function(acc, it) { return it.isSection ? acc : (acc + (Number(it.qty) || 0) * (Number(it.rate) || 0)); }, 0);
   var rowsHtml = QT_ITEMS.map(function(it, idx) {
+    var snoLabel = it.sno || (idx + 1);
+    if (it.isSection) {
+      return '<tr style="background:#fff;font-weight:bold"><td style="text-align:center">' + esc(snoLabel) + '</td>' +
+        '<td style="font-weight:bold">' + esc(it.title || it.description) + '</td><td></td><td></td><td></td><td></td><td></td></tr>';
+    }
     var amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
-    return '<tr><td style="text-align:center;vertical-align:top;font-style:italic">' + (idx + 1) + '</td>' +
+    if (isMgps) {
+      var detailText = [it.title, it.description].filter(Boolean).join(" - ");
+      return '<tr><td style="text-align:center;font-weight:bold">' + esc(snoLabel) + '</td>' +
+        '<td style="font-size:10.5px;line-height:1.35">' + esc(detailText) + '</td>' +
+        '<td style="text-align:center">' + esc(it.make) + '</td><td style="text-align:center">' + esc(it.qty) + '</td>' +
+        '<td style="text-align:center">' + esc(it.unit) + '</td><td style="text-align:right">' + Number(it.rate || 0).toFixed(2) + '</td>' +
+        '<td style="text-align:right">' + amt.toFixed(2) + '</td></tr>';
+    }
+    return '<tr><td style="text-align:center;vertical-align:top;font-style:italic">' + esc(snoLabel) + '</td>' +
       '<td style="vertical-align:top;padding:0">' + (it.title ? '<div style="font-weight:bold;font-style:italic;text-align:center;border-bottom:1px solid #000;padding:3px 6px;background:#f7f7f7">' + esc(it.title) + '</div>' : '') +
       '<div style="white-space:pre-line;font-size:10.5px;line-height:1.35;font-style:italic;padding:4px 6px">' + esc(it.description) + '</div></td>' +
       '<td style="text-align:center;font-style:italic">' + esc(it.make) + '</td><td style="text-align:center;font-style:italic">' + esc(it.qty) + '</td>' +
       '<td style="text-align:center;font-style:italic">' + esc(it.unit) + '</td><td style="text-align:right;font-style:italic">' + Number(it.rate || 0).toFixed(2) + '</td>' +
       '<td style="text-align:right;font-weight:bold;font-style:italic">' + amt.toFixed(2) + '</td></tr>';
   }).join("");
+  var gstAmt = isMgps ? (total * 0.18) : 0;
+  var gross = total + gstAmt;
+  var netRounded = Math.round(gross);
+  var roundOff = netRounded - gross;
+  var fmtM = function(n) { return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var totalsHtml = isMgps
+    ? '<tr style="background:#f2f2f2;font-weight:bold"><td colspan="5"></td><td style="text-align:center">Sub Total</td><td style="text-align:right">' + fmtM(total) + '</td></tr>' +
+      '<tr><td colspan="5"></td><td style="text-align:center;font-weight:bold">GST 18%</td><td style="text-align:right;font-weight:bold">' + fmtM(gstAmt) + '</td></tr>' +
+      '<tr><td colspan="5"></td><td style="text-align:center;font-weight:bold">Round off (+/-)</td><td style="text-align:right;font-weight:bold">' + roundOff.toFixed(2) + '</td></tr>' +
+      '<tr style="background:#f2f2f2;font-weight:bold"><td colspan="5"></td><td style="text-align:center">Net Total Amount</td><td style="text-align:right">' + fmtM(netRounded) + '</td></tr>'
+    : '<tr style="background:#f2f2f2;font-weight:bold"><td colspan="6" style="text-align:right">Total (₹)</td><td style="text-align:right">' + total.toFixed(2) + '</td></tr>';
+  var rawTerms = document.getElementById('qtTerms').value || "";
+  var termsHtml = isMgps
+    ? rawTerms.split(/\r?\n/).map(function(line) {
+        var isNoteLine = /^\s*(note\s*:|2\.\s*this quotation)/i.test(line);
+        return '<div style="' + (isNoteLine ? 'background:#ffff00;padding:1px 4px;font-weight:bold;' : 'padding:1px 4px;') + '">' + esc(line) + '</div>';
+      }).join("")
+    : esc(rawTerms);
+  var titleBar = isMgps ? "Quotation - Medical Gas Pipeline System" : ("Quotation - " + cat + " Unit Price");
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(qNo) + '</title><style>' +
     '@page{size:A4;margin:10mm;}' +
     'body{font-family:Calibri,Arial,Helvetica,sans-serif;font-size:11px;color:#000;margin:0;padding:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
@@ -3040,26 +3189,33 @@ function buildLocalPrintHtml() {
     '.meta td{padding:3px 6px;font-size:11px;font-style:italic;}' +
     '.titlebar{text-align:center;font-weight:bold;font-size:13px;border:1px solid #000;border-top:none;padding:5px;background:#fff;}' +
     '.gstbar{border:1px solid #000;border-top:none;padding:4px 8px;font-weight:bold;background:#ffff00;color:#000;}' +
-    '.terms{border:1px solid #000;border-top:none;padding:6px 8px;font-size:10.5px;font-weight:bold;line-height:1.4;white-space:pre-line;}' +
+    '.terms{border:1px solid #000;border-top:none;padding:6px 8px;font-size:10.5px;font-weight:' + (isMgps ? 'normal' : 'bold') + ';line-height:1.4;' + (isMgps ? '' : 'white-space:pre-line;') + '}' +
     '.sig-space{height:58px;}@media print{body{padding:0;}}</style></head><body>' +
     '<table class="hdr-tbl"><tr><td style="width:18%;text-align:center;vertical-align:middle;border-right:none"><img src="' + esc(logoUrl) + '" alt="MedGenz Logo" style="height:54px;width:auto;display:inline-block"></td>' +
     '<td style="width:82%;border-left:none;vertical-align:middle"><div class="hdr-title">MEDGENZ INDIA PVT. LTD.</div>' +
     '<div class="sub">Add : Plot No.87, 3rd Floor Kh No.31/25, Matiyala Village, Behind DPS Dwarka Sector 3, New Delhi-110059<br>Website : www.medgenz.com || Email : contact@medgenz.com<br>Phone No. 011-41574141, Mob. : +91 9716412630 / +91 8383939473</div></td></tr></table>' +
     '<table class="meta"><tr><td style="width:52%;vertical-align:top;border-top:none">' + recLines + '</td><td style="width:48%;padding:0;border-top:none"><table style="width:100%">' +
-    '<tr><td style="border-top:none;border-left:none"><b>GSTIN :</b></td><td style="border-top:none;border-right:none">07AARCM0666J1Z0</td></tr>' +
-    '<tr><td style="border-left:none"><b>PAN No :</b></td><td style="border-right:none">AARCM0666J</td></tr>' +
-    '<tr><td style="border-left:none"><b>MSME No :</b></td><td style="border-right:none">UDYAM-DL-10-0062114</td></tr>' +
-    '<tr><td style="border-left:none"><b>Quotation No.:</b></td><td style="border-right:none"><b>' + esc(qNo) + '</b></td></tr>' +
-    '<tr><td style="border-left:none"><b>Date:</b></td><td style="border-right:none">' + esc(qDate) + '</td></tr>' +
-    '<tr><td style="border-bottom:none;border-left:none"><b>Sales Spoke :</b></td><td style="border-bottom:none;border-right:none">' + esc(spoke) + '</td></tr>' +
+    (isMgps
+      ? '<tr><th style="border-top:none;border-left:none;text-align:center">Quotation No</th><th style="border-top:none;border-right:none;text-align:center">Date</th></tr>' +
+        '<tr><td style="border-left:none;text-align:center"><b>' + esc(qNo) + '</b></td><td style="border-right:none;text-align:center"><b>' + esc(qDate) + '</b></td></tr>' +
+        '<tr><td style="border-bottom:none;border-left:none"><b>Sales Spoke :</b></td><td style="border-bottom:none;border-right:none">' + esc(spoke) + '</td></tr>'
+      : '<tr><td style="border-top:none;border-left:none"><b>GSTIN :</b></td><td style="border-top:none;border-right:none">07AARCM0666J1Z0</td></tr>' +
+        '<tr><td style="border-left:none"><b>PAN No :</b></td><td style="border-right:none">AARCM0666J</td></tr>' +
+        '<tr><td style="border-left:none"><b>MSME No :</b></td><td style="border-right:none">UDYAM-DL-10-0062114</td></tr>' +
+        '<tr><td style="border-left:none"><b>Quotation No.:</b></td><td style="border-right:none"><b>' + esc(qNo) + '</b></td></tr>' +
+        '<tr><td style="border-left:none"><b>Date:</b></td><td style="border-right:none">' + esc(qDate) + '</td></tr>' +
+        '<tr><td style="border-bottom:none;border-left:none"><b>Sales Spoke :</b></td><td style="border-bottom:none;border-right:none">' + esc(spoke) + '</td></tr>') +
     '</table></td></tr></table>' +
-    '<div class="titlebar">Quotation - ' + esc(cat) + ' Unit Price</div>' +
-    '<table><thead><tr style="background:#f2f2f2;font-style:italic"><th style="width:5%">Item<br>No.</th><th style="width:49%">Description</th><th style="width:12%">Make</th><th style="width:7%">Qty./sq-Nos</th><th style="width:7%">Unit</th><th style="width:10%">Rate</th><th style="width:10%">Amount</th></tr></thead>' +
-    '<tbody>' + rowsHtml + '<tr style="background:#f2f2f2;font-weight:bold"><td colspan="6" style="text-align:right">Total (₹)</td><td style="text-align:right">' + total.toFixed(2) + '</td></tr></tbody></table>' +
-    '<div class="gstbar">' + esc(document.getElementById('qtGstNote').value) + '</div>' +
-    '<div class="terms">Terms &amp; Conditions:\n' + esc(document.getElementById('qtTerms').value) + '</div>' +
+    '<div class="titlebar">' + esc(titleBar) + '</div>' +
+    '<table><thead><tr style="background:#f2f2f2;' + (isMgps ? '' : 'font-style:italic') + '">' +
+    (isMgps
+      ? '<th style="width:6%">S.NO.</th><th style="width:48%">DETAIL OF ITEMS</th><th style="width:12%">Make</th><th style="width:7%">Qty</th><th style="width:7%">UNIT</th><th style="width:10%">Rate</th><th style="width:10%">Total</th>'
+      : '<th style="width:5%">Item<br>No.</th><th style="width:49%">Description</th><th style="width:12%">Make</th><th style="width:7%">Qty./sq-Nos</th><th style="width:7%">Unit</th><th style="width:10%">Rate</th><th style="width:10%">Amount</th>') +
+    '</tr></thead><tbody>' + rowsHtml + totalsHtml + '</tbody></table>' +
+    (isMgps ? '' : '<div class="gstbar">' + esc(document.getElementById('qtGstNote').value) + '</div>') +
+    '<div class="terms"><b>Terms &amp; Conditions:</b>\n' + termsHtml + '</div>' +
     '<table><tr><td style="width:55%;vertical-align:top;font-size:10.5px;font-weight:bold;line-height:1.45;border-top:none">Company\'s Bank Detail:<br>Bank Name : ICICI Bank<br>Beneficiary Name : MEDGENZ INDIA PRIVATE LIMITED<br>Account No : 539305000064<br>IFSC Code : ICIC0005393<br>Branch Name : Plot No.29, Dwarka Sec-3, Delhi-110075</td>' +
-    '<td style="width:45%;text-align:center;vertical-align:top;border-top:none;padding-top:6px"><div style="font-size:11px;font-weight:bold">For MedGenz India Pvt Ltd</div><div class="sig-space"><!-- Verified Signature Image Slot --></div><div style="font-weight:bold">Authorised Signatory</div></td></tr></table>' +
+    '<td style="width:45%;text-align:center;vertical-align:top;border-top:none;padding-top:6px"><div style="font-size:11px;font-weight:bold">For MedGenz India Pvt Ltd.</div><div class="sig-space"><!-- Verified Signature Image Slot --></div><div style="font-weight:bold">Authorised Signatory</div></td></tr></table>' +
     '</body></html>';
 }
 

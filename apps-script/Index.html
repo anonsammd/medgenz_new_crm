@@ -24,11 +24,11 @@
       </div>
       <div id="loginFormWrap">
         <h2>MedGenz CRM Login</h2>
-        <p style="font-size:12px;color:#5f6368;margin:0 0 10px">Apni official Email ID aur 4-digit PIN daalein</p>
+        <p style="font-size:12px;color:#5f6368;margin:0 0 10px">Apni official Email ID aur PIN / Password daalein</p>
         <label for="loginEmail">Email ID:</label>
         <input type="email" id="loginEmail" placeholder="e.g. komal.medgenz@gmail.com" autocomplete="username">
-        <label for="loginPin">4-Digit PIN:</label>
-        <input type="password" id="loginPin" maxlength="4" inputmode="numeric" placeholder="****"
+        <label for="loginPin">PIN / Password:</label>
+        <input type="password" id="loginPin" maxlength="24" placeholder="****"
           autocomplete="current-password">
         <button class="btn-primary" id="loginBtn" onclick="doLogin()">Login to CRM</button>
         <div id="loginErr" role="alert" style="color:#c5221f;font-size:12px;margin-top:10px"></div>
@@ -60,12 +60,15 @@
   <div class="container" id="mainContainer">
     <div class="left-panel">
       <div class="toolbar">
-        <div class="toolbar-row" id="adminEditsToolbar" style="display:none">
+        <div class="toolbar-row" id="adminEditsToolbar" style="display:none;flex-wrap:wrap">
           <button type="button" class="btn-add" onclick="openAdminEditsView()">Edits (<span
               id="pendingEditCount">0</span>)</button>
           <button type="button" class="btn-analytics" onclick="openAdminDashboard()">📊 Dashboard</button>
+          <button type="button" class="btn-secondary" onclick="openAdminServiceView()">🛠 Service (<span
+              id="unassignedServiceCount">0</span>)</button>
+          <button type="button" class="btn-secondary" onclick="openAdminUsersView()">👥 Users</button>
         </div>
-        <div class="fu-dashboard">
+        <div class="fu-dashboard" id="salesFuDashboard">
           <div class="fu-pill fu-all active" id="pill-ALL" onclick="setFollowupFilter('ALL')">All
             Leads<span id="cnt-ALL">0</span></div>
           <div class="fu-pill fu-overdue" id="pill-OVERDUE" onclick="setFollowupFilter('OVERDUE')">⚠️
@@ -75,12 +78,17 @@
           <div class="fu-pill fu-upcoming" id="pill-UPCOMING" onclick="setFollowupFilter('UPCOMING')">🗓️ Next
             7d<span id="cnt-UPCOMING">0</span></div>
         </div>
+        <div class="amc-alert-strip" id="amcAlertPillWrap" style="display:none">
+          <button type="button" class="amc-filter-btn" id="pill-AMC" onclick="setFollowupFilter('AMC')">
+            🔔 AMC/CMC Expiring ≤7d (<span id="cnt-AMC">0</span>)
+          </button>
+        </div>
         <div class="toolbar-row">
           <input type="text" id="searchInput" placeholder="Search client, phone, hospital..."
             oninput="debouncedRenderLeads()">
-          <button type="button" class="btn-add" onclick="openNewLeadForm()">+ New Lead</button>
+          <button type="button" class="btn-add" id="newLeadBtn" onclick="openNewLeadForm()">+ New Lead</button>
         </div>
-        <div class="toolbar-row">
+        <div class="toolbar-row" id="salesFiltersRow1">
           <select id="filterStatus" onchange="renderLeads()">
             <option value="ALL">All Status</option>
             <option value="HOT">HOT</option>
@@ -93,7 +101,7 @@
             <option value="ALL">All Team / Seniors</option>
           </select>
         </div>
-        <div class="toolbar-row" style="margin-bottom:0">
+        <div class="toolbar-row" id="salesFiltersRow2" style="margin-bottom:0">
           <select id="filterFollowupStatus" onchange="renderLeads()">
             <option value="ALL">All Follow-up Status</option>
           </select>
@@ -137,8 +145,54 @@
           </div>
 
           <div class="stat-grid" id="detStats"></div>
+          <div id="amcCountdownBanner" class="amc-banner" style="display:none"></div>
         </div>
-        <div class="card">
+        <div class="card" id="adminServiceAssignBox" style="display:none">
+          <div class="svc-box-head">
+            <div>
+              <h4 style="margin:0">🛠 Assign Service Team</h4>
+              <p class="edit-view-help" style="margin:2px 0 0">Select one or more service workers for this converted site.</p>
+            </div>
+            <span class="svc-status-pill" id="detServiceStatusBadge">UNASSIGNED</span>
+          </div>
+          <div id="detServiceCheckboxes" class="svc-checkbox-grid"></div>
+          <div class="form-action-row" style="margin-top:10px">
+            <button type="button" class="btn-primary" id="assignServiceBtn" onclick="saveLeadServiceAssignment()">Save Service Assignment</button>
+          </div>
+        </div>
+        <div class="card" id="serviceWorkCard" style="display:none">
+          <div class="svc-box-head">
+            <div>
+              <h4 style="margin:0">👷 Daily Site Work & Photos</h4>
+              <p class="edit-view-help" style="margin:2px 0 0">Log daily progress (tiles, piping, framing, etc.) and attach site photos.</p>
+            </div>
+            <span class="svc-status-pill" id="svcWorkProgressBadge">0%</span>
+          </div>
+          <div id="serviceLogFormWrap">
+            <div class="grid-3">
+              <div><label for="svcWorkDate">Work Date:</label><input type="date" id="svcWorkDate"></div>
+              <div><label for="svcWorkCategory">Work Stage / Category:</label><select id="svcWorkCategory"></select></div>
+              <div><label for="svcWorkStatus">Service Status:</label><select id="svcWorkStatus"></select></div>
+            </div>
+            <div class="grid-2">
+              <div><label for="svcProgressPct">Progress (%):</label><input type="number" id="svcProgressPct" min="0" max="100" value="0"></div>
+              <div><label for="svcMaterialsUsed">Materials / Pending Items:</label><input type="text" id="svcMaterialsUsed" placeholder="e.g. 20 boxes tiles, epoxy grout"></div>
+            </div>
+            <label for="svcWorkDetails">Work Done Today:</label>
+            <textarea id="svcWorkDetails" rows="3" placeholder="Describe today's site work (e.g., OT wall tiles completed)..."></textarea>
+            <label for="svcLogFiles">📷 Attach Site Photos / Docs (multiple allowed):</label>
+            <div class="upload-box">
+              <input type="file" id="svcLogFiles" multiple accept="image/*,.pdf,.dwg,.dxf,.doc,.docx,.xls,.xlsx">
+              <div id="svcUploadStatus" class="edit-view-help" style="margin-top:6px"></div>
+            </div>
+            <button type="button" class="btn-primary" id="saveServiceLogBtn" onclick="submitServiceLog()">Submit Daily Work Log</button>
+          </div>
+          <div style="margin-top:16px">
+            <h4 style="margin:0 0 8px">📋 Site Work Timeline</h4>
+            <div id="serviceLogsTimeline"><div class="empty-hist">No service logs recorded yet.</div></div>
+          </div>
+        </div>
+        <div class="card" id="salesEditFormCard">
           <div class="edit-lock-notice" id="editLockNotice" style="display:none">
             <span>Lead details are locked after creation. Request changes from an admin.</span>
             <button type="button" class="btn-secondary" onclick="openEditRequestForm()">Request Edit</button>
@@ -486,6 +540,65 @@
         <div class="dash-filter-bar" id="dashActiveFilterBar" style="display:none"></div>
         <div class="dash-kpis" id="dashKpis"></div>
         <div class="dash-grid" id="dashCharts"></div>
+      </div>
+
+      <div id="adminServiceView" style="display:none">
+        <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back to Leads</button>
+        <div class="card">
+          <div class="edit-view-heading">
+            <div>
+              <h3>🛠 Service Assignments & AMC/CMC</h3>
+              <p class="edit-view-help">All CONVERTED leads appear here. Assign 1 or multiple service workers and track 365-day AMC/CMC expiry.</p>
+            </div>
+            <button type="button" class="btn-secondary" onclick="reloadLeads()">↻ Refresh</button>
+          </div>
+          <div class="toolbar-row" style="margin-bottom:12px">
+            <select id="adminSvcFilter" onchange="renderAdminServiceView()">
+              <option value="ALL">All Converted Leads</option>
+              <option value="UNASSIGNED">Unassigned Service</option>
+              <option value="ASSIGNED">Assigned / In Progress</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="AMC_ALERT">🔔 AMC/CMC Expiring ≤7d / Expired</option>
+            </select>
+          </div>
+          <div id="adminServiceList"></div>
+        </div>
+      </div>
+
+      <div id="adminUsersView" style="display:none">
+        <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back to Leads</button>
+        <div class="card">
+          <div class="edit-view-heading">
+            <div>
+              <h3>👥 Manage Users, Roles & PINs</h3>
+              <p class="edit-view-help">Update any user's PIN/password or add new Service / Sales team members.</p>
+            </div>
+          </div>
+          <div class="grid-3" style="margin-bottom:10px">
+            <div><label for="usrEditEmail">User Email:</label><input type="email" id="usrEditEmail" placeholder="e.g. worker@medgenz.com"></div>
+            <div><label for="usrEditName">Display Name:</label><input type="text" id="usrEditName" placeholder="e.g. Mr. Ramesh"></div>
+            <div><label for="usrEditRole">Role:</label>
+              <select id="usrEditRole">
+                <option value="SERVICE">SERVICE (Site Worker)</option>
+                <option value="STAFF">STAFF (Sales Exec)</option>
+                <option value="SENIOR">SENIOR (Closer)</option>
+                <option value="ADMIN">ADMIN</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3" style="margin-bottom:12px">
+            <div><label for="usrEditPin">New PIN / Password (leave blank to keep):</label><input type="text" id="usrEditPin" placeholder="Min 4 chars"></div>
+            <div><label for="usrEditPhone">WhatsApp Phone:</label><input type="text" id="usrEditPhone" placeholder="9198XXXXXXXX"></div>
+            <div><label for="usrEditActive">Account Status:</label>
+              <select id="usrEditActive">
+                <option value="true">Active</option>
+                <option value="false">Disabled</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" class="btn-primary" id="saveUserBtn" onclick="saveAdminUser()">Save User / Update PIN</button>
+          <div id="adminUsersList" style="margin-top:16px"></div>
+        </div>
       </div>
     </div>
   </div>

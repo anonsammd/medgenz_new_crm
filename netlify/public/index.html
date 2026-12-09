@@ -2032,6 +2032,144 @@
         flex-wrap: wrap
       }
     }
+
+    .amc-alert-strip {
+      margin-bottom: 8px;
+    }
+
+    .amc-filter-btn {
+      width: 100%;
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeeba;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .amc-filter-btn.active {
+      background: #c5221f;
+      color: #fff;
+      border-color: #c5221f;
+    }
+
+    .amc-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #e8f5e9;
+      border: 1px solid #c8e6c9;
+      color: #1b5e20;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .amc-banner.warn {
+      background: #fff3cd;
+      border-color: #ffc107;
+      color: #856404;
+    }
+
+    .amc-banner.expired {
+      background: #fdecea;
+      border-color: #f5c2c7;
+      color: #b02a37;
+    }
+
+    .svc-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .svc-status-pill {
+      background: var(--accent-soft);
+      color: #7a5c00;
+      border: 1px solid #f0d778;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .svc-checkbox-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .svc-chip-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8f9fa;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .svc-chip-check input {
+      width: auto;
+      margin: 0;
+    }
+
+    .svc-log-item {
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #fafafa;
+    }
+
+    .svc-log-meta {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--mut);
+      margin-bottom: 6px;
+    }
+
+    .svc-log-photos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .svc-photo-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      background: #eef4ff;
+      color: #1a56db;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .admin-svc-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
   </style>
 
 </head>
@@ -2050,11 +2188,11 @@
       </div>
       <div id="loginFormWrap">
         <h2>MedGenz CRM Login</h2>
-        <p style="font-size:12px;color:#5f6368;margin:0 0 10px">Apni official Email ID aur 4-digit PIN daalein</p>
+        <p style="font-size:12px;color:#5f6368;margin:0 0 10px">Apni official Email ID aur PIN / Password daalein</p>
         <label for="loginEmail">Email ID:</label>
         <input type="email" id="loginEmail" placeholder="e.g. komal.medgenz@gmail.com" autocomplete="username">
-        <label for="loginPin">4-Digit PIN:</label>
-        <input type="password" id="loginPin" maxlength="4" inputmode="numeric" placeholder="****"
+        <label for="loginPin">PIN / Password:</label>
+        <input type="password" id="loginPin" maxlength="24" placeholder="****"
           autocomplete="current-password">
         <button class="btn-primary" id="loginBtn" onclick="doLogin()">Login to CRM</button>
         <div id="loginErr" role="alert" style="color:#c5221f;font-size:12px;margin-top:10px"></div>
@@ -2086,12 +2224,15 @@
   <div class="container" id="mainContainer">
     <div class="left-panel">
       <div class="toolbar">
-        <div class="toolbar-row" id="adminEditsToolbar" style="display:none">
+        <div class="toolbar-row" id="adminEditsToolbar" style="display:none;flex-wrap:wrap">
           <button type="button" class="btn-add" onclick="openAdminEditsView()">Edits (<span
               id="pendingEditCount">0</span>)</button>
           <button type="button" class="btn-analytics" onclick="openAdminDashboard()">📊 Dashboard</button>
+          <button type="button" class="btn-secondary" onclick="openAdminServiceView()">🛠 Service (<span
+              id="unassignedServiceCount">0</span>)</button>
+          <button type="button" class="btn-secondary" onclick="openAdminUsersView()">👥 Users</button>
         </div>
-        <div class="fu-dashboard">
+        <div class="fu-dashboard" id="salesFuDashboard">
           <div class="fu-pill fu-all active" id="pill-ALL" onclick="setFollowupFilter('ALL')">All
             Leads<span id="cnt-ALL">0</span></div>
           <div class="fu-pill fu-overdue" id="pill-OVERDUE" onclick="setFollowupFilter('OVERDUE')">⚠️
@@ -2101,12 +2242,17 @@
           <div class="fu-pill fu-upcoming" id="pill-UPCOMING" onclick="setFollowupFilter('UPCOMING')">🗓️ Next
             7d<span id="cnt-UPCOMING">0</span></div>
         </div>
+        <div class="amc-alert-strip" id="amcAlertPillWrap" style="display:none">
+          <button type="button" class="amc-filter-btn" id="pill-AMC" onclick="setFollowupFilter('AMC')">
+            🔔 AMC/CMC Expiring ≤7d (<span id="cnt-AMC">0</span>)
+          </button>
+        </div>
         <div class="toolbar-row">
           <input type="text" id="searchInput" placeholder="Search client, phone, hospital..."
             oninput="debouncedRenderLeads()">
-          <button type="button" class="btn-add" onclick="openNewLeadForm()">+ New Lead</button>
+          <button type="button" class="btn-add" id="newLeadBtn" onclick="openNewLeadForm()">+ New Lead</button>
         </div>
-        <div class="toolbar-row">
+        <div class="toolbar-row" id="salesFiltersRow1">
           <select id="filterStatus" onchange="renderLeads()">
             <option value="ALL">All Status</option>
             <option value="HOT">HOT</option>
@@ -2119,7 +2265,7 @@
             <option value="ALL">All Team / Seniors</option>
           </select>
         </div>
-        <div class="toolbar-row" style="margin-bottom:0">
+        <div class="toolbar-row" id="salesFiltersRow2" style="margin-bottom:0">
           <select id="filterFollowupStatus" onchange="renderLeads()">
             <option value="ALL">All Follow-up Status</option>
           </select>
@@ -2163,8 +2309,54 @@
           </div>
 
           <div class="stat-grid" id="detStats"></div>
+          <div id="amcCountdownBanner" class="amc-banner" style="display:none"></div>
         </div>
-        <div class="card">
+        <div class="card" id="adminServiceAssignBox" style="display:none">
+          <div class="svc-box-head">
+            <div>
+              <h4 style="margin:0">🛠 Assign Service Team</h4>
+              <p class="edit-view-help" style="margin:2px 0 0">Select one or more service workers for this converted site.</p>
+            </div>
+            <span class="svc-status-pill" id="detServiceStatusBadge">UNASSIGNED</span>
+          </div>
+          <div id="detServiceCheckboxes" class="svc-checkbox-grid"></div>
+          <div class="form-action-row" style="margin-top:10px">
+            <button type="button" class="btn-primary" id="assignServiceBtn" onclick="saveLeadServiceAssignment()">Save Service Assignment</button>
+          </div>
+        </div>
+        <div class="card" id="serviceWorkCard" style="display:none">
+          <div class="svc-box-head">
+            <div>
+              <h4 style="margin:0">👷 Daily Site Work & Photos</h4>
+              <p class="edit-view-help" style="margin:2px 0 0">Log daily progress (tiles, piping, framing, etc.) and attach site photos.</p>
+            </div>
+            <span class="svc-status-pill" id="svcWorkProgressBadge">0%</span>
+          </div>
+          <div id="serviceLogFormWrap">
+            <div class="grid-3">
+              <div><label for="svcWorkDate">Work Date:</label><input type="date" id="svcWorkDate"></div>
+              <div><label for="svcWorkCategory">Work Stage / Category:</label><select id="svcWorkCategory"></select></div>
+              <div><label for="svcWorkStatus">Service Status:</label><select id="svcWorkStatus"></select></div>
+            </div>
+            <div class="grid-2">
+              <div><label for="svcProgressPct">Progress (%):</label><input type="number" id="svcProgressPct" min="0" max="100" value="0"></div>
+              <div><label for="svcMaterialsUsed">Materials / Pending Items:</label><input type="text" id="svcMaterialsUsed" placeholder="e.g. 20 boxes tiles, epoxy grout"></div>
+            </div>
+            <label for="svcWorkDetails">Work Done Today:</label>
+            <textarea id="svcWorkDetails" rows="3" placeholder="Describe today's site work (e.g., OT wall tiles completed)..."></textarea>
+            <label for="svcLogFiles">📷 Attach Site Photos / Docs (multiple allowed):</label>
+            <div class="upload-box">
+              <input type="file" id="svcLogFiles" multiple accept="image/*,.pdf,.dwg,.dxf,.doc,.docx,.xls,.xlsx">
+              <div id="svcUploadStatus" class="edit-view-help" style="margin-top:6px"></div>
+            </div>
+            <button type="button" class="btn-primary" id="saveServiceLogBtn" onclick="submitServiceLog()">Submit Daily Work Log</button>
+          </div>
+          <div style="margin-top:16px">
+            <h4 style="margin:0 0 8px">📋 Site Work Timeline</h4>
+            <div id="serviceLogsTimeline"><div class="empty-hist">No service logs recorded yet.</div></div>
+          </div>
+        </div>
+        <div class="card" id="salesEditFormCard">
           <div class="edit-lock-notice" id="editLockNotice" style="display:none">
             <span>Lead details are locked after creation. Request changes from an admin.</span>
             <button type="button" class="btn-secondary" onclick="openEditRequestForm()">Request Edit</button>
@@ -2513,6 +2705,65 @@
         <div class="dash-kpis" id="dashKpis"></div>
         <div class="dash-grid" id="dashCharts"></div>
       </div>
+
+      <div id="adminServiceView" style="display:none">
+        <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back to Leads</button>
+        <div class="card">
+          <div class="edit-view-heading">
+            <div>
+              <h3>🛠 Service Assignments & AMC/CMC</h3>
+              <p class="edit-view-help">All CONVERTED leads appear here. Assign 1 or multiple service workers and track 365-day AMC/CMC expiry.</p>
+            </div>
+            <button type="button" class="btn-secondary" onclick="reloadLeads()">↻ Refresh</button>
+          </div>
+          <div class="toolbar-row" style="margin-bottom:12px">
+            <select id="adminSvcFilter" onchange="renderAdminServiceView()">
+              <option value="ALL">All Converted Leads</option>
+              <option value="UNASSIGNED">Unassigned Service</option>
+              <option value="ASSIGNED">Assigned / In Progress</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="AMC_ALERT">🔔 AMC/CMC Expiring ≤7d / Expired</option>
+            </select>
+          </div>
+          <div id="adminServiceList"></div>
+        </div>
+      </div>
+
+      <div id="adminUsersView" style="display:none">
+        <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back to Leads</button>
+        <div class="card">
+          <div class="edit-view-heading">
+            <div>
+              <h3>👥 Manage Users, Roles & PINs</h3>
+              <p class="edit-view-help">Update any user's PIN/password or add new Service / Sales team members.</p>
+            </div>
+          </div>
+          <div class="grid-3" style="margin-bottom:10px">
+            <div><label for="usrEditEmail">User Email:</label><input type="email" id="usrEditEmail" placeholder="e.g. worker@medgenz.com"></div>
+            <div><label for="usrEditName">Display Name:</label><input type="text" id="usrEditName" placeholder="e.g. Mr. Ramesh"></div>
+            <div><label for="usrEditRole">Role:</label>
+              <select id="usrEditRole">
+                <option value="SERVICE">SERVICE (Site Worker)</option>
+                <option value="STAFF">STAFF (Sales Exec)</option>
+                <option value="SENIOR">SENIOR (Closer)</option>
+                <option value="ADMIN">ADMIN</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3" style="margin-bottom:12px">
+            <div><label for="usrEditPin">New PIN / Password (leave blank to keep):</label><input type="text" id="usrEditPin" placeholder="Min 4 chars"></div>
+            <div><label for="usrEditPhone">WhatsApp Phone:</label><input type="text" id="usrEditPhone" placeholder="9198XXXXXXXX"></div>
+            <div><label for="usrEditActive">Account Status:</label>
+              <select id="usrEditActive">
+                <option value="true">Active</option>
+                <option value="false">Disabled</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" class="btn-primary" id="saveUserBtn" onclick="saveAdminUser()">Save User / Update PIN</button>
+          <div id="adminUsersList" style="margin-top:16px"></div>
+        </div>
+      </div>
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -2530,7 +2781,8 @@ window.__MEDGENZ_API_ENDPOINT__ = "/.netlify/functions/crm";
     uploadLeadFileCRM: 65000,
     initResumableUploadCRM: 35000,
     uploadFileChunkCRM: 65000,
-    updateLeadCRM: 45000
+    updateLeadCRM: 45000,
+    addServiceLogCRM: 45000
   };
 
   function createRunner() {
@@ -2604,7 +2856,7 @@ window.__MEDGENZ_API_ENDPOINT__ = "/.netlify/functions/crm";
 })();
 </script>
   <script>
-    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
+    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
     var EXTRA_FILTERS = { source: "ALL", scope: "ALL", closingMonth: "ALL", aging: "ALL", datePeriod: "ALL", dateFrom: "", dateTo: "" };
     var HISTORY_GUARD_ARMED = false;
     var LAST_ROOT_BACK_AT = 0;
@@ -3081,7 +3333,7 @@ function pushViewHistory(viewName, leadRow) {
   } catch (ignoreHistoryErr) { }
 }
 function showRightSubView(viewId) {
-  ["emptyView", "detailView", "newLeadView", "editRequestView", "adminEditsView", "adminDashboardView"].forEach(function(id) {
+  ["emptyView", "detailView", "newLeadView", "editRequestView", "adminEditsView", "adminDashboardView", "adminServiceView", "adminUsersView"].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.style.display = (id === viewId) ? "block" : "none";
   });
@@ -3152,6 +3404,12 @@ window.addEventListener('popstate', function(event) {
   } else if (state.view === "adminDashboard" && IS_ADMIN) {
     openAdminDashboard(true);
     return;
+  } else if (state.view === "adminService" && IS_ADMIN) {
+    openAdminServiceView(true);
+    return;
+  } else if (state.view === "adminUsers" && IS_ADMIN) {
+    openAdminUsersView(true);
+    return;
   }
   returnToLeadListView(true);
 });
@@ -3171,8 +3429,12 @@ function getPlus7Iso() {
 }
 function setFollowupFilter(mode) {
   FU_FILTER = mode;
-  ["ALL","OVERDUE","TODAY","UPCOMING"].forEach(function(m) { document.getElementById("pill-" + m).classList.remove("active"); });
-  document.getElementById("pill-" + mode).classList.add("active");
+  ["ALL","OVERDUE","TODAY","UPCOMING","AMC"].forEach(function(m) {
+    var el = document.getElementById("pill-" + m);
+    if (el) el.classList.remove("active");
+  });
+  var activeEl = document.getElementById("pill-" + mode);
+  if (activeEl) activeEl.classList.add("active");
   renderLeads();
 }
 function normalizePersonName(name) {
@@ -3487,16 +3749,32 @@ function applyCRMData(res, keepRow, opts) {
   setSearchableOptions('detScope', SCOPE_OPTIONS);
   setSearchableOptions('editReqScopeOfWork', SCOPE_OPTIONS);
   IS_ADMIN = res.isAdmin;
+  IS_SERVICE = !!res.isService || res.role === "SERVICE";
+  SERVICE_WORK_CATEGORIES = Array.isArray(res.serviceWorkCategories) ? res.serviceWorkCategories : [];
+  SERVICE_STATUS_OPTIONS = Array.isArray(res.serviceStatusOptions) ? res.serviceStatusOptions : ["ASSIGNED", "IN PROGRESS", "ON HOLD", "COMPLETED"];
+  SERVICE_USERS = Array.isArray(res.serviceUsers) ? res.serviceUsers : [];
+  ALL_USERS = Array.isArray(res.allUsers) ? res.allUsers : [];
   CURRENT_USER_NAME = res.displayName;
   if (res.userEmail) CURRENT_USER_EMAIL = res.userEmail;
   TEAM_PHONE_NUMBERS = IS_ADMIN ? (res.teamPhoneNumbers || {}) : {};
   document.getElementById('userBadge').innerText = res.displayName + " (" + ALL_LEADS.length + ") • " + res.role;
   document.getElementById('adminEditsToolbar').style.display = IS_ADMIN ? "flex" : "none";
+  document.getElementById('newLeadBtn').style.display = IS_SERVICE ? "none" : "inline-block";
+  document.getElementById('salesFuDashboard').style.display = IS_SERVICE ? "none" : "grid";
+  document.getElementById('salesFiltersRow1').style.display = IS_SERVICE ? "none" : "flex";
+  document.getElementById('salesFiltersRow2').style.display = IS_SERVICE ? "none" : "flex";
+  fillSelect('svcWorkCategory', SERVICE_WORK_CATEGORIES, SERVICE_WORK_CATEGORIES[0] || "Other");
+  fillSelect('svcWorkStatus', SERVICE_STATUS_OPTIONS, "IN PROGRESS");
   if (IS_ADMIN) {
     document.getElementById('filterAssignee').style.display = "block";
     document.getElementById('adminReassignBox').style.display = "grid";
     document.getElementById('adminNewExecBox').style.display = "block";
     populateAssigneeFilter();
+    var unassignedCnt = ALL_LEADS.filter(function(l) {
+      return (l.status || "").toUpperCase() === "CONVERTED" && (!l.serviceAssignedEmailList || l.serviceAssignedEmailList.length === 0);
+    }).length;
+    var unEl = document.getElementById('unassignedServiceCount');
+    if (unEl) unEl.innerText = unassignedCnt;
     if (Array.isArray(res.editRequests)) {
       renderAdminEditRequests(res.editRequests);
     } else {
@@ -3506,6 +3784,12 @@ function applyCRMData(res, keepRow, opts) {
   renderLeads();
   if (IS_ADMIN && document.getElementById('adminDashboardView').style.display === 'block') {
     renderAdminDashboard();
+  }
+  if (IS_ADMIN && document.getElementById('adminServiceView').style.display === 'block') {
+    renderAdminServiceView();
+  }
+  if (IS_ADMIN && document.getElementById('adminUsersView').style.display === 'block') {
+    renderAdminUsersList();
   }
   if (keepRow) {
     var found = ALL_LEADS.find(function(l) { return l.row === keepRow; });
@@ -3754,21 +4038,29 @@ function renderLeads() {
     return matchQ && matchSt && matchEmp && matchFuSt && matchSrc && matchScope && matchCm && matchAging && matchDate;
   });
 
-  var cntOverdue = 0, cntToday = 0, cntUpcoming = 0;
+  var cntOverdue = 0, cntToday = 0, cntUpcoming = 0, cntAmc = 0;
   baseLeads.forEach(function(l) {
     if (l.nextFollowup) {
       if (l.nextFollowup.isoDate < todayIso) cntOverdue++;
       else if (l.nextFollowup.isoDate === todayIso) cntToday++;
       else if (l.nextFollowup.isoDate <= plus7Iso) cntUpcoming++;
     }
+    if ((l.status || "").toUpperCase() === "CONVERTED" && l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined && l.amcDaysRemaining <= 7) {
+      cntAmc++;
+    }
   });
   document.getElementById('cnt-ALL').innerText = baseLeads.length;
   document.getElementById('cnt-OVERDUE').innerText = cntOverdue;
   document.getElementById('cnt-TODAY').innerText = cntToday;
   document.getElementById('cnt-UPCOMING').innerText = cntUpcoming;
+  var cntAmcEl = document.getElementById('cnt-AMC');
+  if (cntAmcEl) cntAmcEl.innerText = cntAmc;
+  var amcWrap = document.getElementById('amcAlertPillWrap');
+  if (amcWrap) amcWrap.style.display = (cntAmc > 0 || FU_FILTER === "AMC") ? "block" : "none";
 
   var filtered = baseLeads.filter(function(l) {
     if (FU_FILTER === "ALL") return true;
+    if (FU_FILTER === "AMC") return (l.status || "").toUpperCase() === "CONVERTED" && l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined && l.amcDaysRemaining <= 7;
     if (!l.nextFollowup) return false;
     if (FU_FILTER === "OVERDUE") return l.nextFollowup.isoDate < todayIso;
     if (FU_FILTER === "TODAY") return l.nextFollowup.isoDate === todayIso;
@@ -3805,10 +4097,21 @@ function renderLeads() {
     var qtyUnitText = [qtyPart, l.unit].filter(Boolean).join(" ");
     var scopeParts = [l.scopeOfWork, qtyUnitText ? "(" + qtyUnitText + ")" : ""].filter(Boolean).join(" ");
     var scopeHtml = scopeParts ? '<div class="lead-scope">🛠 ' + esc(scopeParts) + '</div>' : '';
+    var svcBadgeHtml = '';
+    if ((l.status || "").toUpperCase() === "CONVERTED") {
+      var svcTxt = l.serviceAssignedNames ? ("👷 " + l.serviceAssignedNames) : "👷 Service Unassigned";
+      var amcTxt = "";
+      if (l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined) {
+        amcTxt = l.amcDaysRemaining <= 0
+          ? " • ⚠️ AMC Expired"
+          : (l.amcDaysRemaining <= 7 ? (" • 🔔 AMC " + l.amcDaysRemaining + "d left") : (" • AMC " + l.amcDaysRemaining + "d"));
+      }
+      svcBadgeHtml = '<div class="lead-scope" style="color:' + (l.amcDaysRemaining !== null && l.amcDaysRemaining <= 7 ? '#b02a37' : '#1b5e20') + '">' + esc(svcTxt + amcTxt) + '</div>';
+    }
     return '<div class="lead-item' + isAct + '" data-lead-row="' + l.row + '" style="border-left-color:' + c.bd + '" onclick="selectLeadByRow(' + l.row + ')">' +
       '<div class="lead-top"><span class="lead-name">' + esc(l.leadName) + '</span><div class="lead-right"><span class="status-badge ' + stClass + '">' + esc(l.status) + '</span>' +
         '<span class="lt' + daysCls(l.daysLapsed) + '">📅 ' + esc(l.leadDate || "—") + ' • ⏳ ' + esc(daysText(l.daysLapsed)) + '</span></div></div>' +
-      '<div class="lead-sub">' + esc(l.hospital || 'NA') + amtHtml + '</div>' + scopeHtml +
+      '<div class="lead-sub">' + esc(l.hospital || 'NA') + amtHtml + '</div>' + scopeHtml + svcBadgeHtml +
       '<div class="chip-row"><span class="exec-chip" style="background:' + c.bg + ';color:' + c.tx + ';border-color:' + c.bd + '">' + esc(l.salesExec) + '</span>' + sourceChip(l.source) + '</div>' +
       fuHtml + '</div>';
   }).join('');
@@ -3932,6 +4235,77 @@ function selectLead(lead, keepScroll, skipHistory) {
   document.getElementById('logNote').value = "";
   document.getElementById('followupDate').value = "";
   clearSelectedUpload();
+
+  // AMC / CMC Banner + Service Assignment + Service Daily Logs
+  var isConverted = (lead.status || "").toUpperCase() === "CONVERTED";
+  var amcBanner = document.getElementById('amcCountdownBanner');
+  if (amcBanner) {
+    if (isConverted && lead.amcExpiryDate) {
+      var daysLeft = lead.amcDaysRemaining;
+      var cls = "amc-banner";
+      var msg = "";
+      if (daysLeft !== null && daysLeft <= 0) {
+        cls += " expired";
+        msg = "⚠️ AMC / CMC Expired (" + Math.abs(daysLeft) + "d overdue) • Call & pitch for AMC/CMC renewal!";
+      } else if (daysLeft !== null && daysLeft <= 7) {
+        cls += " warn";
+        msg = "🔔 AMC / CMC Expiring in " + daysLeft + " day(s)! Call & pitch for AMC/CMC renewal.";
+      } else {
+        msg = "🛡️ AMC / CMC Active: " + (daysLeft !== null ? daysLeft + " days remaining" : "365-day plan");
+      }
+      amcBanner.className = cls;
+      amcBanner.style.display = "flex";
+      amcBanner.innerHTML = '<div><b>' + esc(msg) + '</b><div style="font-size:11px;opacity:.9">Converted: ' +
+        esc(lead.convertedDate || "—") + ' • Expires: ' + esc(lead.amcExpiryDate) + '</div></div>' +
+        (IS_ADMIN ? '<button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px" onclick="editAmcDatesInline()">Edit Dates</button>' : '');
+    } else {
+      amcBanner.style.display = "none";
+      amcBanner.innerHTML = "";
+    }
+  }
+
+  var salesFormCard = document.getElementById('salesEditFormCard');
+  if (salesFormCard) salesFormCard.style.display = IS_SERVICE ? "none" : "block";
+
+  var svcAssignBox = document.getElementById('adminServiceAssignBox');
+  if (svcAssignBox) {
+    if (IS_ADMIN && isConverted) {
+      svcAssignBox.style.display = "block";
+      document.getElementById('detServiceStatusBadge').innerText = lead.serviceStatus || "UNASSIGNED";
+      var assignedSet = {};
+      (lead.serviceAssignedEmailList || []).forEach(function(e) { assignedSet[e.toLowerCase()] = true; });
+      var cbsHtml = SERVICE_USERS.length
+        ? SERVICE_USERS.map(function(u) {
+            var chk = assignedSet[u.email.toLowerCase()] ? " checked" : "";
+            return '<label class="svc-chip-check"><input type="checkbox" class="det-svc-cb" value="' + esc(u.email) + '"' + chk + '> ' + esc(u.displayName) + '</label>';
+          }).join("")
+        : '<span class="edit-view-help">No active SERVICE users yet. Add one in 👥 Users.</span>';
+      document.getElementById('detServiceCheckboxes').innerHTML = cbsHtml;
+    } else {
+      svcAssignBox.style.display = "none";
+    }
+  }
+
+  var svcWorkCard = document.getElementById('serviceWorkCard');
+  if (svcWorkCard) {
+    if (IS_SERVICE || (IS_ADMIN && isConverted)) {
+      svcWorkCard.style.display = "block";
+      document.getElementById('svcWorkDate').value = getTodayIso();
+      document.getElementById('svcProgressPct').value = lead.progressPct || 0;
+      document.getElementById('svcWorkProgressBadge').innerText = (lead.progressPct || 0) + "% • " + (lead.serviceStatus || "ASSIGNED");
+      if (lead.serviceStatus && SERVICE_STATUS_OPTIONS.indexOf(lead.serviceStatus) !== -1) {
+        document.getElementById('svcWorkStatus').value = lead.serviceStatus;
+      }
+      document.getElementById('svcWorkDetails').value = "";
+      document.getElementById('svcMaterialsUsed').value = "";
+      var svcFilesEl = document.getElementById('svcLogFiles');
+      if (svcFilesEl) svcFilesEl.value = "";
+      document.getElementById('svcUploadStatus').innerText = "";
+      loadLeadServiceLogs(lead.row);
+    } else {
+      svcWorkCard.style.display = "none";
+    }
+  }
 }
 
 function openWhatsApp() {
@@ -5068,6 +5442,261 @@ if (savedE && legacyPin) {
 } else {
   safeStorageRemove("medgenz_pin");
   showManualLogin("");
+}
+
+// ==========================================
+// SERVICE BRANCH, AMC/CMC & ADMIN USERS UI
+// ==========================================
+function openAdminServiceView(skipHistory) {
+  if (!IS_ADMIN) return;
+  if (CURRENT_VIEW === "list") captureListScroll();
+  showRightSubView('adminServiceView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('adminService');
+  renderAdminServiceView();
+}
+
+function renderAdminServiceView() {
+  var listEl = document.getElementById('adminServiceList');
+  if (!listEl) return;
+  var filter = (document.getElementById('adminSvcFilter') || {}).value || "ALL";
+  var converted = ALL_LEADS.filter(function(l) {
+    return (l.status || "").toUpperCase() === "CONVERTED";
+  }).filter(function(l) {
+    if (filter === "UNASSIGNED") return !l.serviceAssignedEmailList || l.serviceAssignedEmailList.length === 0;
+    if (filter === "ASSIGNED") return l.serviceAssignedEmailList && l.serviceAssignedEmailList.length > 0 && l.serviceStatus !== "COMPLETED";
+    if (filter === "COMPLETED") return l.serviceStatus === "COMPLETED";
+    if (filter === "AMC_ALERT") return l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined && l.amcDaysRemaining <= 7;
+    return true;
+  });
+
+  if (converted.length === 0) {
+    listEl.innerHTML = '<div class="empty-hist">No converted leads match this filter.</div>';
+    return;
+  }
+
+  listEl.innerHTML = converted.map(function(l) {
+    var assignedSet = {};
+    (l.serviceAssignedEmailList || []).forEach(function(e) { assignedSet[e.toLowerCase()] = true; });
+    var cbs = SERVICE_USERS.map(function(u) {
+      var chk = assignedSet[u.email.toLowerCase()] ? " checked" : "";
+      return '<label class="svc-chip-check"><input type="checkbox" class="adm-svc-cb-' + l.row + '" value="' + esc(u.email) + '"' + chk + '> ' + esc(u.displayName) + '</label>';
+    }).join("");
+    var amcLabel = l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined
+      ? (l.amcDaysRemaining <= 0 ? ("⚠️ AMC Expired (" + Math.abs(l.amcDaysRemaining) + "d)") : ("AMC: " + l.amcDaysRemaining + "d left (" + l.amcExpiryDate + ")"))
+      : "AMC: 365d";
+    return '<div class="admin-svc-card">' +
+      '<div class="svc-box-head"><div><b>' + esc(l.leadName) + '</b> • ' + esc(l.hospital || "NA") +
+      '<div class="edit-view-help">' + esc(l.city || "") + ' • Scope: ' + esc(l.scopeOfWork || "—") + ' • Sales: ' + esc(l.salesExec) + '</div></div>' +
+      '<span class="svc-status-pill">' + esc(l.serviceStatus || "UNASSIGNED") + ' • ' + esc(l.progressPct || 0) + '%</span></div>' +
+      '<div style="font-size:12px;margin:6px 0;color:' + (l.amcDaysRemaining !== null && l.amcDaysRemaining <= 7 ? '#b02a37' : '#1b5e20') + '"><b>' + esc(amcLabel) + '</b></div>' +
+      (l.lastServiceUpdate ? '<div class="edit-view-help" style="margin-bottom:8px">Last log: ' + esc(l.lastServiceUpdate) + '</div>' : '') +
+      '<div class="svc-checkbox-grid" style="margin-bottom:8px">' + (cbs || '<span class="edit-view-help">Add SERVICE users in 👥 Users first.</span>') + '</div>' +
+      '<div class="form-action-row"><button type="button" class="btn-primary" onclick="saveCardServiceAssignment(' + l.row + ')">Save Assignment</button>' +
+      '<button type="button" class="btn-secondary" onclick="selectLeadByRow(' + l.row + ')">Open Lead & Logs</button></div>' +
+      '</div>';
+  }).join("");
+}
+
+function saveLeadServiceAssignment() {
+  if (!SELECTED_LEAD || !IS_ADMIN) return;
+  var cbs = document.querySelectorAll('.det-svc-cb:checked');
+  var emails = Array.prototype.map.call(cbs, function(el) { return el.value; });
+  runServiceAssignment(SELECTED_LEAD.row, emails, document.getElementById('assignServiceBtn'));
+}
+
+function saveCardServiceAssignment(rowNum) {
+  if (!IS_ADMIN) return;
+  var cbs = document.querySelectorAll('.adm-svc-cb-' + rowNum + ':checked');
+  var emails = Array.prototype.map.call(cbs, function(el) { return el.value; });
+  runServiceAssignment(rowNum, emails, null);
+}
+
+function runServiceAssignment(rowNum, serviceUserEmails, btnEl) {
+  if (btnEl) { btnEl.disabled = true; btnEl.innerText = "Saving..."; }
+  runAppsScriptAsync('assignServiceUsersCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    row: rowNum,
+    serviceUserEmails: serviceUserEmails
+  }).then(function(res) {
+    if (btnEl) { btnEl.disabled = false; btnEl.innerText = "Save Service Assignment"; }
+    toast(res && res.warning ? ("Saved (" + res.warning + ")") : "Service team assigned & email alert sent!");
+    reloadLeads(rowNum);
+  }).catch(function(err) {
+    if (btnEl) { btnEl.disabled = false; btnEl.innerText = "Save Service Assignment"; }
+    alert("Error: " + (err && err.message ? err.message : err));
+  });
+}
+
+function loadLeadServiceLogs(rowNum) {
+  var box = document.getElementById('serviceLogsTimeline');
+  if (!box) return;
+  box.innerHTML = '<div class="empty-hist">Loading service timeline...</div>';
+  runAppsScriptAsync('getServiceLogsCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    row: rowNum
+  }).then(function(res) {
+    var logs = (res && Array.isArray(res.logs)) ? res.logs : [];
+    if (logs.length === 0) {
+      box.innerHTML = '<div class="empty-hist">No service logs recorded yet.</div>';
+      return;
+    }
+    box.innerHTML = logs.map(function(log) {
+      var photosHtml = (log.images && log.images.length)
+        ? '<div class="svc-log-photos">' + log.images.map(function(img, idx) {
+            return '<a class="svc-photo-link" href="' + esc(img.fileUrl) + '" target="_blank" rel="noopener noreferrer">📷 ' + esc(img.fileName || ("Photo " + (idx + 1))) + '</a>';
+          }).join("") + '</div>'
+        : '';
+      return '<div class="svc-log-item">' +
+        '<div class="svc-log-meta"><span><b>' + esc(log.workerName) + '</b> • ' + esc(log.workDate) + ' (' + esc(log.loggedAt) + ')</span>' +
+        '<span><b>' + esc(log.workCategory) + '</b> • ' + esc(log.serviceStatus) + ' (' + esc(log.progressPct) + '%)</span></div>' +
+        '<div>' + esc(log.workDetails) + '</div>' +
+        (log.materialsUsed ? '<div class="edit-view-help" style="margin-top:4px">Materials/Pending: ' + esc(log.materialsUsed) + '</div>' : '') +
+        photosHtml + '</div>';
+    }).join("");
+  }).catch(function(err) {
+    box.innerHTML = '<div class="empty-hist" style="color:#c5221f">Could not load logs: ' + esc(err && err.message ? err.message : err) + '</div>';
+  });
+}
+
+async function submitServiceLog() {
+  if (!SELECTED_LEAD) return;
+  var workDetails = document.getElementById('svcWorkDetails').value.trim();
+  if (!workDetails) { alert("Please describe what work was done today."); return; }
+
+  var btn = document.getElementById('saveServiceLogBtn');
+  var statusEl = document.getElementById('svcUploadStatus');
+  btn.disabled = true;
+  btn.innerText = "Submitting...";
+
+  try {
+    var fileInput = document.getElementById('svcLogFiles');
+    var files = fileInput && fileInput.files ? Array.prototype.slice.call(fileInput.files) : [];
+    var uploadedFiles = [];
+    for (var i = 0; i < files.length; i++) {
+      if (statusEl) statusEl.innerText = "Uploading photo " + (i + 1) + " of " + files.length + ": " + files[i].name + "...";
+      var up = await uploadSelectedAttachment(SELECTED_LEAD.row, files[i]);
+      if (up && up.fileId) uploadedFiles.push({ fileId: up.fileId, fileName: up.fileName, fileUrl: up.fileUrl });
+    }
+    if (statusEl) statusEl.innerText = files.length ? "All photos uploaded. Saving log..." : "";
+
+    var res = await runAppsScriptAsync('addServiceLogCRM', {
+      userEmail: CURRENT_USER_EMAIL,
+      userPin: CURRENT_SESSION_TOKEN,
+      row: SELECTED_LEAD.row,
+      workDate: document.getElementById('svcWorkDate').value || getTodayIso(),
+      workCategory: document.getElementById('svcWorkCategory').value,
+      serviceStatus: document.getElementById('svcWorkStatus').value,
+      progressPct: Number(document.getElementById('svcProgressPct').value || 0),
+      materialsUsed: document.getElementById('svcMaterialsUsed').value.trim(),
+      workDetails: workDetails,
+      uploadedFiles: uploadedFiles
+    });
+
+    clearSelectedUpload();
+    if (fileInput) fileInput.value = "";
+    if (statusEl) statusEl.innerText = "";
+    document.getElementById('svcWorkDetails').value = "";
+    document.getElementById('svcMaterialsUsed').value = "";
+    toast(res && res.warning ? ("Log saved (" + res.warning + ")") : "Daily work log saved & email alert sent!");
+    reloadLeads(SELECTED_LEAD.row);
+  } catch (err) {
+    alert("Error: " + (err && err.message ? err.message : err));
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "Submit Daily Work Log";
+  }
+}
+
+function editAmcDatesInline() {
+  if (!SELECTED_LEAD || !IS_ADMIN) return;
+  var conv = prompt("Enter Converted Date (YYYY-MM-DD):", SELECTED_LEAD.convertedDate || getTodayIso());
+  if (!conv) return;
+  var exp = prompt("Enter AMC / CMC Expiry Date (YYYY-MM-DD, blank = +365 days):", SELECTED_LEAD.amcExpiryDate || "");
+  runAppsScriptAsync('updateAMCSettingsCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    row: SELECTED_LEAD.row,
+    convertedDate: conv.trim(),
+    amcExpiryDate: (exp || "").trim()
+  }).then(function() {
+    toast("AMC / CMC dates updated!");
+    reloadLeads(SELECTED_LEAD.row);
+  }).catch(function(err) {
+    alert("Error: " + (err && err.message ? err.message : err));
+  });
+}
+
+function openAdminUsersView(skipHistory) {
+  if (!IS_ADMIN) return;
+  if (CURRENT_VIEW === "list") captureListScroll();
+  showRightSubView('adminUsersView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('adminUsers');
+  renderAdminUsersList();
+}
+
+function renderAdminUsersList() {
+  var el = document.getElementById('adminUsersList');
+  if (!el) return;
+  if (!ALL_USERS.length) {
+    el.innerHTML = '<div class="empty-hist">No user data loaded.</div>';
+    return;
+  }
+  el.innerHTML = ALL_USERS.map(function(u) {
+    return '<div class="admin-svc-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">' +
+      '<div><b>' + esc(u.displayName) + '</b> <span class="svc-status-pill">' + esc(u.role) + '</span> ' +
+      (u.active === false ? '<span class="svc-status-pill" style="background:#fdecea;color:#b02a37">DISABLED</span>' : '') +
+      '<div class="edit-view-help">' + esc(u.email) + (u.phone ? (' • ' + esc(u.phone)) : '') + '</div></div>' +
+      '<button type="button" class="btn-secondary" onclick="fillAdminUserForm(\'' + esc(u.email) + '\')">Edit / Change PIN</button>' +
+      '</div>';
+  }).join("");
+}
+
+function fillAdminUserForm(email) {
+  var u = ALL_USERS.find(function(x) { return x.email === email; });
+  if (!u) return;
+  document.getElementById('usrEditEmail').value = u.email;
+  document.getElementById('usrEditName').value = u.displayName || "";
+  document.getElementById('usrEditRole').value = u.role || "SERVICE";
+  document.getElementById('usrEditPhone').value = u.phone || "";
+  document.getElementById('usrEditActive').value = u.active === false ? "false" : "true";
+  document.getElementById('usrEditPin').value = "";
+}
+
+function saveAdminUser() {
+  if (!IS_ADMIN) return;
+  var targetEmail = document.getElementById('usrEditEmail').value.trim();
+  if (!targetEmail) { alert("Enter user Email ID."); return; }
+  var btn = document.getElementById('saveUserBtn');
+  btn.disabled = true;
+  btn.innerText = "Saving...";
+  runAppsScriptAsync('adminUpdateUserCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    targetEmail: targetEmail,
+    displayName: document.getElementById('usrEditName').value.trim(),
+    role: document.getElementById('usrEditRole').value,
+    newPin: document.getElementById('usrEditPin').value.trim(),
+    phone: document.getElementById('usrEditPhone').value.trim(),
+    active: document.getElementById('usrEditActive').value === "true"
+  }).then(function(res) {
+    btn.disabled = false;
+    btn.innerText = "Save User / Update PIN";
+    if (res && Array.isArray(res.users)) {
+      ALL_USERS = res.users;
+      SERVICE_USERS = ALL_USERS.filter(function(u) { return u.active && u.role === "SERVICE"; });
+    }
+    document.getElementById('usrEditPin').value = "";
+    renderAdminUsersList();
+    toast("User saved! If PIN changed, their old session was logged out.");
+  }).catch(function(err) {
+    btn.disabled = false;
+    btn.innerText = "Save User / Update PIN";
+    alert("Error: " + (err && err.message ? err.message : err));
+  });
 }
   </script>
 

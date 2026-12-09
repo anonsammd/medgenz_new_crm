@@ -1,5 +1,9 @@
   <script>
     var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
+    var EXTRA_FILTERS = { source: "ALL", scope: "ALL", closingMonth: "ALL", aging: "ALL", datePeriod: "ALL", dateFrom: "", dateTo: "" };
+    var HISTORY_GUARD_ARMED = false;
+    var LAST_ROOT_BACK_AT = 0;
+    var LAST_FILTERED_COUNT = 0;
     var IS_NETLIFY_PWA = !!window.__MEDGENZ_NETLIFY_PWA__;
     var LAST_LIST_SCROLL_Y = 0;
     var CURRENT_VIEW = "list";
@@ -441,8 +445,29 @@ function showPane(p, skipScrollTop) {
   document.getElementById('mainContainer').classList.toggle('show-right', p === 'right');
   if (!skipScrollTop && p === 'right') window.scrollTo(0, 0);
 }
+function updateMobileBackLabel(viewName) {
+  var btn = document.getElementById('mobileBackBtn');
+  if (!btn) return;
+  btn.innerText = (viewName === "editRequest") ? "← Back to Lead" : "← Back to Leads";
+}
+function initHistoryNavigationGuard() {
+  if (HISTORY_GUARD_ARMED || !window.history || typeof window.history.replaceState !== "function" || typeof window.history.pushState !== "function") return;
+  HISTORY_GUARD_ARMED = true;
+  try {
+    var st = window.history.state;
+    if (!st || (st.view !== "root-guard" && st.view !== "list")) {
+      window.history.replaceState({ view: "root-guard" }, "");
+      window.history.pushState({ view: "list" }, "");
+    } else if (st.view === "list") {
+      window.history.replaceState({ view: "root-guard" }, "");
+      window.history.pushState({ view: "list" }, "");
+    }
+  } catch (ignoreHistGuard) { }
+}
 function pushViewHistory(viewName, leadRow) {
+  initHistoryNavigationGuard();
   CURRENT_VIEW = viewName;
+  updateMobileBackLabel(viewName);
   if (!window.history || typeof window.history.pushState !== "function") return;
   var curState = window.history.state || {};
   if (curState.view === viewName && curState.leadRow === (leadRow || null)) return;
@@ -458,6 +483,7 @@ function showRightSubView(viewId) {
 }
 function returnToLeadListView(skipHistory) {
   CURRENT_VIEW = "list";
+  updateMobileBackLabel("list");
   showPane('left', true);
   if (window.innerWidth > 820) {
     showRightSubView(SELECTED_LEAD ? "detailView" : "emptyView");
@@ -465,18 +491,44 @@ function returnToLeadListView(skipHistory) {
   restoreListScroll();
 }
 function navigateBack() {
-  if (window.history && window.history.state && window.history.state.view && window.history.state.view !== "list") {
+  if (window.history && window.history.state && window.history.state.view === CURRENT_VIEW && CURRENT_VIEW !== "list") {
     window.history.back();
     return;
   }
-  if (document.getElementById('editRequestView').style.display === 'block') {
+  if (CURRENT_VIEW === "editRequest") {
     cancelEditRequest();
+    return;
+  }
+  if (CURRENT_VIEW === "list" && SELECTED_LEAD && window.innerWidth > 820) {
+    SELECTED_LEAD = null;
+    setActiveLeadHighlight(null);
+    showRightSubView("emptyView");
     return;
   }
   returnToLeadListView(true);
 }
 window.addEventListener('popstate', function(event) {
   var state = event.state || { view: "list" };
+  if (state.view === "root-guard") {
+    if (CURRENT_VIEW !== "list") {
+      returnToLeadListView(true);
+      try { window.history.pushState({ view: "list" }, ""); } catch (e1) { }
+      return;
+    }
+    if (typeof hasAnyActiveFilter === "function" && hasAnyActiveFilter()) {
+      clearAllLeadFilters();
+      toast("Filters cleared");
+      try { window.history.pushState({ view: "list" }, ""); } catch (e2) { }
+      return;
+    }
+    if (Date.now() - LAST_ROOT_BACK_AT < 1800) {
+      return;
+    }
+    LAST_ROOT_BACK_AT = Date.now();
+    toast("Press Back again to exit");
+    try { window.history.pushState({ view: "list" }, ""); } catch (e3) { }
+    return;
+  }
   if (state.view === "detail") {
     var lead = state.leadRow ? ALL_LEADS.find(function(l) { return l.row === state.leadRow; }) : SELECTED_LEAD;
     if (lead) {
@@ -614,7 +666,8 @@ function doLogin(savedEmail, savedPin) {
         clearCRMSnapshot();
       }
       btn.disabled = false; btn.innerText = "Login to CRM";
-      showLoginError(networkIssue ? "No internet connection or server timeout. Please reconnect and retry." : message);
+      var isConfigErr = /not configured|returned HTML|invalid json|not found \(404\)/i.test(message);
+      showLoginError(isConfigErr ? message : (networkIssue ? "No internet connection or server timeout. Please reconnect and retry." : message));
     })
     .createCRMLoginSession(email, pin);
 }
@@ -821,7 +874,6 @@ function applyCRMData(res, keepRow, opts) {
   });
   fillSelect('newCategory', res.categoryOptions, 'Doctor');
   fillSelect('newSource', res.sourceOptions, 'Indiamart');
-  fillUnitSelect('newUnit', UNIT_OPTIONS);
   fillUnitSelect('detUnit', UNIT_OPTIONS);
   fillFollowupStatusSelect('newFollowupStatus', FOLLOWUP_STATUS_OPTIONS);
   fillFollowupStatusSelect('detFollowupStatus', FOLLOWUP_STATUS_OPTIONS);
@@ -884,6 +936,195 @@ function populateAssigneeFilter() {
   }
 }
 
+function dateObjToIso(dt) {
+  return dt.getFullYear() + "-" + ("0" + (dt.getMonth() + 1)).slice(-2) + "-" + ("0" + dt.getDate()).slice(-2);
+}
+
+function matchesLeadDateFilter(leadDateStr, period, fromIso, toIso) {
+  if (!period || period === "ALL") return true;
+  var dt = parseLeadDateDMY(leadDateStr);
+  if (!dt) return false;
+  var now = new Date();
+  var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (period === "THIS_MONTH") {
+    return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth();
+  }
+  if (period === "LAST_30" || period === "LAST_7") {
+    var maxDays = period === "LAST_30" ? 30 : 7;
+    var diffDays = (todayStart.getTime() - dt.getTime()) / 86400000;
+    return diffDays >= -1 && diffDays <= maxDays;
+  }
+  if (period === "CUSTOM") {
+    var iso = dateObjToIso(dt);
+    if (fromIso && iso < fromIso) return false;
+    if (toIso && iso > toIso) return false;
+    return true;
+  }
+  return true;
+}
+
+function getDashDateFilterLabel(period, fromIso, toIso) {
+  if (!period || period === "ALL") return "";
+  if (period === "THIS_MONTH") return "This Month";
+  if (period === "LAST_30") return "Last 30 Days";
+  if (period === "LAST_7") return "Last 7 Days";
+  if (period === "CUSTOM") {
+    if (fromIso && toIso) return fromIso + " to " + toIso;
+    if (fromIso) return "From " + fromIso;
+    if (toIso) return "Up to " + toIso;
+    return "Custom Range";
+  }
+  return "";
+}
+
+function syncDashDateFiltersToSidebarState() {
+  EXTRA_FILTERS.datePeriod = (document.getElementById('dashPeriod') || {}).value || "ALL";
+  EXTRA_FILTERS.dateFrom = (document.getElementById('dashDateFrom') || {}).value || "";
+  EXTRA_FILTERS.dateTo = (document.getElementById('dashDateTo') || {}).value || "";
+}
+
+function onDashPeriodChange() {
+  var periodEl = document.getElementById('dashPeriod');
+  var wrapEl = document.getElementById('dashDateRangeWrap');
+  var fromEl = document.getElementById('dashDateFrom');
+  var toEl = document.getElementById('dashDateTo');
+  var period = periodEl ? periodEl.value : "ALL";
+  if (wrapEl) wrapEl.style.display = (period === "CUSTOM") ? "flex" : "none";
+  if (period === "CUSTOM") {
+    var todayIso = getTodayIso();
+    if (fromEl && !fromEl.value) fromEl.value = todayIso.slice(0, 8) + "01";
+    if (toEl && !toEl.value) toEl.value = todayIso;
+  }
+  syncDashDateFiltersToSidebarState();
+  renderAdminDashboard();
+  renderLeads();
+}
+
+function onDashCustomDateChange() {
+  var periodEl = document.getElementById('dashPeriod');
+  var wrapEl = document.getElementById('dashDateRangeWrap');
+  var fromEl = document.getElementById('dashDateFrom');
+  var toEl = document.getElementById('dashDateTo');
+  if (periodEl && periodEl.value !== "CUSTOM") periodEl.value = "CUSTOM";
+  if (wrapEl) wrapEl.style.display = "flex";
+  if (fromEl && toEl && fromEl.value && toEl.value && fromEl.value > toEl.value) {
+    var tmp = fromEl.value;
+    fromEl.value = toEl.value;
+    toEl.value = tmp;
+  }
+  syncDashDateFiltersToSidebarState();
+  renderAdminDashboard();
+  renderLeads();
+}
+
+function onDashAssigneeChange() {
+  syncAssigneeFilterFromDash();
+  renderAdminDashboard();
+  renderLeads();
+}
+
+function matchesAgingBucket(daysVal, bucket) {
+  if (!bucket || bucket === "ALL") return true;
+  var dl = parseInt(daysVal, 10);
+  if (isNaN(dl)) return false;
+  if (bucket === "0-7d") return dl <= 7;
+  if (bucket === "8-15d") return dl >= 8 && dl <= 15;
+  if (bucket === "16-30d") return dl >= 16 && dl <= 30;
+  if (bucket === "31-60d") return dl >= 31 && dl <= 60;
+  if (bucket === "60+d") return dl > 60;
+  return true;
+}
+
+function getActiveFilterLabels() {
+  var labels = [];
+  var st = (document.getElementById('filterStatus') || {}).value || "ALL";
+  var emp = (document.getElementById('filterAssignee') || {}).value || "ALL";
+  var fuSt = (document.getElementById('filterFollowupStatus') || {}).value || "ALL";
+  var q = ((document.getElementById('searchInput') || {}).value || "").trim();
+  if (q) labels.push("Search: " + q);
+  if (FU_FILTER !== "ALL") labels.push("Schedule: " + FU_FILTER);
+  if (st !== "ALL") labels.push("Status: " + st);
+  if (emp !== "ALL") labels.push("Team: " + emp);
+  if (fuSt !== "ALL") labels.push("Follow-up: " + (fuSt === "__BLANK__" ? "Not Set" : fuSt));
+  if (EXTRA_FILTERS.source !== "ALL") labels.push("Source: " + EXTRA_FILTERS.source);
+  if (EXTRA_FILTERS.scope !== "ALL") labels.push("Scope: " + EXTRA_FILTERS.scope);
+  if (EXTRA_FILTERS.closingMonth !== "ALL") labels.push("Closing: " + EXTRA_FILTERS.closingMonth);
+  if (EXTRA_FILTERS.aging !== "ALL") labels.push("Aging: " + EXTRA_FILTERS.aging);
+  var dateLbl = getDashDateFilterLabel(EXTRA_FILTERS.datePeriod, EXTRA_FILTERS.dateFrom, EXTRA_FILTERS.dateTo);
+  if (dateLbl) labels.push("Dates: " + dateLbl);
+  return labels;
+}
+
+function hasAnyActiveFilter() {
+  return getActiveFilterLabels().length > 0;
+}
+
+function clearAllLeadFilters() {
+  var qEl = document.getElementById('searchInput');
+  if (qEl) qEl.value = "";
+  var stEl = document.getElementById('filterStatus');
+  if (stEl) stEl.value = "ALL";
+  var empEl = document.getElementById('filterAssignee');
+  if (empEl) empEl.value = "ALL";
+  var dashEmpEl = document.getElementById('dashAssignee');
+  if (dashEmpEl) dashEmpEl.value = "ALL";
+  var fuEl = document.getElementById('filterFollowupStatus');
+  if (fuEl) fuEl.value = "ALL";
+  var dashPeriodEl = document.getElementById('dashPeriod');
+  if (dashPeriodEl) dashPeriodEl.value = "ALL";
+  var dashFromEl = document.getElementById('dashDateFrom');
+  if (dashFromEl) dashFromEl.value = "";
+  var dashToEl = document.getElementById('dashDateTo');
+  if (dashToEl) dashToEl.value = "";
+  var dashRangeWrap = document.getElementById('dashDateRangeWrap');
+  if (dashRangeWrap) dashRangeWrap.style.display = "none";
+  EXTRA_FILTERS = { source: "ALL", scope: "ALL", closingMonth: "ALL", aging: "ALL", datePeriod: "ALL", dateFrom: "", dateTo: "" };
+  setFollowupFilter('ALL');
+  if (IS_ADMIN && document.getElementById('adminDashboardView').style.display === 'block') {
+    renderAdminDashboard();
+  }
+}
+
+function updateActiveFilterBars(filteredCount) {
+  LAST_FILTERED_COUNT = filteredCount;
+  var labels = getActiveFilterLabels();
+  var extraOnly = [];
+  if (EXTRA_FILTERS.source !== "ALL") extraOnly.push("Source: " + EXTRA_FILTERS.source);
+  if (EXTRA_FILTERS.scope !== "ALL") extraOnly.push("Scope: " + EXTRA_FILTERS.scope);
+  if (EXTRA_FILTERS.closingMonth !== "ALL") extraOnly.push("Closing: " + EXTRA_FILTERS.closingMonth);
+  if (EXTRA_FILTERS.aging !== "ALL") extraOnly.push("Aging: " + EXTRA_FILTERS.aging);
+  var extraDateLbl = getDashDateFilterLabel(EXTRA_FILTERS.datePeriod, EXTRA_FILTERS.dateFrom, EXTRA_FILTERS.dateTo);
+  if (extraDateLbl) extraOnly.push("Dates: " + extraDateLbl);
+
+  var sideBar = document.getElementById('sidebarExtraFilterBar');
+  if (sideBar) {
+    if (extraOnly.length) {
+      sideBar.style.display = "flex";
+      sideBar.innerHTML = '<span>' + esc(extraOnly.join(" • ")) + '</span>' +
+        '<button type="button" class="sidebar-filter-clear" onclick="clearAllLeadFilters()">Clear</button>';
+    } else {
+      sideBar.style.display = "none";
+      sideBar.innerHTML = "";
+    }
+  }
+
+  var dashBar = document.getElementById('dashActiveFilterBar');
+  if (dashBar) {
+    if (labels.length) {
+      dashBar.style.display = "flex";
+      var mobileJump = window.innerWidth <= 820
+        ? '<button type="button" class="btn-add" style="min-height:32px;padding:4px 10px;font-size:11.5px" onclick="returnToLeadListView(true)">View ' + filteredCount + ' Leads</button>'
+        : '';
+      dashBar.innerHTML = '<span>Sidebar Filter (' + filteredCount + ' leads): ' + esc(labels.join(" • ")) + '</span>' +
+        '<div class="dash-filter-actions">' + mobileJump +
+        '<button type="button" class="sidebar-filter-clear" onclick="clearAllLeadFilters()">Clear All</button></div>';
+    } else {
+      dashBar.style.display = "none";
+      dashBar.innerHTML = "";
+    }
+  }
+}
+
 function renderLeads() {
   var q = document.getElementById('searchInput').value.toLowerCase();
   var st = document.getElementById('filterStatus').value;
@@ -897,7 +1138,15 @@ function renderLeads() {
     var matchEmp = (emp === "ALL") || (normalizePersonName(l.salesExec) === emp) || (normalizePersonName(l.assignedTo) === emp);
     var leadFuSt = (l.followupStatus || "").toString().trim();
     var matchFuSt = (fuSt === "ALL") || (fuSt === "__BLANK__" ? !leadFuSt : leadFuSt.toLowerCase() === fuSt.toLowerCase());
-    return matchQ && matchSt && matchEmp && matchFuSt;
+    var leadSrc = (l.source || "Unknown").toString().trim() || "Unknown";
+    var matchSrc = (EXTRA_FILTERS.source === "ALL") || (leadSrc.toLowerCase() === EXTRA_FILTERS.source.toLowerCase());
+    var leadScope = (l.scopeOfWork || "Unspecified").toString().trim() || "Unspecified";
+    var matchScope = (EXTRA_FILTERS.scope === "ALL") || (leadScope.toLowerCase() === EXTRA_FILTERS.scope.toLowerCase());
+    var leadCm = (l.closingMonth || "").toString().trim();
+    var matchCm = (EXTRA_FILTERS.closingMonth === "ALL") || (leadCm.toLowerCase() === EXTRA_FILTERS.closingMonth.toLowerCase());
+    var matchAging = matchesAgingBucket(l.daysLapsed, EXTRA_FILTERS.aging);
+    var matchDate = matchesLeadDateFilter(l.leadDate, EXTRA_FILTERS.datePeriod, EXTRA_FILTERS.dateFrom, EXTRA_FILTERS.dateTo);
+    return matchQ && matchSt && matchEmp && matchFuSt && matchSrc && matchScope && matchCm && matchAging && matchDate;
   });
 
   var cntOverdue = 0, cntToday = 0, cntUpcoming = 0;
@@ -929,6 +1178,7 @@ function renderLeads() {
   });
   document.getElementById('filteredCountText').innerText = "Showing: " + filtered.length + " Leads";
   document.getElementById('filteredAmountText').innerText = "Total: ₹" + totalAmt.toLocaleString('en-IN');
+  updateActiveFilterBars(filtered.length);
 
   var listEl = document.getElementById('leadList');
   if (filtered.length === 0) {
@@ -1151,7 +1401,7 @@ function openEditRequestForm(skipHistory) {
   copyRequestSelectOptions('newSource', 'editReqSource', lead.source || "");
   copyRequestSelectOptions('detExecSelect', 'editReqSalesExec', lead.salesExec || "");
   copyRequestSelectOptions('detSeniorSelect', 'editReqAssignedTo', lead.assignedTo || "");
-  copyRequestSelectOptions('newUnit', 'editReqUnit', lead.unit || "");
+  copyRequestSelectOptions('detUnit', 'editReqUnit', lead.unit || "");
 
   showRightSubView('editRequestView');
   if (!skipHistory) pushViewHistory('editRequest', lead.row);
@@ -1413,19 +1663,35 @@ function syncAssigneeFilterFromDash() {
   if (dashSel && listSel) listSel.value = dashSel.value || "ALL";
 }
 
-function filterLeadsByStatusFromDash(status) {
+function resetSidebarSubFiltersForDash() {
   syncAssigneeFilterFromDash();
-  document.getElementById('filterStatus').value = status;
+  document.getElementById('filterStatus').value = "ALL";
   var fuSel = document.getElementById('filterFollowupStatus');
   if (fuSel) fuSel.value = "ALL";
+  EXTRA_FILTERS = {
+    source: "ALL",
+    scope: "ALL",
+    closingMonth: "ALL",
+    aging: "ALL",
+    datePeriod: (document.getElementById('dashPeriod') || {}).value || "ALL",
+    dateFrom: (document.getElementById('dashDateFrom') || {}).value || "",
+    dateTo: (document.getElementById('dashDateTo') || {}).value || ""
+  };
+}
+
+function finishDashSidebarFilter(label) {
   setFollowupFilter('ALL');
-  returnToLeadListView(true);
-  toast("Filtered: " + status);
+  toast("Sidebar: " + label + " (" + LAST_FILTERED_COUNT + ")");
+}
+
+function filterLeadsByStatusFromDash(status) {
+  resetSidebarSubFiltersForDash();
+  document.getElementById('filterStatus').value = status;
+  finishDashSidebarFilter(status);
 }
 
 function filterLeadsByFollowupStatusFromDash(stageName) {
-  syncAssigneeFilterFromDash();
-  document.getElementById('filterStatus').value = "ALL";
+  resetSidebarSubFiltersForDash();
   var fuSel = document.getElementById('filterFollowupStatus');
   if (fuSel) {
     var targetVal = (!stageName || stageName === "Not Set") ? "__BLANK__" : stageName;
@@ -1435,9 +1701,51 @@ function filterLeadsByFollowupStatusFromDash(stageName) {
       fuSel.value = targetVal;
     }
   }
-  setFollowupFilter('ALL');
-  returnToLeadListView(true);
-  toast("Filtered: " + (stageName || "Not Set"));
+  finishDashSidebarFilter(stageName || "Not Set");
+}
+
+function filterLeadsByAssigneeFromDash(name) {
+  resetSidebarSubFiltersForDash();
+  var listSel = document.getElementById('filterAssignee');
+  if (listSel) {
+    var val = (name && name !== "Unassigned") ? name : "ALL";
+    if (val !== "ALL" && !Array.prototype.some.call(listSel.options, function(o) { return o.value === val; })) {
+      setSelectValueWithFallback('filterAssignee', val);
+    } else {
+      listSel.value = val;
+    }
+  }
+  finishDashSidebarFilter(name);
+}
+
+function filterLeadsBySourceFromDash(sourceName) {
+  resetSidebarSubFiltersForDash();
+  EXTRA_FILTERS.source = sourceName || "ALL";
+  finishDashSidebarFilter(sourceName);
+}
+
+function filterLeadsByScopeFromDash(scopeName) {
+  resetSidebarSubFiltersForDash();
+  EXTRA_FILTERS.scope = scopeName || "ALL";
+  finishDashSidebarFilter(scopeName);
+}
+
+function filterLeadsByClosingMonthFromDash(monthName) {
+  resetSidebarSubFiltersForDash();
+  EXTRA_FILTERS.closingMonth = monthName || "ALL";
+  finishDashSidebarFilter(monthName);
+}
+
+function filterLeadsByAgingFromDash(bucketLabel) {
+  resetSidebarSubFiltersForDash();
+  EXTRA_FILTERS.aging = bucketLabel || "ALL";
+  finishDashSidebarFilter("Aging " + bucketLabel);
+}
+
+function filterLeadsByFollowupBucketFromDash(mode) {
+  resetSidebarSubFiltersForDash();
+  setFollowupFilter(mode || "ALL");
+  toast("Sidebar: " + (mode || "ALL") + " (" + LAST_FILTERED_COUNT + ")");
 }
 
 function buildStatusDonutSvg(items, total) {
@@ -1477,7 +1785,8 @@ function buildColumnChartSvg(bars, emptyMsg) {
     var y = padT + chartH - bh;
     var ch = b.converted ? (b.converted / maxV) * chartH : 0;
     var cy = padT + chartH - ch;
-    return '<g>' +
+    var clickAttr = b.onClick ? ' class="chart-bar-clickable" onclick="' + b.onClick + '"' : '';
+    return '<g' + clickAttr + '>' +
       '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="4" fill="' + (b.color || '#1a73e8') + '" opacity="0.88"><title>' + esc(b.label) + ': ' + b.total + ' leads' + (b.converted ? ', ' + b.converted + ' converted' : '') + '</title></rect>' +
       (ch > 0 ? '<rect x="' + x.toFixed(1) + '" y="' + cy.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + ch.toFixed(1) + '" rx="3" fill="#137333"></rect>' : '') +
       '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (y - 3).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#151a22">' + b.total + '</text>' +
@@ -1490,23 +1799,18 @@ function buildColumnChartSvg(bars, emptyMsg) {
 function renderAdminDashboard() {
   if (!IS_ADMIN) return;
   var period = (document.getElementById('dashPeriod') || {}).value || "ALL";
+  var fromIso = (document.getElementById('dashDateFrom') || {}).value || "";
+  var toIso = (document.getElementById('dashDateTo') || {}).value || "";
   var emp = (document.getElementById('dashAssignee') || {}).value || "ALL";
-  var now = new Date();
   var todayIso = getTodayIso(), plus7Iso = getPlus7Iso();
 
   var list = ALL_LEADS.filter(function(l) {
     if (emp !== "ALL" && normalizePersonName(l.salesExec) !== emp && normalizePersonName(l.assignedTo) !== emp) return false;
-    if (period === "ALL") return true;
-    var dt = parseLeadDateDMY(l.leadDate);
-    if (!dt) return false;
-    if (period === "THIS_MONTH") return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth();
-    var diffDays = (now.getTime() - dt.getTime()) / 86400000;
-    if (period === "LAST_30") return diffDays >= -1 && diffDays <= 30;
-    if (period === "LAST_7") return diffDays >= -1 && diffDays <= 7;
-    return true;
+    return matchesLeadDateFilter(l.leadDate, period, fromIso, toIso);
   });
 
-  document.getElementById('dashSubtitle').innerText = "Showing " + list.length + " of " + ALL_LEADS.length + " leads • Updated live from sheet";
+  var dateLabel = getDashDateFilterLabel(period, fromIso, toIso);
+  document.getElementById('dashSubtitle').innerText = "Showing " + list.length + " of " + ALL_LEADS.length + " leads" + (dateLabel ? " • " + dateLabel : "") + " • Updated live from sheet";
 
   var statusOrder = [
     { key: "HOT", label: "HOT", color: "#c5221f" },
@@ -1522,11 +1826,11 @@ function renderAdminDashboard() {
   var staleCalls = 0, daysSum = 0, daysCount = 0;
   var execMap = {}, seniorMap = {}, sourceMap = {}, scopeMap = {}, fuStatusMap = {}, closingMap = {}, monthMap = {};
   var aging = [
-    { label: "0-7d", total: 0, color: "#137333" },
-    { label: "8-15d", total: 0, color: "#1a73e8" },
-    { label: "16-30d", total: 0, color: "#e09600" },
-    { label: "31-60d", total: 0, color: "#e8710a" },
-    { label: "60+d", total: 0, color: "#c5221f" }
+    { label: "0-7d", total: 0, color: "#137333", onClick: "filterLeadsByAgingFromDash('0-7d')" },
+    { label: "8-15d", total: 0, color: "#1a73e8", onClick: "filterLeadsByAgingFromDash('8-15d')" },
+    { label: "16-30d", total: 0, color: "#e09600", onClick: "filterLeadsByAgingFromDash('16-30d')" },
+    { label: "31-60d", total: 0, color: "#e8710a", onClick: "filterLeadsByAgingFromDash('31-60d')" },
+    { label: "60+d", total: 0, color: "#c5221f", onClick: "filterLeadsByAgingFromDash('60+d')" }
   ];
   var overdueList = [], topHotList = [];
 
@@ -1630,7 +1934,11 @@ function renderAdminDashboard() {
     '<div class="kpi-card k-blue"><div class="kpi-lbl">Total Pipeline Value</div><div class="kpi-val" title="₹' + Math.round(totalAmt).toLocaleString('en-IN') + '">' + fmtINR(totalAmt) + '</div><div class="kpi-sub">Avg Deal: <b>' + fmtINR(avgDeal) + '</b></div></div>' +
     '<div class="kpi-card k-green"><div class="kpi-lbl">Converted Revenue</div><div class="kpi-val" title="₹' + Math.round(convAmt).toLocaleString('en-IN') + '">' + fmtINR(convAmt) + '</div><div class="kpi-sub"><b>' + convCnt + '</b> won • <b>' + convRate + '%</b> win rate</div></div>' +
     '<div class="kpi-card k-red"><div class="kpi-lbl">HOT Pipeline</div><div class="kpi-val">' + hotCnt + ' <span style="font-size:14px;font-weight:700;color:#c5221f">(' + fmtINR(hotAmt) + ')</span></div><div class="kpi-sub">High-priority closing targets</div></div>' +
-    '<div class="kpi-card k-amber"><div class="kpi-lbl">Follow-up Health</div><div class="kpi-val" style="color:' + (overdue ? '#c5221f' : '#137333') + '">' + overdue + ' Overdue</div><div class="kpi-sub">Today: <b>' + dueToday + '</b> • Next 7d: <b>' + upcoming7 + '</b> • Unscheduled: <b>' + activeNoFollowup + '</b></div></div>' +
+    '<div class="kpi-card k-amber"><div class="kpi-lbl">Follow-up Health</div><div class="kpi-val" style="color:' + (overdue ? '#c5221f' : '#137333') + '">' + overdue + ' Overdue</div><div class="kpi-sub">Unscheduled active: <b>' + activeNoFollowup + '</b></div><div class="dash-kpi-pills">' +
+      '<button type="button" class="dash-kpi-pill is-danger" onclick="filterLeadsByFollowupBucketFromDash(\'OVERDUE\')">Overdue: ' + overdue + '</button>' +
+      '<button type="button" class="dash-kpi-pill" onclick="filterLeadsByFollowupBucketFromDash(\'TODAY\')">Today: ' + dueToday + '</button>' +
+      '<button type="button" class="dash-kpi-pill" onclick="filterLeadsByFollowupBucketFromDash(\'UPCOMING\')">Next 7d: ' + upcoming7 + '</button>' +
+    '</div></div>' +
     '<div class="kpi-card"><div class="kpi-lbl">Aging &amp; Call Freshness</div><div class="kpi-val">' + avgDays + 'd Avg Age</div><div class="kpi-sub"><b>' + staleCalls + '</b> active leads uncalled &gt;15 days</div></div>';
 
   var donutItems = statusOrder.map(function(s) {
@@ -1645,12 +1953,12 @@ function renderAdminDashboard() {
         '<span class="donut-right"><b>' + it.count + '</b> (' + pct + '%) • ' + fmtINR(it.amount) + '</span></div>';
     }).join('') + '</div></div></div>';
 
-  var agingCard = '<div class="dash-card"><div class="dash-card-h"><h4>Lead Aging (Days Lapsed)</h4><span>' + daysCount + ' dated leads</span></div>' +
+  var agingCard = '<div class="dash-card"><div class="dash-card-h"><h4>Lead Aging (Days Lapsed)</h4><span>Click bar to filter • ' + daysCount + ' dated</span></div>' +
     buildColumnChartSvg(aging, "No Days Lapsed data") + '</div>';
 
   var execRows = Object.keys(execMap).map(function(k) { return execMap[k]; }).sort(function(a, b) { return b.total - a.total; });
   var maxExec = Math.max.apply(null, execRows.map(function(e) { return e.total; }).concat([1]));
-  var teamCard = '<div class="dash-card wide"><div class="dash-card-h"><h4>Sales Team Performance</h4><span>Stacked by status (Converted / Hot / Warm / Cold / Lost)</span></div>' +
+  var teamCard = '<div class="dash-card wide"><div class="dash-card-h"><h4>Sales Team Performance</h4><span>Click row to filter sidebar</span></div>' +
     '<div class="dash-table-wrap"><table class="dash-table"><thead><tr><th>Executive</th><th style="min-width:170px">Status Mix</th><th class="num">Leads</th><th class="num">Hot</th><th class="num">Won</th><th class="num">Win %</th><th class="num">Overdue</th><th class="num">Pipeline ₹</th></tr></thead><tbody>' +
     (execRows.length ? execRows.map(function(e) {
       var wPct = e.total ? ((e.CONVERTED / e.total) * 100).toFixed(0) : "0";
@@ -1666,7 +1974,7 @@ function renderAdminDashboard() {
         return '<div class="hbar-fill" title="' + s.t + ': ' + s.n + '" style="width:' + ((s.n / e.total) * barW).toFixed(1) + '%;background:' + s.c + '"></div>';
       }).join('');
       var pc = personColor(e.name);
-      return '<tr><td><span class="exec-chip" style="background:' + pc.bg + ';color:' + pc.tx + ';border-color:' + pc.bd + '">' + esc(e.name) + '</span></td>' +
+      return '<tr class="clickable" data-exec-name="' + esc(e.name) + '" onclick="filterLeadsByAssigneeFromDash(this.getAttribute(\'data-exec-name\'))"><td><span class="exec-chip" style="background:' + pc.bg + ';color:' + pc.tx + ';border-color:' + pc.bd + '">' + esc(e.name) + '</span></td>' +
         '<td><div class="hbar-track">' + segs + '</div></td>' +
         '<td class="num"><b>' + e.total + '</b></td>' +
         '<td class="num" style="color:#c5221f;font-weight:700">' + e.HOT + '</td>' +
@@ -1679,29 +1987,29 @@ function renderAdminDashboard() {
 
   var seniorRows = Object.keys(seniorMap).map(function(k) { return seniorMap[k]; }).sort(function(a, b) { return b.total - a.total; });
   var maxSr = Math.max.apply(null, seniorRows.map(function(s) { return s.total; }).concat([1]));
-  var seniorCard = '<div class="dash-card"><div class="dash-card-h"><h4>Senior Closer Load</h4><span>Leads &amp; value</span></div><div class="hbar-list">' +
+  var seniorCard = '<div class="dash-card"><div class="dash-card-h"><h4>Senior Closer Load</h4><span>Click to filter</span></div><div class="hbar-list">' +
     (seniorRows.length ? seniorRows.map(function(s) {
       var pc = personColor(s.name);
-      return '<div class="hbar-item"><div class="hbar-top"><span class="hbar-name">' + esc(s.name) + '</span><span class="hbar-meta"><b>' + s.total + '</b> leads (' + s.hot + ' hot, ' + s.conv + ' won) • ' + fmtINR(s.amt) + '</span></div>' +
+      return '<div class="hbar-item clickable" role="button" tabindex="0" data-sr-name="' + esc(s.name) + '" onclick="filterLeadsByAssigneeFromDash(this.getAttribute(\'data-sr-name\'))"><div class="hbar-top"><span class="hbar-name">' + esc(s.name) + '</span><span class="hbar-meta"><b>' + s.total + '</b> leads (' + s.hot + ' hot, ' + s.conv + ' won) • ' + fmtINR(s.amt) + '</span></div>' +
         '<div class="hbar-track"><div class="hbar-fill" style="width:' + ((s.total / maxSr) * 100).toFixed(1) + '%;background:' + pc.bd + '"></div></div></div>';
     }).join('') : '<div class="empty-hist">No senior data</div>') + '</div></div>';
 
   var srcRows = Object.keys(sourceMap).map(function(k) { return sourceMap[k]; }).sort(function(a, b) { return b.total - a.total; });
   var maxSrc = Math.max.apply(null, srcRows.map(function(s) { return s.total; }).concat([1]));
-  var sourceCard = '<div class="dash-card"><div class="dash-card-h"><h4>Lead Sources</h4><span>Volume, win % &amp; value</span></div><div class="hbar-list">' +
+  var sourceCard = '<div class="dash-card"><div class="dash-card-h"><h4>Lead Sources</h4><span>Click source to filter</span></div><div class="hbar-list">' +
     (srcRows.length ? srcRows.map(function(s) {
       var sc = SOURCE_COLORS[s.name.toLowerCase()] || { bg: '#1a73e8' };
       var wp = s.total ? Math.round((s.conv / s.total) * 100) : 0;
-      return '<div class="hbar-item"><div class="hbar-top"><span class="hbar-name">' + esc(s.name) + '</span><span class="hbar-meta"><b>' + s.total + '</b> (' + wp + '% won) • ' + fmtINR(s.amt) + '</span></div>' +
+      return '<div class="hbar-item clickable" role="button" tabindex="0" data-src-name="' + esc(s.name) + '" onclick="filterLeadsBySourceFromDash(this.getAttribute(\'data-src-name\'))"><div class="hbar-top"><span class="hbar-name">' + esc(s.name) + '</span><span class="hbar-meta"><b>' + s.total + '</b> (' + wp + '% won) • ' + fmtINR(s.amt) + '</span></div>' +
         '<div class="hbar-track"><div class="hbar-fill" style="width:' + ((s.total / maxSrc) * 100).toFixed(1) + '%;background:' + sc.bg + '"></div></div></div>';
     }).join('') : '<div class="empty-hist">No source data</div>') + '</div></div>';
 
   var scopeRows = Object.keys(scopeMap).map(function(k) { return scopeMap[k]; }).sort(function(a, b) { return b.total - a.total; }).slice(0, 10);
   var maxSc = Math.max.apply(null, scopeRows.map(function(s) { return s.total; }).concat([1]));
-  var scopeCard = '<div class="dash-card"><div class="dash-card-h"><h4>Top Scope of Work</h4><span>Top 10 by demand</span></div><div class="hbar-list">' +
+  var scopeCard = '<div class="dash-card"><div class="dash-card-h"><h4>Top Scope of Work</h4><span>Click scope to filter</span></div><div class="hbar-list">' +
     (scopeRows.length ? scopeRows.map(function(s) {
       var qTxt = s.qty ? ' • Qty: ' + (Number.isInteger(s.qty) ? s.qty : s.qty.toFixed(1)) : '';
-      return '<div class="hbar-item"><div class="hbar-top"><span class="hbar-name">' + esc(s.name) + '</span><span class="hbar-meta"><b>' + s.total + '</b> leads' + qTxt + ' • ' + fmtINR(s.amt) + '</span></div>' +
+      return '<div class="hbar-item clickable" role="button" tabindex="0" data-scope-name="' + esc(s.name) + '" onclick="filterLeadsByScopeFromDash(this.getAttribute(\'data-scope-name\'))"><div class="hbar-top"><span class="hbar-name">' + esc(s.name) + '</span><span class="hbar-meta"><b>' + s.total + '</b> leads' + qTxt + ' • ' + fmtINR(s.amt) + '</span></div>' +
         '<div class="hbar-track"><div class="hbar-fill" style="width:' + ((s.total / maxSc) * 100).toFixed(1) + '%;background:#d9ad00"></div></div></div>';
     }).join('') : '<div class="empty-hist">No scope data</div>') + '</div></div>';
 
@@ -1716,11 +2024,11 @@ function renderAdminDashboard() {
   var monthBars = Object.keys(monthMap).sort().slice(-8).map(function(k) { return monthMap[k]; });
   var closingRows = Object.keys(closingMap).map(function(k) { return closingMap[k]; }).sort(function(a, b) { return b.amt - a.amt; }).slice(0, 6);
   var maxCm = Math.max.apply(null, closingRows.map(function(c) { return c.amt; }).concat([1]));
-  var trendCard = '<div class="dash-card wide"><div class="dash-card-h"><h4>Monthly Lead Trend &amp; Closing Forecast</h4><span>Blue = Total Leads • Green = Converted</span></div>' +
+  var trendCard = '<div class="dash-card wide"><div class="dash-card-h"><h4>Monthly Lead Trend &amp; Closing Forecast</h4><span>Blue = Total • Green = Won • Click Closing Month to filter</span></div>' +
     '<div class="dash-split"><div>' + buildColumnChartSvg(monthBars, "No valid Lead Dates found") + '</div>' +
     '<div><div style="font-size:12px;font-weight:700;color:#3c4043;margin-bottom:8px">Closing Month Pipeline</div><div class="hbar-list">' +
     (closingRows.length ? closingRows.map(function(c) {
-      return '<div class="hbar-item"><div class="hbar-top"><span class="hbar-name">' + esc(c.name) + '</span><span class="hbar-meta"><b>' + c.total + '</b> leads • ' + fmtINR(c.amt) + '</span></div>' +
+      return '<div class="hbar-item clickable" role="button" tabindex="0" data-cm-name="' + esc(c.name) + '" onclick="filterLeadsByClosingMonthFromDash(this.getAttribute(\'data-cm-name\'))"><div class="hbar-top"><span class="hbar-name">' + esc(c.name) + '</span><span class="hbar-meta"><b>' + c.total + '</b> leads • ' + fmtINR(c.amt) + '</span></div>' +
         '<div class="hbar-track"><div class="hbar-fill" style="width:' + ((c.amt / maxCm) * 100).toFixed(1) + '%;background:#137333"></div></div></div>';
     }).join('') : '<div class="empty-hist">No closing months entered yet.</div>') +
     '</div></div></div></div>';
@@ -2092,13 +2400,12 @@ function submitNewLead() {
     assignedSenior: document.getElementById('newSeniorSelect').value,
     scopeOfWork: document.getElementById('newScope').value.trim(),
     qty: document.getElementById('newQty').value.trim(),
-    unit: document.getElementById('newUnit').value.trim(),
     initialRemark: document.getElementById('newRemark').value.trim()
   };
   google.script.run
     .withSuccessHandler(function() {
       IS_CREATING_LEAD = false;
-      ["newName","newPhone","newEmail","newHospital","newCity","newMapLocation","newAmount","newQty","newUnit","newFollowupStatus","newRemark"].forEach(function(id) { document.getElementById(id).value = ""; });
+      ["newName","newPhone","newEmail","newHospital","newCity","newMapLocation","newAmount","newQty","newFollowupStatus","newRemark"].forEach(function(id) { document.getElementById(id).value = ""; });
       setSearchableValue('newScope', "");
       btn.disabled = false; btn.innerText = "Create Lead";
       toast("✅ Lead created");
@@ -2116,9 +2423,7 @@ function submitNewLead() {
     .createNewLeadCRM(data);
 }
 
-if (window.history && typeof window.history.replaceState === "function") {
-  try { window.history.replaceState({ view: "list" }, ""); } catch (ignoreHistInit) { }
-}
+initHistoryNavigationGuard();
 
 var savedE = safeStorageGet("medgenz_email");
 var savedSession = safeStorageGet("medgenz_session");

@@ -63,7 +63,7 @@
         <div class="toolbar-row" id="adminEditsToolbar" style="display:none">
           <button type="button" class="btn-add" onclick="openAdminEditsView()">Edits (<span
               id="pendingEditCount">0</span>)</button>
-          <button type="button" class="btn-analytics" onclick="openAdminDashboard()">📊 Analytics</button>
+          <button type="button" class="btn-analytics" onclick="openAdminDashboard()">📊 Dashboard</button>
         </div>
         <div class="fu-dashboard">
           <div class="fu-pill fu-all active" id="pill-ALL" onclick="setFollowupFilter('ALL')">All
@@ -98,6 +98,7 @@
             <option value="ALL">All Follow-up Status</option>
           </select>
         </div>
+        <div class="sidebar-filter-bar" id="sidebarExtraFilterBar" style="display:none"></div>
         <div class="count-strip">
           <span id="filteredCountText">Showing: 0 Leads</span><span id="filteredAmountText">₹0</span>
         </div>
@@ -130,6 +131,7 @@
                 <button type="button" class="btn-wa" onclick="openWhatsApp()">💬 WhatsApp</button>
                 <button type="button" class="btn-mail" onclick="openEmailClient()">✉️ Email</button>
                 <button type="button" class="btn-map" onclick="openGoogleMaps()">📍 Maps</button>
+                <button type="button" class="btn-back-inline desktop-only-back" onclick="navigateBack()">← Back</button>
               </div>
             </div>
           </div>
@@ -266,6 +268,7 @@
           <div class="legend" id="histLegend"></div>
           <div class="history-box" id="detHistory"></div>
         </div>
+        <button type="button" class="btn-secondary full-width-back" onclick="navigateBack()">← Back to Leads</button>
       </div>
 
       <div id="newLeadView" class="card" style="display:none">
@@ -309,7 +312,7 @@
         <div id="newMapLocationWrap"><label for="newMapLocation">📍 Full Address / Google Maps Link:</label><input
             type="text" id="newMapLocation" placeholder="Client ka full address ya Google Maps link paste karein">
         </div>
-        <div class="grid-scope">
+        <div class="grid-2">
           <div><label>🛠 Scope of Work:</label>
             <div class="ss-wrap" id="ss-newScope">
               <input type="hidden" id="newScope" value="">
@@ -323,9 +326,6 @@
           </div>
           <div><label for="newQty">QTY:</label><input type="text" id="newQty" inputmode="decimal" placeholder="e.g. 1">
           </div>
-          <div><label for="newUnit">UNIT:</label><select id="newUnit">
-              <option value="">-- Select Unit --</option>
-            </select></div>
         </div>
         <div class="grid-3">
           <div><label for="newAmount">Deal Amount (₹):</label><input type="text" id="newAmount" inputmode="decimal"
@@ -378,7 +378,10 @@
         </div>
         <label for="newRemark">First Remark / Conversation:</label>
         <textarea id="newRemark" rows="3" placeholder="Pehli baat-cheet ki details..."></textarea>
-        <button type="button" class="btn-primary" id="createBtn" onclick="submitNewLead()">Create Lead</button>
+        <div class="form-action-row">
+          <button type="button" class="btn-secondary" onclick="navigateBack()">← Back to Leads</button>
+          <button type="button" class="btn-primary" id="createBtn" onclick="submitNewLead()">Create Lead</button>
+        </div>
       </div>
 
       <div id="editRequestView" class="card" style="display:none">
@@ -430,8 +433,11 @@
               <option value="">-- Select Follow-up Status --</option>
             </select></div>
         </div>
-        <button type="button" class="btn-primary" id="sendEditRequestBtn" onclick="submitEditRequest()">Send Edit
-          Request</button>
+        <div class="form-action-row">
+          <button type="button" class="btn-secondary" onclick="navigateBack()">← Back to Lead</button>
+          <button type="button" class="btn-primary" id="sendEditRequestBtn" onclick="submitEditRequest()">Send Edit
+            Request</button>
+        </div>
       </div>
 
       <div id="adminEditsView" style="display:none">
@@ -454,23 +460,30 @@
       <div id="adminDashboardView" style="display:none">
         <div class="dash-topbar">
           <div>
-            <h3>📊 Admin Analytics Dashboard</h3>
+            <h3>📊 Dashboard</h3>
             <p class="edit-view-help" id="dashSubtitle" style="margin:2px 0 0">Live overview across all leads</p>
           </div>
           <div class="dash-controls">
-            <select id="dashPeriod" onchange="renderAdminDashboard()">
+            <select id="dashPeriod" onchange="onDashPeriodChange()">
               <option value="ALL">All Time</option>
               <option value="THIS_MONTH">This Month</option>
               <option value="LAST_30">Last 30 Days</option>
               <option value="LAST_7">Last 7 Days</option>
+              <option value="CUSTOM">Custom Date Range</option>
             </select>
-            <select id="dashAssignee" onchange="renderAdminDashboard()">
+            <div class="dash-date-range" id="dashDateRangeWrap" style="display:none">
+              <input type="date" id="dashDateFrom" aria-label="From date" onchange="onDashCustomDateChange()">
+              <span class="dash-date-sep">to</span>
+              <input type="date" id="dashDateTo" aria-label="To date" onchange="onDashCustomDateChange()">
+            </div>
+            <select id="dashAssignee" onchange="onDashAssigneeChange()">
               <option value="ALL">All Team / Seniors</option>
             </select>
             <button type="button" class="btn-secondary" onclick="reloadLeads()">↻ Refresh</button>
-            <button type="button" class="btn-secondary desktop-only-back" onclick="navigateBack()">← Leads</button>
+            <button type="button" class="btn-secondary desktop-only-back" onclick="navigateBack()">← Back to Leads</button>
           </div>
         </div>
+        <div class="dash-filter-bar" id="dashActiveFilterBar" style="display:none"></div>
         <div class="dash-kpis" id="dashKpis"></div>
         <div class="dash-grid" id="dashCharts"></div>
       </div>

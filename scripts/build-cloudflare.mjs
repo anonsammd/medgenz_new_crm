@@ -7,7 +7,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const srcStatic = path.join(root, "netlify", "public");
 const distDir = path.join(root, "dist");
 
-await fs.rm(distDir, { recursive: true, force: true });
 await fs.mkdir(distDir, { recursive: true });
 
 await buildPwa({
@@ -26,5 +25,5 @@ for (const file of staticFiles) {
   await fs.copyFile(path.join(srcStatic, file), path.join(distDir, file));
 }
 
-await fs.cp(path.join(srcStatic, "icons"), path.join(distDir, "icons"), { recursive: true });
+await fs.cp(path.join(srcStatic, "icons"), path.join(distDir, "icons"), { recursive: true, force: true });
 console.log("Built Cloudflare Pages bundle at dist/");

@@ -680,26 +680,28 @@
                 <option value="Hospital Furniture">Hospital Furniture</option>
               </select>
             </div>
-            <div>
-              <label for="qtProductPicker">Add Product from Category List:</label>
-              <div style="display:flex;gap:6px">
-                <select id="qtProductPicker"></select>
-                <button type="button" class="btn-secondary" onclick="addPickedProductRow()" style="white-space:nowrap">+ Add</button>
+            <div style="min-width:0">
+              <label for="qtProductSearch">Choose Product to Add:</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <input type="text" id="qtProductSearch" placeholder="Search product..." oninput="refreshQuotationProductPicker()" style="flex:1 1 130px;min-width:110px">
+                <select id="qtProductPicker" style="flex:2 1 200px;min-width:150px"></select>
+                <button type="button" class="btn-soft btn-soft-blue" onclick="addPickedProductRow()">+ Add</button>
               </div>
             </div>
-            <div style="display:flex;align-items:flex-end;gap:6px">
-              <button type="button" class="btn-secondary" onclick="loadAllCategoryProducts()">Load All</button>
-              <button type="button" class="btn-secondary" onclick="addBlankQuotationRow()">+ Custom Row</button>
+            <div style="display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn-soft btn-soft-green" onclick="loadAllCategoryProducts()">Load All</button>
+              <button type="button" class="btn-soft btn-soft-slate" onclick="addBlankQuotationRow()">+ Custom Row</button>
+              <button type="button" class="btn-soft btn-soft-amber" onclick="removeSelectedQuotationRows()">Remove Selected</button>
+              <button type="button" class="btn-soft btn-soft-red" onclick="clearAllQuotationRows()">Remove All</button>
             </div>
           </div>
 
           <div id="motCalculatorCard" class="mot-calc-card" style="display:none">
-            <div class="svc-box-head" style="margin-bottom:8px">
+            <div class="svc-box-head" style="margin-bottom:6px">
               <div>
-                <h4 style="margin:0">📐 Modular OT Area &amp; Qty Calculator</h4>
-                <div class="edit-view-help" style="margin:2px 0 0">Formula: Wall = ((2L + 2W) × H) / 10.76 • Ceiling = (L × W) / 10.76 • Corner = 7 SQMT (fixed)</div>
+                <h4 style="margin:0;font-size:12.5px">📐 Modular OT Area &amp; Qty Calculator</h4>
               </div>
-              <button type="button" class="btn-primary" onclick="applyMotCalculatorToQuotation()">Apply Qty to Quotation</button>
+              <button type="button" class="btn-soft btn-soft-blue" onclick="applyMotCalculatorToQuotation()">Apply Qty to Quotation</button>
             </div>
             <div class="mot-calc-inputs">
               <div><label for="motLenFt">Length (ft):</label><input type="number" id="motLenFt" value="14.5" min="0" step="any" oninput="recalcMotPreview()"></div>
@@ -720,25 +722,35 @@
             <table class="qt-table">
               <thead>
                 <tr>
-                  <th style="width:42px">#</th>
-                  <th>Description (Title & Specs)</th>
+                  <th style="width:32px;text-align:center"><input type="checkbox" id="qtSelectAllCb" title="Select all" onchange="toggleSelectAllQuotationRows(this)"></th>
+                  <th style="width:42px;text-align:center">#</th>
+                  <th>Description (Title &amp; Specs)</th>
                   <th style="width:110px">Make</th>
                   <th style="width:72px">Qty</th>
                   <th style="width:76px">Unit</th>
                   <th style="width:105px">Rate (₹)</th>
-                  <th style="width:110px">Amount (₹)</th>
+                  <th style="width:110px;text-align:right">Amount (₹)</th>
                   <th style="width:36px"></th>
                 </tr>
               </thead>
               <tbody id="qtItemsBody"></tbody>
               <tfoot>
                 <tr>
-                  <td colspan="6" style="text-align:right;font-weight:700">Total (₹)</td>
+                  <td colspan="7" style="text-align:right;font-weight:700">Sub Total (₹)</td>
                   <td id="qtGrandTotal" style="text-align:right;font-weight:700">0.00</td>
                   <td></td>
                 </tr>
               </tfoot>
             </table>
+          </div>
+
+          <div class="qt-summary-box">
+            <div class="grid-3">
+              <div><label for="qtDiscountInput">Discount (₹) <span class="edit-view-help">(Optional)</span>:</label><input type="number" id="qtDiscountInput" min="0" step="any" placeholder="0" oninput="updateQuotationGrandTotal()"></div>
+              <div><label for="qtGstPctInput">GST (%) <span class="edit-view-help">(Optional, e.g. 18)</span>:</label><input type="number" id="qtGstPctInput" min="0" max="100" step="any" placeholder="0" oninput="updateQuotationGrandTotal()"></div>
+              <div><label for="qtRoundOffInput">Round Off (+/-) <span class="edit-view-help">(Optional manual)</span>:</label><input type="number" id="qtRoundOffInput" step="any" placeholder="0.00" oninput="updateQuotationGrandTotal()"></div>
+            </div>
+            <div id="qtTotalsSummaryLine" class="mot-calc-summary" style="margin-top:8px"></div>
           </div>
 
           <div class="grid-2" style="margin-top:10px">

@@ -2958,11 +2958,18 @@ function loadQuotationInit(forceRefresh) {
     if (!document.getElementById('qtTerms').value.trim()) {
       document.getElementById('qtTerms').value = curCat === "MGPS" ? (QT_DEFAULT_MGPS_TERMS || res.defaultTerms || "") : (res.defaultTerms || "");
     }
-    var spokes = Array.isArray(res.salesSpokes) ? res.salesSpokes : [CURRENT_USER_NAME];
+    var spokes = IS_ADMIN
+      ? (Array.isArray(res.salesSpokes) && res.salesSpokes.length ? res.salesSpokes : [CURRENT_USER_NAME])
+      : [CURRENT_USER_NAME];
     var spSel = document.getElementById('qtSalesSpoke');
     spSel.innerHTML = spokes.map(function(n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join("");
-    if (SELECTED_LEAD && SELECTED_LEAD.salesExec && SELECTED_LEAD.salesExec !== "Unassigned") {
-      setSelectValueWithFallback('qtSalesSpoke', SELECTED_LEAD.salesExec);
+    spSel.disabled = !IS_ADMIN;
+    if (IS_ADMIN) {
+      if (SELECTED_LEAD && SELECTED_LEAD.salesExec && SELECTED_LEAD.salesExec !== "Unassigned") {
+        setSelectValueWithFallback('qtSalesSpoke', SELECTED_LEAD.salesExec);
+      } else if (CURRENT_USER_NAME) {
+        setSelectValueWithFallback('qtSalesSpoke', CURRENT_USER_NAME);
+      }
     } else if (CURRENT_USER_NAME) {
       setSelectValueWithFallback('qtSalesSpoke', CURRENT_USER_NAME);
     }
@@ -3480,7 +3487,11 @@ function editSavedQuotation(idx) {
   }
 
   document.getElementById('qtDateInput').value = q.quotationDate || formatTodayShortDate();
-  if (q.salesSpoke) setSelectValueWithFallback('qtSalesSpoke', q.salesSpoke);
+  if (IS_ADMIN && q.salesSpoke) {
+    setSelectValueWithFallback('qtSalesSpoke', q.salesSpoke);
+  } else if (CURRENT_USER_NAME) {
+    setSelectValueWithFallback('qtSalesSpoke', CURRENT_USER_NAME);
+  }
   document.getElementById('qtRecipientHeader').value = q.recipientHeader || "To,\nThe Managing Director";
   document.getElementById('qtClientNameLink').value = q.clientName || "";
   document.getElementById('qtGstNote').value = q.gstNote || "GST and Transport Extra";

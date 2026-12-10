@@ -3003,6 +3003,11 @@
             <div id="adminCatalogList" style="max-height:220px;overflow:auto"></div>
           </div>
 
+          <div id="qtRevisionBanner" class="edit-lock-notice" style="display:none;margin-top:10px;margin-bottom:0;background:#eef6ff;border-color:#93c5fd">
+            <span id="qtRevisionText" style="font-weight:700;color:#0f2942"></span>
+            <button type="button" class="btn-secondary" style="min-height:30px;padding:4px 10px" onclick="cancelQuotationRevision()">✕ Cancel Revision (New Quote)</button>
+          </div>
+
           <div class="grid-2" style="margin-top:10px">
             <div>
               <label for="qtRecipientHeader">Recipient Header (4 Editable Lines - Left Side):</label>
@@ -3104,6 +3109,11 @@
               <div><label for="qtRoundOffInput">Round Off (+/-) <span class="edit-view-help">(Optional manual)</span>:</label><input type="number" id="qtRoundOffInput" step="any" placeholder="0.00" oninput="updateQuotationGrandTotal()"></div>
             </div>
             <div id="qtTotalsSummaryLine" class="mot-calc-summary" style="margin-top:8px"></div>
+          </div>
+
+          <div id="qtRevisionBanner" class="edit-lock-notice" style="display:none;margin-top:10px;margin-bottom:0;background:#eef6ff;border-color:#93c5fd">
+            <span id="qtRevisionText" style="font-weight:700;color:#0f2942"></span>
+            <button type="button" class="btn-secondary" style="min-height:30px;padding:4px 10px" onclick="cancelQuotationRevision()">✕ Cancel Revision (New Quote)</button>
           </div>
 
           <div class="grid-2" style="margin-top:10px">
@@ -6076,6 +6086,11 @@ var QT_LOADED = false;
 var QT_DEFAULT_MOT_TERMS = "";
 var QT_DEFAULT_MGPS_TERMS = "";
 var QT_LAST_AUTO_TITLE = "Quotation - Modular OT Unit Price";
+var QT_RECENT_QUOTATIONS = [];
+var QT_HISTORY_LIMIT = 10;
+var QT_HISTORY_SEARCH = "";
+var QT_REVISING_FROM = "";
+var QT_REVISING_NEXT_NO = "";
 var QT_DEFAULT_CSSD_FALLBACK = [
   { id: "CSSD-01", category: "CSSD", title: "Rectangular Steam Sterilizer – 660x660x1000 (435 Litres)", description: "The sterilizer shall be a horizontal, double-door, rectangular chamber autoclave, suitable for sterilizing linen, surgical instruments, and equipment using saturated steam. The chamber shall be constructed from SS 316 grade stainless steel and jacketed with SS 304. The system shall support automatic PLC control with touchscreen HMI, featuring multiple programmable sterilization cycles (134°C / 121°C), vacuum leak testing, and Bowie-Dick test compatibility. Provision for printer and Ethernet/USB data logging shall be included. Safety interlocks for door locking, overpressure, and thermal cut-off are mandatory.", make: "MedGenz", qty: 4, unit: "Nos.", rate: 1000000, active: true },
   { id: "CSSD-02", category: "CSSD", title: "Stainless Steel 316 Carriage for Rectangular Sterilizer", description: "To be fabricated entirely of SS 316-grade stainless steel, the carriage shall be compatible with the internal dimensions of the sterilizer chamber. The construction shall be corrosion-resistant with high-load swivel castors and locking mechanism. Designed for smooth insertion and withdrawal with ergonomic handles.", make: "MedGenz", qty: 4, unit: "Nos.", rate: 36000, active: true },
@@ -6156,7 +6171,9 @@ function loadQuotationInit(forceRefresh) {
       }));
     }
     QT_COUNTER = res.counter || QT_COUNTER;
-    document.getElementById('qtNoDisplay').innerText = QT_COUNTER.nextQuotationNo || "";
+    if (!QT_REVISING_FROM) {
+      document.getElementById('qtNoDisplay').innerText = QT_COUNTER.nextQuotationNo || "";
+    }
     document.getElementById('qtGlobalPrefix').value = QT_COUNTER.prefix || "";
     document.getElementById('qtGlobalSeq').value = QT_COUNTER.nextSeq || 449;
     if (res.defaultTerms) QT_DEFAULT_MOT_TERMS = res.defaultTerms;
@@ -6174,10 +6191,11 @@ function loadQuotationInit(forceRefresh) {
       setSelectValueWithFallback('qtSalesSpoke', CURRENT_USER_NAME);
     }
     refreshQuotationProductPicker();
-    if (QT_ITEMS.length === 0) {
+    if (QT_ITEMS.length === 0 && !QT_REVISING_FROM) {
       loadAllCategoryProducts();
     }
-    renderRecentQuotations(res.recentQuotations || []);
+    QT_RECENT_QUOTATIONS = Array.isArray(res.recentQuotations) ? res.recentQuotations : [];
+    renderRecentQuotations(QT_RECENT_QUOTATIONS);
     if (IS_ADMIN) renderAdminCatalogList();
   }).catch(function(err) {
     alert("Could not load Quotation Catalog: " + (err && err.message ? err.message : err));
@@ -6597,8 +6615,9 @@ function previewQuotationLocal() {
 function submitQuotation(openPrint) {
   if (QT_ITEMS.length === 0) { alert("Add at least one product item."); return; }
   var btn = document.getElementById('generateQtBtn');
+  var isRevision = !!QT_REVISING_FROM;
   btn.disabled = true;
-  btn.innerText = "Generating PDF & Saving...";
+  btn.innerText = isRevision ? "Saving Revision & Generating PDF..." : "Generating PDF & Saving...";
   var t = computeQuotationTotals();
   runAppsScriptAsync('generateQuotationCRM', {
     userEmail: CURRENT_USER_EMAIL,
@@ -6615,9 +6634,14 @@ function submitQuotation(openPrint) {
     discountAmount: t.discountAmount,
     gstPct: t.gstPct,
     roundOff: t.roundOff,
+    reviseFromQuotationNo: QT_REVISING_FROM || "",
     items: QT_ITEMS
   }).then(function(res) {
     btn.disabled = false;
+    QT_REVISING_FROM = "";
+    QT_REVISING_NEXT_NO = "";
+    var revBanner = document.getElementById('qtRevisionBanner');
+    if (revBanner) revBanner.style.display = "none";
     btn.innerText = "Save Quotation & Export PDF";
     if (res && res.nextCounter) {
       QT_COUNTER = res.nextCounter;
@@ -6631,25 +6655,192 @@ function submitQuotation(openPrint) {
     if (QT_LINKED_LEAD_ROW) reloadLeads(QT_LINKED_LEAD_ROW);
   }).catch(function(err) {
     btn.disabled = false;
-    btn.innerText = "Save Quotation & Export PDF";
+    btn.innerText = QT_REVISING_FROM ? "Save Revised Quotation & Export PDF" : "Save Quotation & Export PDF";
     alert("Error: " + (err && err.message ? err.message : err));
   });
+}
+
+function computeClientRevisionNo(sourceNo, list) {
+  var raw = String(sourceNo || "").trim();
+  if (!raw) return "";
+  var lastSlash = raw.lastIndexOf("/");
+  var prefix = lastSlash !== -1 ? raw.substring(0, lastSlash + 1) : "";
+  var tail = lastSlash !== -1 ? raw.substring(lastSlash + 1) : raw;
+  var baseTail = tail.replace(/^R+/i, "").replace(/-\d+$/, "");
+  if (!baseTail) baseTail = tail;
+  var rBase = prefix + "R" + baseTail;
+  var used = {};
+  (list || []).forEach(function(q) {
+    if (q && q.quotationNo) used[String(q.quotationNo).trim().toUpperCase()] = true;
+  });
+  if (!used[rBase.toUpperCase()]) return rBase;
+  var rev = 2;
+  while (used[(rBase + "-" + rev).toUpperCase()]) {
+    rev++;
+  }
+  return rBase + "-" + rev;
+}
+
+function editSavedQuotation(idx) {
+  var q = QT_RECENT_QUOTATIONS[idx];
+  if (!q) { toast("Quotation details not found."); return; }
+
+  QT_REVISING_FROM = q.quotationNo || "";
+  QT_REVISING_NEXT_NO = computeClientRevisionNo(QT_REVISING_FROM, QT_RECENT_QUOTATIONS);
+  QT_LINKED_LEAD_ROW = Number(q.leadRow || 0) || 0;
+
+  var catSel = document.getElementById('qtCategory');
+  if (catSel && q.category) {
+    setSelectValueWithFallback('qtCategory', q.category);
+  }
+  toggleMotCalculatorVisibility();
+  refreshQuotationProductPicker();
+
+  var titleEl = document.getElementById('qtTitleInput');
+  var loadedTitle = (q.quotationTitle && q.quotationTitle.trim()) ? q.quotationTitle.trim() : getDefaultQuotationTitle(q.category || "Modular OT");
+  if (titleEl) {
+    titleEl.value = loadedTitle;
+    QT_LAST_AUTO_TITLE = loadedTitle;
+  }
+
+  document.getElementById('qtDateInput').value = q.quotationDate || formatTodayShortDate();
+  if (q.salesSpoke) setSelectValueWithFallback('qtSalesSpoke', q.salesSpoke);
+  document.getElementById('qtRecipientHeader').value = q.recipientHeader || "To,\nThe Managing Director";
+  document.getElementById('qtClientNameLink').value = q.clientName || "";
+  document.getElementById('qtGstNote').value = q.gstNote || "GST and Transport Extra";
+  document.getElementById('qtTerms').value = q.terms || (q.category === "MGPS" ? (QT_DEFAULT_MGPS_TERMS || QT_DEFAULT_MOT_TERMS) : QT_DEFAULT_MOT_TERMS);
+
+  document.getElementById('qtDiscountInput').value = q.discountAmount ? String(q.discountAmount) : "";
+  document.getElementById('qtGstPctInput').value = (q.gstPct !== undefined && q.gstPct !== null && q.gstPct !== 0) ? String(q.gstPct) : "";
+  document.getElementById('qtRoundOffInput').value = q.roundOff ? String(q.roundOff) : "";
+
+  QT_ITEMS = Array.isArray(q.items) ? q.items.map(function(it) {
+    return {
+      selected: false,
+      sno: it.sno || "",
+      isSection: !!it.isSection,
+      title: it.title || "",
+      description: it.description || "",
+      make: it.make || "",
+      qty: Number(it.qty || 0),
+      unit: it.unit || "",
+      rate: Number(it.rate || 0)
+    };
+  }) : [];
+  renderQuotationItems();
+
+  document.getElementById('qtNoDisplay').innerText = QT_REVISING_NEXT_NO || QT_REVISING_FROM;
+  var revBanner = document.getElementById('qtRevisionBanner');
+  var revText = document.getElementById('qtRevisionText');
+  if (revBanner && revText) {
+    revText.innerText = "✏️ Editing / Revising " + QT_REVISING_FROM + " → Will save as " + QT_REVISING_NEXT_NO;
+    revBanner.style.display = "flex";
+  }
+  var genBtn = document.getElementById('generateQtBtn');
+  if (genBtn) genBtn.innerText = "Save Revised Quotation & Export PDF";
+
+  var makerEl = document.getElementById('quotationMakerView');
+  if (makerEl && makerEl.scrollIntoView) makerEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  toast("Loaded " + QT_REVISING_FROM + " for revision (" + QT_REVISING_NEXT_NO + ")");
+}
+
+function cancelQuotationRevision() {
+  QT_REVISING_FROM = "";
+  QT_REVISING_NEXT_NO = "";
+  var revBanner = document.getElementById('qtRevisionBanner');
+  if (revBanner) revBanner.style.display = "none";
+  document.getElementById('qtNoDisplay').innerText = QT_COUNTER.nextQuotationNo || "";
+  var genBtn = document.getElementById('generateQtBtn');
+  if (genBtn) genBtn.innerText = "Save Quotation & Export PDF";
+  toast("Switched back to New Quotation (" + (QT_COUNTER.nextQuotationNo || "") + ")");
+}
+
+function onQuotationHistorySearch() {
+  var inp = document.getElementById('qtHistorySearchInput');
+  QT_HISTORY_SEARCH = inp ? inp.value : "";
+  QT_HISTORY_LIMIT = 10;
+  renderRecentQuotations(QT_RECENT_QUOTATIONS);
+}
+
+function clearQuotationHistorySearch() {
+  QT_HISTORY_SEARCH = "";
+  QT_HISTORY_LIMIT = 10;
+  renderRecentQuotations(QT_RECENT_QUOTATIONS);
+  var inp = document.getElementById('qtHistorySearchInput');
+  if (inp) inp.focus();
+}
+
+function loadMoreSavedQuotations() {
+  QT_HISTORY_LIMIT += 10;
+  renderRecentQuotations(QT_RECENT_QUOTATIONS);
 }
 
 function renderRecentQuotations(list) {
   var box = document.getElementById('qtRecentList');
   if (!box) return;
-  if (!list || list.length === 0) {
+  var source = Array.isArray(list) ? list : [];
+  if (source.length === 0) {
     box.innerHTML = '<div class="empty-hist">No quotations saved yet.</div>';
     return;
   }
-  box.innerHTML = '<h4 style="margin:0 0 8px">📁 Saved Quotations</h4>' + list.map(function(q) {
-    return '<div class="admin-svc-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px">' +
-      '<div><b>' + esc(q.quotationNo) + '</b> • ' + esc(q.category) + (q.clientName ? (' • ' + esc(q.clientName)) : '') +
-      '<div class="edit-view-help">' + esc(q.quotationDate) + ' • Spoke: ' + esc(q.salesSpoke) + ' • ₹' + Number(q.totalAmount || 0).toLocaleString('en-IN') + '</div></div>' +
-      (q.pdfUrl ? '<a class="svc-photo-link" href="' + esc(q.pdfUrl) + '" target="_blank" rel="noopener noreferrer">📄 Open PDF</a>' : '') +
-      '</div>';
-  }).join("");
+  var qStr = (QT_HISTORY_SEARCH || "").trim().toLowerCase();
+  var indexed = source.map(function(q, idx) { return { q: q, idx: idx }; });
+  var filtered = !qStr ? indexed : indexed.filter(function(entry) {
+    var q = entry.q;
+    var hay = [q.quotationNo, q.clientName, q.category, q.salesSpoke, q.quotationDate, q.revisedFrom].join(" ").toLowerCase();
+    return hay.indexOf(qStr) !== -1;
+  });
+  var visible = filtered.slice(0, QT_HISTORY_LIMIT);
+
+  var activeInp = document.getElementById('qtHistorySearchInput');
+  var hadFocus = activeInp && document.activeElement === activeInp;
+  var selPos = hadFocus && typeof activeInp.selectionStart === "number" ? activeInp.selectionStart : null;
+
+  var headerHtml = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">' +
+    '<h4 style="margin:0">📁 Saved Quotations <span class="edit-view-help">(' + filtered.length + (qStr ? (' matching "' + esc(QT_HISTORY_SEARCH) + '"') : ' total') + ')</span></h4>' +
+    '<div style="display:flex;gap:6px;align-items:center;flex:1 1 280px;max-width:420px">' +
+      '<input type="text" id="qtHistorySearchInput" value="' + esc(QT_HISTORY_SEARCH) + '" placeholder="🔍 Search Quotation No. (e.g. 450, R450), client..." oninput="onQuotationHistorySearch()" style="margin:0;padding:7px 10px;font-size:12.5px">' +
+      (qStr ? '<button type="button" class="btn-secondary" style="min-height:34px;padding:4px 10px" onclick="clearQuotationHistorySearch()">✕</button>' : '') +
+    '</div>' +
+  '</div>';
+
+  var rowsHtml = visible.length === 0
+    ? '<div class="empty-hist">No saved quotations match "' + esc(QT_HISTORY_SEARCH) + '".</div>'
+    : visible.map(function(entry) {
+        var q = entry.q;
+        var displayAmt = (q.netTotal !== undefined && q.netTotal !== null && !isNaN(q.netTotal)) ? q.netTotal : q.totalAmount;
+        var isRev = /^R/i.test(String(q.quotationNo || "").split("/").pop() || "") || !!q.revisedFrom;
+        return '<div class="admin-svc-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 12px">' +
+          '<div style="min-width:220px;flex:1">' +
+            '<div><b>' + esc(q.quotationNo) + '</b>' +
+              (isRev ? ' <span class="mot-stat-chip" style="background:#eef6ff;border-color:#93c5fd;color:#0f2942;padding:1px 6px;font-size:10.5px">REVISED</span>' : '') +
+              ' • ' + esc(q.category) + (q.clientName ? (' • <b>' + esc(q.clientName) + '</b>') : '') +
+            '</div>' +
+            '<div class="edit-view-help">' + esc(q.quotationDate) + ' • Spoke: ' + esc(q.salesSpoke) + ' • ₹' + Number(displayAmt || 0).toLocaleString('en-IN') +
+              (q.revisedFrom ? (' • From: ' + esc(q.revisedFrom)) : '') +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+            (q.pdfUrl ? '<a class="svc-photo-link" href="' + esc(q.pdfUrl) + '" target="_blank" rel="noopener noreferrer">📄 View PDF</a>' : '') +
+            '<button type="button" class="btn-soft btn-soft-blue" style="min-height:32px;padding:5px 10px" onclick="editSavedQuotation(' + entry.idx + ')">✏️ Edit</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+
+  var loadMoreHtml = filtered.length > visible.length
+    ? '<div style="text-align:center;margin-top:10px">' +
+        '<button type="button" class="btn-secondary" onclick="loadMoreSavedQuotations()">Load More (+10) — Showing ' + visible.length + ' of ' + filtered.length + '</button>' +
+      '</div>'
+    : (filtered.length > 0 ? '<div class="edit-view-help" style="text-align:center;margin-top:8px">Showing ' + visible.length + ' of ' + filtered.length + ' quotation(s)</div>' : '');
+
+  box.innerHTML = headerHtml + rowsHtml + loadMoreHtml;
+  if (hadFocus) {
+    var newInp = document.getElementById('qtHistorySearchInput');
+    if (newInp) {
+      newInp.focus();
+      if (selPos !== null && newInp.setSelectionRange) newInp.setSelectionRange(selPos, selPos);
+    }
+  }
 }
 
 function toggleAdminCatalogPanel() {

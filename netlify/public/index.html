@@ -2273,9 +2273,136 @@
       background: #ffffff;
     }
 
+    .qt-native-hidden {
+      display: none !important;
+    }
+
+    .qt-cselect {
+      position: relative;
+      width: 100%;
+    }
+
+    .qt-cselect-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      color: #0f2942;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.15px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 41, 66, 0.08);
+      transition: border-color .15s ease, box-shadow .15s ease, transform .12s ease;
+    }
+
+    .qt-cselect-btn:hover:not(:disabled) {
+      border-color: #1e3a5f;
+      box-shadow: 0 4px 12px rgba(15, 41, 66, 0.14);
+    }
+
+    .qt-cselect.open .qt-cselect-btn {
+      border-color: #0f2942;
+      box-shadow: 0 0 0 3px rgba(15, 41, 66, 0.15);
+    }
+
+    .qt-cselect-btn:disabled {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #0f2942;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .qt-cselect-lbl {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .qt-cselect-arrow {
+      flex: 0 0 auto;
+      width: 16px;
+      height: 16px;
+      color: #0f2942;
+      transition: transform .16s ease;
+    }
+
+    .qt-cselect.open .qt-cselect-arrow {
+      transform: rotate(180deg);
+    }
+
+    .qt-cselect-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 100%;
+      width: max-content;
+      max-width: min(440px, 88vw);
+      max-height: 290px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 16px 36px rgba(15, 41, 66, 0.18), 0 4px 10px rgba(15, 41, 66, 0.08);
+      z-index: 2500;
+    }
+
+    .qt-cselect.open .qt-cselect-menu {
+      display: block;
+    }
+
+    .qt-cselect-opt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+      text-align: left;
+      cursor: pointer;
+      transition: background .12s ease, color .12s ease;
+    }
+
+    .qt-cselect-opt:hover {
+      background: #eaf1f8;
+      color: #0f2942;
+    }
+
+    .qt-cselect-opt.active {
+      background: #0f2942;
+      color: #ffffff;
+    }
+
+    .qt-cselect-opt-chk {
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0;
+    }
+
+    .qt-cselect-opt.active .qt-cselect-opt-chk {
+      opacity: 1;
+    }
+
     .qt-controls-bar {
       display: grid;
-      grid-template-columns: 170px minmax(0, 1fr) auto;
+      grid-template-columns: 215px minmax(0, 1fr) auto;
       gap: 10px;
       align-items: end;
       margin: 12px 0;
@@ -3472,6 +3599,7 @@ function setSelectValueWithFallback(id, val) {
     el.appendChild(opt);
   }
   el.value = v;
+  if (typeof syncEnterpriseSelect === "function") syncEnterpriseSelect(id);
 }
 function initSearchableSelect(hiddenId, options) {
   var wrap = document.getElementById('ss-' + hiddenId);
@@ -6175,6 +6303,96 @@ function getDefaultQuotationTitle(cat) {
   return "Quotation - " + (cat || "Modular OT") + " Unit Price";
 }
 
+var QT_CSELECT_BOUND = false;
+function syncEnterpriseSelect(id) {
+  var sel = document.getElementById(id);
+  if (!sel) return;
+  var wrap = document.querySelector('.qt-cselect[data-for="' + id + '"]');
+  if (!wrap) return;
+  var btn = wrap.querySelector('.qt-cselect-btn');
+  var lbl = wrap.querySelector('.qt-cselect-lbl');
+  var arrow = wrap.querySelector('.qt-cselect-arrow');
+  var menu = wrap.querySelector('.qt-cselect-menu');
+  if (!btn || !lbl || !menu) return;
+  btn.disabled = !!sel.disabled;
+  if (arrow) arrow.style.display = sel.disabled ? "none" : "block";
+  var selectedOpt = sel.options[sel.selectedIndex] || sel.options[0];
+  lbl.innerText = selectedOpt ? selectedOpt.textContent : "-- Select --";
+  menu.innerHTML = Array.prototype.map.call(sel.options, function(opt, idx) {
+    var active = opt.value === sel.value ? " active" : "";
+    return '<button type="button" class="qt-cselect-opt' + active + '" data-idx="' + idx + '">' +
+      '<span style="overflow:hidden;text-overflow:ellipsis">' + esc(opt.textContent) + '</span>' +
+      '<span class="qt-cselect-opt-chk">✓</span>' +
+    '</button>';
+  }).join("");
+}
+
+function initEnterpriseQuotationSelects() {
+  var ids = ["qtSalesSpoke", "qtCategory", "qtProductPicker", "motPanelMode"];
+  ids.forEach(function(id) {
+    var sel = document.getElementById(id);
+    if (!sel || sel.dataset.qtEnhanced === "1") {
+      syncEnterpriseSelect(id);
+      return;
+    }
+    sel.dataset.qtEnhanced = "1";
+    sel.classList.add("qt-native-hidden");
+    var wrap = document.createElement("div");
+    wrap.className = "qt-cselect";
+    wrap.setAttribute("data-for", id);
+    if (sel.style && sel.style.width) wrap.style.width = sel.style.width;
+    if (sel.style && sel.style.flex) wrap.style.flex = sel.style.flex;
+    if (sel.style && sel.style.minWidth) wrap.style.minWidth = sel.style.minWidth;
+
+    wrap.innerHTML =
+      '<button type="button" class="qt-cselect-btn">' +
+        '<span class="qt-cselect-lbl"></span>' +
+        '<svg class="qt-cselect-arrow" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '</button>' +
+      '<div class="qt-cselect-menu"></div>';
+    sel.parentNode.insertBefore(wrap, sel.nextSibling);
+
+    var btn = wrap.querySelector('.qt-cselect-btn');
+    var menu = wrap.querySelector('.qt-cselect-menu');
+    btn.addEventListener("click", function(e) {
+      if (sel.disabled) return;
+      e.stopPropagation();
+      var wasOpen = wrap.classList.contains("open");
+      document.querySelectorAll(".qt-cselect.open").forEach(function(o) { o.classList.remove("open"); });
+      if (!wasOpen) {
+        syncEnterpriseSelect(id);
+        wrap.classList.add("open");
+      }
+    });
+    menu.addEventListener("click", function(e) {
+      var optBtn = e.target.closest(".qt-cselect-opt");
+      if (!optBtn) return;
+      e.stopPropagation();
+      var idx = Number(optBtn.getAttribute("data-idx"));
+      var opt = sel.options[idx];
+      if (opt) {
+        sel.value = opt.value;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      wrap.classList.remove("open");
+      syncEnterpriseSelect(id);
+    });
+    syncEnterpriseSelect(id);
+  });
+
+  if (!QT_CSELECT_BOUND) {
+    QT_CSELECT_BOUND = true;
+    document.addEventListener("click", function() {
+      document.querySelectorAll(".qt-cselect.open").forEach(function(o) { o.classList.remove("open"); });
+    });
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Escape") {
+        document.querySelectorAll(".qt-cselect.open").forEach(function(o) { o.classList.remove("open"); });
+      }
+    });
+  }
+}
+
 function formatTodayShortDate() {
   var d = new Date();
   var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -6213,6 +6431,7 @@ function openQuotationMaker(lead, skipHistory) {
     titleEl.value = QT_LAST_AUTO_TITLE;
   }
   toggleMotCalculatorVisibility();
+  initEnterpriseQuotationSelects();
   loadQuotationInit(false);
 }
 
@@ -6262,6 +6481,7 @@ function loadQuotationInit(forceRefresh) {
     }
     QT_RECENT_QUOTATIONS = Array.isArray(res.recentQuotations) ? res.recentQuotations : [];
     renderRecentQuotations(QT_RECENT_QUOTATIONS);
+    initEnterpriseQuotationSelects();
     if (IS_ADMIN) renderAdminCatalogList();
   }).catch(function(err) {
     alert("Could not load Quotation Catalog: " + (err && err.message ? err.message : err));
@@ -6393,12 +6613,14 @@ function refreshQuotationProductPicker() {
   });
   if (list.length === 0) {
     picker.innerHTML = '<option value="">-- No matching products in ' + esc(cat) + ' --</option>';
+    syncEnterpriseSelect('qtProductPicker');
     return;
   }
   picker.innerHTML = list.map(function(p) {
     var label = (p.sno ? (p.sno + ". ") : "") + (p.title || p.description).substring(0, 62);
     return '<option value="' + esc(p.id) + '">' + esc(label) + ' (₹' + Number(p.rate || 0).toLocaleString('en-IN') + ')</option>';
   }).join("");
+  syncEnterpriseSelect('qtProductPicker');
 }
 
 function loadAllCategoryProducts() {

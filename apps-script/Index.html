@@ -87,7 +87,7 @@
           <input type="text" id="searchInput" placeholder="Search client, phone, hospital..."
             oninput="debouncedRenderLeads()">
           <button type="button" class="btn-add" id="newLeadBtn" onclick="openNewLeadForm()">+ New Lead</button>
-          <button type="button" class="btn-secondary" id="openQuotationBtn" onclick="openQuotationMaker()" style="display:none;white-space:nowrap">📄 Quote</button>
+          <button type="button" class="btn-quote" id="openQuotationBtn" onclick="openQuotationMaker()" style="display:none;white-space:nowrap">📄 Quote</button>
         </div>
         <div class="toolbar-row" id="salesFiltersRow1">
           <select id="filterStatus" onchange="renderLeads()">
@@ -140,7 +140,7 @@
                 <button type="button" class="btn-wa" onclick="openWhatsApp()">💬 WhatsApp</button>
                 <button type="button" class="btn-mail" onclick="openEmailClient()">✉️ Email</button>
                 <button type="button" class="btn-map" onclick="openGoogleMaps()">📍 Maps</button>
-                <button type="button" class="btn-secondary" id="detMakeQuoteBtn" onclick="openQuotationMaker(SELECTED_LEAD)">📄 Quote</button>
+                <button type="button" class="btn-quote" id="detMakeQuoteBtn" onclick="openQuotationMaker(SELECTED_LEAD)">📄 Quote</button>
                 <button type="button" class="btn-back-inline desktop-only-back" onclick="navigateBack()">← Back</button>
               </div>
             </div>

@@ -1460,6 +1460,13 @@ function selectLead(lead, keepScroll, skipHistory) {
   }
 }
 
+function callClientPhone() {
+  var rawPhone = document.getElementById('detPhone').value || (SELECTED_LEAD ? SELECTED_LEAD.phone : "");
+  var digits = rawPhone.replace(/\D/g, "");
+  if (!digits || digits.length < 10) { alert("Kripya pehle client ka valid 10-digit mobile number daalein."); return; }
+  if (digits.length === 10) digits = "91" + digits;
+  window.location.href = "tel:+" + digits;
+}
 function openWhatsApp() {
   var rawPhone = document.getElementById('detPhone').value || (SELECTED_LEAD ? SELECTED_LEAD.phone : "");
   var digits = rawPhone.replace(/\D/g, "");

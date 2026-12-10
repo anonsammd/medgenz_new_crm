@@ -1292,6 +1292,10 @@
       min-height: 38px
     }
 
+    .btn-call {
+      background: #0d9488
+    }
+
     .btn-wa {
       background: #25D366
     }
@@ -2530,6 +2534,7 @@
                 <span id="detSeniorBadge" class="exec-chip"></span>
               </div>
               <div class="action-bar">
+                <button type="button" class="btn-call" onclick="callClientPhone()">📞 Call</button>
                 <button type="button" class="btn-wa" onclick="openWhatsApp()">💬 WhatsApp</button>
                 <button type="button" class="btn-mail" onclick="openEmailClient()">✉️ Email</button>
                 <button type="button" class="btn-map" onclick="openGoogleMaps()">📍 Maps</button>
@@ -4731,6 +4736,13 @@ function selectLead(lead, keepScroll, skipHistory) {
   }
 }
 
+function callClientPhone() {
+  var rawPhone = document.getElementById('detPhone').value || (SELECTED_LEAD ? SELECTED_LEAD.phone : "");
+  var digits = rawPhone.replace(/\D/g, "");
+  if (!digits || digits.length < 10) { alert("Kripya pehle client ka valid 10-digit mobile number daalein."); return; }
+  if (digits.length === 10) digits = "91" + digits;
+  window.location.href = "tel:+" + digits;
+}
 function openWhatsApp() {
   var rawPhone = document.getElementById('detPhone').value || (SELECTED_LEAD ? SELECTED_LEAD.phone : "");
   var digits = rawPhone.replace(/\D/g, "");

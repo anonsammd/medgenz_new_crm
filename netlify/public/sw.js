@@ -1,9 +1,10 @@
-const CACHE_NAME = "medgenz-crm-shell-v6";
+const CACHE_NAME = "medgenz-crm-shell-v7";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
   "/pwa-runtime.js",
+  "/icons/crm-logo.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png"

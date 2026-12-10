@@ -115,7 +115,9 @@ window.__MEDGENZ_API_ENDPOINT__ = ${JSON.stringify(apiEndpoint)};
     '  <meta name="apple-mobile-web-app-title" content="MedGenz CRM">\n' +
     '  <link rel="manifest" href="/manifest.webmanifest">\n' +
     '  <link rel="apple-touch-icon" href="/icons/icon-192.png">\n' +
-    '  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">'
+    '  <link rel="shortcut icon" href="/icons/icon-192.png">\n' +
+    '  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">\n' +
+    '  <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png">'
   );
   html = html.replace(/[ \t]+$/gm, "");
   await fs.mkdir(outDir, { recursive: true });

@@ -1,5 +1,5 @@
   <script>
-    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
+    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, IS_PURCHASE = false, PAUSE_SERVICE_FLOW = false, PURCHASE_FILTER = "ALL", PURCHASE_USERS = [], DISPATCHING_ITEM_KEYS = {}, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
     var EXTRA_FILTERS = { source: "ALL", scope: "ALL", closingMonth: "ALL", aging: "ALL", datePeriod: "ALL", dateFrom: "", dateTo: "" };
     var HISTORY_GUARD_ARMED = false;
     var LAST_ROOT_BACK_AT = 0;
@@ -477,7 +477,7 @@ function pushViewHistory(viewName, leadRow) {
   } catch (ignoreHistoryErr) { }
 }
 function showRightSubView(viewId) {
-  ["emptyView", "detailView", "newLeadView", "editRequestView", "adminEditsView", "adminDashboardView", "adminServiceView", "adminUsersView", "quotationMakerView"].forEach(function(id) {
+  ["emptyView", "detailView", "newLeadView", "editRequestView", "adminEditsView", "adminDashboardView", "adminServiceView", "adminPurchaseView", "adminUsersView", "quotationMakerView"].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.style.display = (id === viewId) ? "block" : "none";
   });
@@ -551,10 +551,13 @@ window.addEventListener('popstate', function(event) {
   } else if (state.view === "adminService" && IS_ADMIN) {
     openAdminServiceView(true);
     return;
+  } else if (state.view === "adminPurchase" && IS_ADMIN) {
+    openAdminPurchaseView(true);
+    return;
   } else if (state.view === "adminUsers" && IS_ADMIN) {
     openAdminUsersView(true);
     return;
-  } else if (state.view === "quotationMaker" && !IS_SERVICE) {
+  } else if (state.view === "quotationMaker" && !IS_SERVICE && !IS_PURCHASE) {
     openQuotationMaker(null, true);
     return;
   }
@@ -943,25 +946,33 @@ function applyCRMData(res, keepRow, opts) {
   setSearchableOptions('editReqScopeOfWork', SCOPE_OPTIONS);
   IS_ADMIN = res.isAdmin;
   IS_SERVICE = !!res.isService || res.role === "SERVICE";
+  IS_PURCHASE = !!res.isPurchase || res.role === "PURCHASE";
+  PAUSE_SERVICE_FLOW = !!res.pauseServiceFlow;
+  var hideSalesWorkspace = IS_SERVICE || IS_PURCHASE;
   SERVICE_WORK_CATEGORIES = Array.isArray(res.serviceWorkCategories) ? res.serviceWorkCategories : [];
   SERVICE_STATUS_OPTIONS = Array.isArray(res.serviceStatusOptions) ? res.serviceStatusOptions : ["ASSIGNED", "IN PROGRESS", "ON HOLD", "COMPLETED"];
   SERVICE_USERS = Array.isArray(res.serviceUsers) ? res.serviceUsers : [];
+  PURCHASE_USERS = Array.isArray(res.purchaseUsers) ? res.purchaseUsers : [];
   ALL_USERS = Array.isArray(res.allUsers) ? res.allUsers : [];
   CURRENT_USER_NAME = res.displayName;
   if (res.userEmail) CURRENT_USER_EMAIL = res.userEmail;
   TEAM_PHONE_NUMBERS = IS_ADMIN ? (res.teamPhoneNumbers || {}) : {};
   document.getElementById('userBadge').innerText = res.displayName + " (" + ALL_LEADS.length + ") • " + res.role;
   document.getElementById('adminEditsToolbar').style.display = IS_ADMIN ? "flex" : "none";
-  document.getElementById('newLeadBtn').style.display = IS_SERVICE ? "none" : "inline-block";
+  var svcNavBtn = document.getElementById('adminServiceNavBtn');
+  if (svcNavBtn) svcNavBtn.style.display = PAUSE_SERVICE_FLOW ? "none" : "inline-block";
+  document.getElementById('newLeadBtn').style.display = hideSalesWorkspace ? "none" : "inline-block";
   var openQtBtn = document.getElementById('openQuotationBtn');
-  if (openQtBtn) openQtBtn.style.display = IS_SERVICE ? "none" : "inline-block";
+  if (openQtBtn) openQtBtn.style.display = hideSalesWorkspace ? "none" : "inline-block";
   var detQtBtn = document.getElementById('detMakeQuoteBtn');
-  if (detQtBtn) detQtBtn.style.display = IS_SERVICE ? "none" : "inline-block";
+  if (detQtBtn) detQtBtn.style.display = hideSalesWorkspace ? "none" : "inline-block";
   var qtCatBtn = document.getElementById('qtManageCatalogBtn');
   if (qtCatBtn) qtCatBtn.style.display = IS_ADMIN ? "inline-block" : "none";
-  document.getElementById('salesFuDashboard').style.display = IS_SERVICE ? "none" : "grid";
-  document.getElementById('salesFiltersRow1').style.display = IS_SERVICE ? "none" : "flex";
-  document.getElementById('salesFiltersRow2').style.display = IS_SERVICE ? "none" : "flex";
+  document.getElementById('salesFuDashboard').style.display = hideSalesWorkspace ? "none" : "grid";
+  var purDash = document.getElementById('purchaseDashboard');
+  if (purDash) purDash.style.display = IS_PURCHASE ? "grid" : "none";
+  document.getElementById('salesFiltersRow1').style.display = hideSalesWorkspace ? "none" : "flex";
+  document.getElementById('salesFiltersRow2').style.display = hideSalesWorkspace ? "none" : "flex";
   fillSelect('svcWorkCategory', SERVICE_WORK_CATEGORIES, SERVICE_WORK_CATEGORIES[0] || "Other");
   fillSelect('svcWorkStatus', SERVICE_STATUS_OPTIONS, "IN PROGRESS");
   if (IS_ADMIN) {
@@ -974,6 +985,11 @@ function applyCRMData(res, keepRow, opts) {
     }).length;
     var unEl = document.getElementById('unassignedServiceCount');
     if (unEl) unEl.innerText = unassignedCnt;
+    var pendingPurchaseCnt = ALL_LEADS.filter(function(l) {
+      return (l.status || "").toUpperCase() === "CONVERTED" && (!l.purchaseOrder || !l.purchaseOrder.allDispatched);
+    }).length;
+    var purCntBadge = document.getElementById('pendingPurchaseCount');
+    if (purCntBadge) purCntBadge.innerText = pendingPurchaseCnt;
     if (Array.isArray(res.editRequests)) {
       renderAdminEditRequests(res.editRequests);
     } else {
@@ -984,8 +1000,11 @@ function applyCRMData(res, keepRow, opts) {
   if (IS_ADMIN && document.getElementById('adminDashboardView').style.display === 'block') {
     renderAdminDashboard();
   }
-  if (IS_ADMIN && document.getElementById('adminServiceView').style.display === 'block') {
+  if (IS_ADMIN && !PAUSE_SERVICE_FLOW && document.getElementById('adminServiceView').style.display === 'block') {
     renderAdminServiceView();
+  }
+  if (IS_ADMIN && document.getElementById('adminPurchaseView') && document.getElementById('adminPurchaseView').style.display === 'block') {
+    renderAdminPurchaseView();
   }
   if (IS_ADMIN && document.getElementById('adminUsersView').style.display === 'block') {
     renderAdminUsersList();
@@ -1255,17 +1274,41 @@ function renderLeads() {
   var cntAmcEl = document.getElementById('cnt-AMC');
   if (cntAmcEl) cntAmcEl.innerText = cntAmc;
   var amcWrap = document.getElementById('amcAlertPillWrap');
-  if (amcWrap) amcWrap.style.display = (cntAmc > 0 || FU_FILTER === "AMC") ? "block" : "none";
+  if (amcWrap) amcWrap.style.display = (!IS_PURCHASE && !PAUSE_SERVICE_FLOW && (cntAmc > 0 || FU_FILTER === "AMC")) ? "block" : "none";
 
-  var filtered = baseLeads.filter(function(l) {
-    if (FU_FILTER === "ALL") return true;
-    if (FU_FILTER === "AMC") return (l.status || "").toUpperCase() === "CONVERTED" && l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined && l.amcDaysRemaining <= 7;
-    if (!l.nextFollowup) return false;
-    if (FU_FILTER === "OVERDUE") return l.nextFollowup.isoDate < todayIso;
-    if (FU_FILTER === "TODAY") return l.nextFollowup.isoDate === todayIso;
-    if (FU_FILTER === "UPCOMING") return l.nextFollowup.isoDate > todayIso && l.nextFollowup.isoDate <= plus7Iso;
-    return true;
-  });
+  var filtered = baseLeads;
+  if (IS_PURCHASE) {
+    var pPending = 0, pPartial = 0, pDisp = 0;
+    baseLeads.forEach(function(l) {
+      var po = l.purchaseOrder || {};
+      if (po.allDispatched) pDisp++;
+      else if ((po.dispatchedCount || 0) > 0) pPartial++;
+      else pPending++;
+    });
+    var setPurTxt = function(id, v) { var el = document.getElementById(id); if (el) el.innerText = v; };
+    setPurTxt('purCnt-ALL', baseLeads.length);
+    setPurTxt('purCnt-PENDING', pPending);
+    setPurTxt('purCnt-PARTIAL', pPartial);
+    setPurTxt('purCnt-DISPATCHED', pDisp);
+    filtered = baseLeads.filter(function(l) {
+      var po = l.purchaseOrder || {};
+      if (PURCHASE_FILTER === "ALL") return true;
+      if (PURCHASE_FILTER === "DISPATCHED") return !!po.allDispatched;
+      if (PURCHASE_FILTER === "PARTIAL") return !po.allDispatched && (po.dispatchedCount || 0) > 0;
+      if (PURCHASE_FILTER === "PENDING") return !po.allDispatched && (po.dispatchedCount || 0) === 0;
+      return true;
+    });
+  } else {
+    filtered = baseLeads.filter(function(l) {
+      if (FU_FILTER === "ALL") return true;
+      if (FU_FILTER === "AMC") return (l.status || "").toUpperCase() === "CONVERTED" && l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined && l.amcDaysRemaining <= 7;
+      if (!l.nextFollowup) return false;
+      if (FU_FILTER === "OVERDUE") return l.nextFollowup.isoDate < todayIso;
+      if (FU_FILTER === "TODAY") return l.nextFollowup.isoDate === todayIso;
+      if (FU_FILTER === "UPCOMING") return l.nextFollowup.isoDate > todayIso && l.nextFollowup.isoDate <= plus7Iso;
+      return true;
+    });
+  }
 
   var totalAmt = 0;
   filtered.forEach(function(l) {
@@ -1298,14 +1341,25 @@ function renderLeads() {
     var scopeHtml = scopeParts ? '<div class="lead-scope">🛠 ' + esc(scopeParts) + '</div>' : '';
     var svcBadgeHtml = '';
     if ((l.status || "").toUpperCase() === "CONVERTED") {
-      var svcTxt = l.serviceAssignedNames ? ("👷 " + l.serviceAssignedNames) : "👷 Service Unassigned";
-      var amcTxt = "";
-      if (l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined) {
-        amcTxt = l.amcDaysRemaining <= 0
-          ? " • ⚠️ AMC Expired"
-          : (l.amcDaysRemaining <= 7 ? (" • 🔔 AMC " + l.amcDaysRemaining + "d left") : (" • AMC " + l.amcDaysRemaining + "d"));
+      if (IS_PURCHASE || PAUSE_SERVICE_FLOW) {
+        var po = l.purchaseOrder;
+        if (po && po.allDispatched) {
+          svcBadgeHtml = '<div class="lead-scope" style="color:#166534">✅ Purchase Dispatched (' + po.dispatchedCount + '/' + po.totalItems + ') • Ready for Next Stage</div>';
+        } else if (po && po.hasQuotation) {
+          svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🛒 ' + esc(po.quotationNo || "Quote") + ' • ' + po.dispatchedCount + '/' + po.totalItems + ' Dispatched</div>';
+        } else {
+          svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🛒 Purchase Queue • Pending Quotation Items</div>';
+        }
+      } else {
+        var svcTxt = l.serviceAssignedNames ? ("👷 " + l.serviceAssignedNames) : "👷 Service Unassigned";
+        var amcTxt = "";
+        if (l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined) {
+          amcTxt = l.amcDaysRemaining <= 0
+            ? " • ⚠️ AMC Expired"
+            : (l.amcDaysRemaining <= 7 ? (" • 🔔 AMC " + l.amcDaysRemaining + "d left") : (" • AMC " + l.amcDaysRemaining + "d"));
+        }
+        svcBadgeHtml = '<div class="lead-scope" style="color:' + (l.amcDaysRemaining !== null && l.amcDaysRemaining <= 7 ? '#b02a37' : '#1b5e20') + '">' + esc(svcTxt + amcTxt) + '</div>';
       }
-      svcBadgeHtml = '<div class="lead-scope" style="color:' + (l.amcDaysRemaining !== null && l.amcDaysRemaining <= 7 ? '#b02a37' : '#1b5e20') + '">' + esc(svcTxt + amcTxt) + '</div>';
     }
     return '<div class="lead-item' + isAct + '" data-lead-row="' + l.row + '" style="border-left-color:' + c.bd + '" onclick="selectLeadByRow(' + l.row + ')">' +
       '<div class="lead-top"><span class="lead-name">' + esc(l.leadName) + '</span><div class="lead-right"><span class="status-badge ' + stClass + '">' + esc(l.status) + '</span>' +
@@ -1334,7 +1388,7 @@ function buildHistory(text) {
   var seen = {}, legendHtml = "";
   var html = entries.map(function(e) {
     var who = "", date = "", body = e;
-    var am = body.match(/\(\s*((?:Mr|Mrs|Miss|Ms)\.?\s+[A-Za-z]+|Admin\s*\(Sales\))\s*\)\s*$/i);
+    var am = body.match(/\(\s*((?:Mr|Mrs|Miss|Ms)\.?\s+[A-Za-z]+|Admin\s*\(Sales\)|Purchase\s*Dept(?:\s*\d*)?|Service\s*Tech\s*\d*)\s*\)\s*$/i);
     if (am) { who = am[1].trim(); body = body.slice(0, am.index).trim(); }
     var dm = body.match(/^\s*(\d{1,2}[-\/.]\d{1,2}[-\/.]\d{2,4})(?:\s+(\d{2}:\d{2}:\d{2}))?\s*(?::|-|–)?\s*/);
     if (dm) {
@@ -1435,11 +1489,12 @@ function selectLead(lead, keepScroll, skipHistory) {
   document.getElementById('followupDate').value = "";
   clearSelectedUpload();
 
-  // AMC / CMC Banner + Service Assignment + Service Daily Logs
+  // AMC / CMC Banner + Service Assignment + Purchase Dispatch
   var isConverted = (lead.status || "").toUpperCase() === "CONVERTED";
+  var serviceSectionVisible = !PAUSE_SERVICE_FLOW || IS_SERVICE;
   var amcBanner = document.getElementById('amcCountdownBanner');
   if (amcBanner) {
-    if (isConverted && lead.amcExpiryDate) {
+    if (serviceSectionVisible && isConverted && lead.amcExpiryDate) {
       var daysLeft = lead.amcDaysRemaining;
       var cls = "amc-banner";
       var msg = "";
@@ -1463,12 +1518,22 @@ function selectLead(lead, keepScroll, skipHistory) {
     }
   }
 
+  var purCard = document.getElementById('purchaseDispatchCard');
+  if (purCard) {
+    if ((IS_PURCHASE || IS_ADMIN) && isConverted) {
+      purCard.style.display = "block";
+      renderPurchaseDispatchCard(lead);
+    } else {
+      purCard.style.display = "none";
+    }
+  }
+
   var salesFormCard = document.getElementById('salesEditFormCard');
-  if (salesFormCard) salesFormCard.style.display = IS_SERVICE ? "none" : "block";
+  if (salesFormCard) salesFormCard.style.display = (IS_SERVICE || IS_PURCHASE) ? "none" : "block";
 
   var svcAssignBox = document.getElementById('adminServiceAssignBox');
   if (svcAssignBox) {
-    if (IS_ADMIN && isConverted) {
+    if (serviceSectionVisible && IS_ADMIN && isConverted) {
       svcAssignBox.style.display = "block";
       document.getElementById('detServiceStatusBadge').innerText = lead.serviceStatus || "UNASSIGNED";
       var assignedSet = {};
@@ -1487,7 +1552,7 @@ function selectLead(lead, keepScroll, skipHistory) {
 
   var svcWorkCard = document.getElementById('serviceWorkCard');
   if (svcWorkCard) {
-    if (IS_SERVICE || (IS_ADMIN && isConverted)) {
+    if (serviceSectionVisible && (IS_SERVICE || (IS_ADMIN && isConverted))) {
       svcWorkCard.style.display = "block";
       document.getElementById('svcWorkDate').value = getTodayIso();
       document.getElementById('svcProgressPct').value = lead.progressPct || 0;
@@ -2894,6 +2959,7 @@ function saveAdminUser() {
     if (res && Array.isArray(res.users)) {
       ALL_USERS = res.users;
       SERVICE_USERS = ALL_USERS.filter(function(u) { return u.active && u.role === "SERVICE"; });
+      PURCHASE_USERS = ALL_USERS.filter(function(u) { return u.active && u.role === "PURCHASE"; });
     }
     document.getElementById('usrEditPin').value = "";
     renderAdminUsersList();
@@ -2903,6 +2969,348 @@ function saveAdminUser() {
     btn.innerText = "Save User / Update PIN";
     alert("Error: " + (err && err.message ? err.message : err));
   });
+}
+
+// ==========================================
+// PURCHASE DEPARTMENT DISPATCH WORKFLOW
+// ==========================================
+function setPurchaseFilter(mode) {
+  PURCHASE_FILTER = mode || "ALL";
+  ["ALL", "PENDING", "PARTIAL", "DISPATCHED"].forEach(function(m) {
+    var el = document.getElementById("pur-pill-" + m);
+    if (el) el.classList.remove("active");
+  });
+  var activeEl = document.getElementById("pur-pill-" + PURCHASE_FILTER);
+  if (activeEl) activeEl.classList.add("active");
+  renderLeads();
+}
+
+var PUR_AUTO_EXTRACTED_ROWS = {};
+
+function renderPurchaseDispatchCard(lead) {
+  var badge = document.getElementById('purchaseOrderStatusBadge');
+  var metaEl = document.getElementById('purchaseQuotationMeta');
+  var listEl = document.getElementById('purchaseItemsList');
+  if (!badge || !metaEl || !listEl || !lead) return;
+
+  var po = lead.purchaseOrder;
+  var pdfUrl = po && po.quotationPdfUrl ? po.quotationPdfUrl : "";
+  var pdfBtn = pdfUrl
+    ? '<a href="' + esc(pdfUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-soft btn-soft-blue" style="text-decoration:none">📄 View Quotation PDF</a>'
+    : '';
+  var hasAttachedPdf = !!(po && po.attachedPdfFileId);
+  var extractBtn = (hasAttachedPdf || (po && po.hasQuotation))
+    ? '<button type="button" class="btn-soft btn-soft-slate" onclick="extractPurchaseProductsClick(' + lead.row + ', true)">↻ Refresh / Re-extract</button>'
+    : '';
+
+  if (po && po.pendingPdfExtraction && !PUR_AUTO_EXTRACTED_ROWS[lead.row]) {
+    PUR_AUTO_EXTRACTED_ROWS[lead.row] = true;
+    badge.innerText = "EXTRACTING...";
+    badge.style.background = "#eff6ff";
+    badge.style.color = "#1d4ed8";
+    metaEl.innerHTML = '<div><b>Quotation PDF:</b> ' + esc(po.attachedPdfName || po.quotationNo || "Uploaded PDF") + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + pdfBtn + '</div>';
+    listEl.innerHTML = '<div class="empty-hist">⏳ Extracting products from uploaded quotation PDF via Google Drive OCR...</div>';
+    extractPurchaseProductsClick(lead.row, false, true);
+    return;
+  }
+
+  if (!po || !po.hasQuotation || !Array.isArray(po.items) || po.items.length === 0) {
+    badge.innerText = (po && po.extractionError) ? "EXTRACTION CHECK" : "NO QUOTATION";
+    badge.style.background = "#fef2f2";
+    badge.style.color = "#b91c1c";
+    var methodLine = (po && po.extractionMethod) ? ('<div class="edit-view-help" style="margin-top:3px"><b>Method:</b> ' + esc(po.extractionMethod) + '</div>') : '';
+    var errLine = (po && po.extractionError)
+      ? ('<div style="margin-top:6px;color:#b91c1c;font-size:12px"><b>Note:</b> ' + esc(po.extractionError) + '</div>')
+      : '';
+    metaEl.innerHTML = '<div><b>Quotation:</b> ' + esc((po && (po.attachedPdfName || po.quotationNo)) || lead.quotation || "Not linked") +
+      methodLine + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + pdfBtn + extractBtn + '</div>';
+    listEl.innerHTML = '<div class="empty-hist">' +
+      (hasAttachedPdf
+        ? 'Could not auto-detect table rows from the attached PDF yet. Click <b>↻ Refresh / Re-extract</b> or verify the PDF contains readable item rows.' + errLine
+        : 'No quotation PDF or CRM Quotation items found for this converted lead yet. Upload a Quotation PDF above or create one in Quotations.') +
+      '</div>';
+    return;
+  }
+
+  var pctText = po.dispatchedCount + " / " + po.totalItems + " Dispatched";
+  badge.innerText = po.purchaseStatus + " (" + pctText + ")";
+  if (po.allDispatched) {
+    badge.style.background = "#dcfce7";
+    badge.style.color = "#166534";
+  } else if (po.dispatchedCount > 0) {
+    badge.style.background = "#fef3c7";
+    badge.style.color = "#92400e";
+  } else {
+    badge.style.background = "#eff6ff";
+    badge.style.color = "#1d4ed8";
+  }
+
+  metaEl.innerHTML = '<div><b>Quotation:</b> ' + esc(po.quotationNo || "—") +
+    (po.quotationCategory ? (' • <b>Type:</b> ' + esc(po.quotationCategory)) : '') +
+    (po.quotationDate ? (' • <b>Date:</b> ' + esc(po.quotationDate)) : '') +
+    (po.extractionMethod ? ('<div class="edit-view-help" style="margin-top:2px"><b>Extraction Method:</b> ' + esc(po.extractionMethod) + '</div>') : '') +
+    '</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + pdfBtn + extractBtn + '</div>';
+
+  var completeBanner = po.allDispatched
+    ? '<div class="pur-complete-banner">✅ All quotation products (' + po.dispatchedCount + '/' + po.totalItems + ') have been Dispatched! This order is ready to transfer to the next panel.</div>'
+    : '';
+
+  var fmtMoney = function(n) {
+    var num = Number(n);
+    if (!isFinite(num) || num <= 0) return "—";
+    return num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  var toBlock = po.recipientHeader
+    ? esc(po.recipientHeader)
+    : ('<b>To,</b>\n' +
+       (lead.hospital && lead.hospital !== "NA" ? ('<b>' + esc(lead.hospital) + '</b>\n') : '') +
+       esc(lead.leadName || "") +
+       (lead.city ? ('\n' + esc(lead.city)) : '') +
+       (lead.phone ? ('\nPh: ' + esc(lead.phone)) : ''));
+
+  var sheetTitle = po.quotationTitle || ("Quotation - " + (po.quotationCategory || po.quotationNo || "Products & Dispatch"));
+  var tableRowsToRender = (Array.isArray(po.tableRows) && po.tableRows.length) ? po.tableRows : po.items;
+
+  var tbodyHtml = tableRowsToRender.map(function(row) {
+    if (row.isSection) {
+      return '<tr class="pur-qt-sec-row">' +
+        '<td class="pur-qt-ctr">' + esc(row.sno || "") + '</td>' +
+        '<td colspan="6" class="pur-qt-desc-cell">' + esc(row.fullDescription || row.title || "") + '</td>' +
+        '<td class="pur-qt-ctr" style="color:#64748b;font-weight:600;font-size:10.5px">Section</td>' +
+      '</tr>';
+    }
+
+    var unifiedText = row.fullDescription || [row.title, row.description].filter(Boolean).join("\n");
+    var unifiedLines = unifiedText.split(/\r?\n/).filter(Boolean);
+    var descCellHtml = unifiedLines.length > 1
+      ? ('<div class="pur-qt-prod-title">' + esc(unifiedLines[0]) + '</div><div class="pur-qt-prod-specs">' + esc(unifiedLines.slice(1).join("\n")) + '</div>')
+      : esc(unifiedText);
+    var confirmLabel = String(row.title || unifiedText || "this product").substring(0, 90);
+    var isBusy = !!DISPATCHING_ITEM_KEYS[lead.row + "::" + row.itemKey];
+    var actionHtml = row.dispatched
+      ? '<div><span class="pur-dispatched-badge">✓ Dispatched</span>' +
+        '<div class="pur-dispatched-meta">By ' + esc(row.dispatchedBy || "Purchase") + (row.dispatchedAt ? ('<br>' + esc(row.dispatchedAt)) : '') + '</div></div>'
+      : '<button type="button" class="btn-dispatch" data-lead-row="' + lead.row + '" data-item-key="' + esc(row.itemKey) + '" data-item-title="' + esc(confirmLabel) + '"' +
+        (isBusy ? ' disabled' : '') + ' onclick="dispatchPurchaseItemClick(this)">' +
+        (isBusy ? 'Dispatching...' : 'Dispatched') + '</button>';
+
+    return '<tr class="pur-qt-prod-row' + (row.dispatched ? ' dispatched' : '') + '">' +
+      '<td class="pur-qt-ctr"><b>' + esc(row.sno || "") + '</b></td>' +
+      '<td class="pur-qt-desc-cell">' + descCellHtml + '</td>' +
+      '<td class="pur-qt-ctr">' + esc(row.make || "—") + '</td>' +
+      '<td class="pur-qt-ctr"><b>' + esc(row.qty !== undefined && row.qty !== "" ? row.qty : "—") + '</b></td>' +
+      '<td class="pur-qt-ctr">' + esc(row.unit || "—") + '</td>' +
+      '<td class="pur-qt-num">' + esc(fmtMoney(row.rate)) + '</td>' +
+      '<td class="pur-qt-num"><b>' + esc(fmtMoney(row.amount)) + '</b></td>' +
+      '<td class="pur-qt-ctr">' + actionHtml + '</td>' +
+    '</tr>';
+  }).join('');
+
+  var summaryHtml = (Array.isArray(po.summaryRows) && po.summaryRows.length)
+    ? po.summaryRows.map(function(sr) {
+        return '<tr class="pur-qt-sum-row">' +
+          '<td colspan="6" style="text-align:right;padding-right:10px">' + esc(sr.label) + '</td>' +
+          '<td class="pur-qt-num">' + esc(sr.value) + '</td>' +
+          '<td></td>' +
+        '</tr>';
+      }).join('')
+    : '';
+
+  var gstBarHtml = po.gstNote
+    ? '<div class="pur-qt-gstbar">' + esc(po.gstNote) + '</div>'
+    : '';
+  var termsHtml = po.terms
+    ? '<div class="pur-qt-terms"><b>Terms &amp; Conditions:</b>\n' + esc(po.terms) + '</div>'
+    : '';
+
+  var pdfUiHtml = '<div class="pur-qt-sheet">' +
+    '<div class="pur-qt-company">' +
+      '<div class="pur-qt-company-name">MEDGENZ INDIA PVT. LTD.</div>' +
+      '<div class="pur-qt-company-sub">Plot No.87, 3rd Floor, Kh No.31/25, Matiyala Village, Behind DPS Dwarka Sec 3, New Delhi-110059 • www.medgenz.com • +91 9716412630</div>' +
+    '</div>' +
+    '<div class="pur-qt-meta-split">' +
+      '<div class="pur-qt-to">' + toBlock + '</div>' +
+      '<div><table class="pur-qt-kv">' +
+        '<tr><td class="pur-qt-kv-lbl">Quotation No. :</td><td><b>' + esc(po.quotationNo || "—") + '</b></td></tr>' +
+        '<tr><td class="pur-qt-kv-lbl">Date :</td><td>' + esc(po.quotationDate || "—") + '</td></tr>' +
+        '<tr><td class="pur-qt-kv-lbl">Sales Spoke :</td><td>' + esc(po.salesSpoke || lead.salesExec || "—") + '</td></tr>' +
+        '<tr><td class="pur-qt-kv-lbl">GSTIN / MSME :</td><td>07AARCM0666J1Z0 • UDYAM-DL-10-0062114</td></tr>' +
+      '</table></div>' +
+    '</div>' +
+    '<div class="pur-qt-titlebar">' + esc(sheetTitle) + '</div>' +
+    '<div class="pur-qt-table-wrap"><table class="pur-qt-table">' +
+      '<thead><tr>' +
+        '<th style="width:48px">Item No.</th>' +
+        '<th>Description / Detail of Items</th>' +
+        '<th style="width:88px">Make</th>' +
+        '<th style="width:62px">Qty.</th>' +
+        '<th style="width:64px">Unit</th>' +
+        '<th style="width:88px;text-align:right">Rate (₹)</th>' +
+        '<th style="width:98px;text-align:right">Amount (₹)</th>' +
+        '<th style="width:128px">Action / Status</th>' +
+      '</tr></thead>' +
+      '<tbody>' + tbodyHtml + summaryHtml + '</tbody>' +
+    '</table></div>' +
+    gstBarHtml + termsHtml +
+  '</div>';
+
+  listEl.innerHTML = completeBanner + pdfUiHtml;
+}
+
+function extractPurchaseProductsClick(leadRow, forceExtract, isAuto) {
+  if (!leadRow) return;
+  var listEl = document.getElementById('purchaseItemsList');
+  if (!isAuto && listEl) {
+    listEl.innerHTML = '<div class="empty-hist">⏳ Extracting products from uploaded quotation PDF via Google Drive OCR...</div>';
+  }
+  runAppsScriptAsync('extractPurchaseProductsCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: leadRow,
+    forceExtract: !!forceExtract
+  }).then(function(res) {
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
+    if (lead && res && res.purchaseOrder) {
+      lead.purchaseOrder = res.purchaseOrder;
+      if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+        SELECTED_LEAD = lead;
+        renderPurchaseDispatchCard(lead);
+      }
+      renderLeads();
+      if (!isAuto) {
+        toast(res.purchaseOrder.hasQuotation
+          ? ("✅ Extracted " + res.purchaseOrder.totalItems + " product(s) from quotation.")
+          : ("⚠️ " + (res.purchaseOrder.extractionError || "No product rows detected in quotation PDF.")));
+      }
+    }
+  }).catch(function(err) {
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
+    if (lead && SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+      if (lead.purchaseOrder) {
+        lead.purchaseOrder.pendingPdfExtraction = false;
+        lead.purchaseOrder.extractionError = err && err.message ? err.message : String(err);
+      }
+      renderPurchaseDispatchCard(lead);
+    }
+    if (!isAuto) {
+      alert("Extraction Error: " + (err && err.message ? err.message : err));
+    }
+  });
+}
+
+function dispatchPurchaseItemClick(btn) {
+  if (!btn) return;
+  var leadRow = Number(btn.getAttribute('data-lead-row'));
+  var itemKey = btn.getAttribute('data-item-key') || "";
+  var itemTitle = btn.getAttribute('data-item-title') || "this product";
+  if (!leadRow || !itemKey) return;
+
+  if (!confirm('Mark "' + itemTitle + '" as DISPATCHED?\n\n⚠️ Once pressed, this action is permanent and cannot be reverted back.')) {
+    return;
+  }
+
+  var busyKey = leadRow + "::" + itemKey;
+  if (DISPATCHING_ITEM_KEYS[busyKey]) return;
+  DISPATCHING_ITEM_KEYS[busyKey] = true;
+  btn.disabled = true;
+  btn.innerText = "Dispatching...";
+
+  var reqId = "pur_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+  runAppsScriptAsync('dispatchPurchaseItemCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: leadRow,
+    itemKey: itemKey,
+    clientRequestId: reqId
+  }).then(function(res) {
+    delete DISPATCHING_ITEM_KEYS[busyKey];
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
+    if (lead && res) {
+      if (res.purchaseOrder) lead.purchaseOrder = res.purchaseOrder;
+      if (res.updatedRemarks !== undefined) lead.remarks = res.updatedRemarks;
+      if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+        SELECTED_LEAD = lead;
+        document.getElementById('detHistory').innerHTML = buildHistory(lead.remarks);
+        renderPurchaseDispatchCard(lead);
+      }
+    }
+    if (IS_ADMIN) {
+      var pendingPurchaseCnt = ALL_LEADS.filter(function(l) {
+        return (l.status || "").toUpperCase() === "CONVERTED" && (!l.purchaseOrder || !l.purchaseOrder.allDispatched);
+      }).length;
+      var purCntBadge = document.getElementById('pendingPurchaseCount');
+      if (purCntBadge) purCntBadge.innerText = pendingPurchaseCnt;
+      if (document.getElementById('adminPurchaseView') && document.getElementById('adminPurchaseView').style.display === 'block') {
+        renderAdminPurchaseView();
+      }
+    }
+    renderLeads();
+    toast(res && res.allDispatched ? "✅ All quotation products dispatched! Ready for next stage." : "✅ Item marked Dispatched (locked).");
+  }).catch(function(err) {
+    delete DISPATCHING_ITEM_KEYS[busyKey];
+    if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+      renderPurchaseDispatchCard(SELECTED_LEAD);
+    } else {
+      btn.disabled = false;
+      btn.innerText = "Dispatched";
+    }
+    alert("Dispatch Error: " + (err && err.message ? err.message : err));
+  });
+}
+
+function openAdminPurchaseView(skipHistory) {
+  if (!IS_ADMIN) return;
+  if (CURRENT_VIEW === "list") captureListScroll();
+  showRightSubView('adminPurchaseView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('adminPurchase');
+  renderAdminPurchaseView();
+}
+
+function renderAdminPurchaseView() {
+  var listEl = document.getElementById('adminPurchaseList');
+  if (!listEl) return;
+  var filter = (document.getElementById('adminPurchaseFilter') || {}).value || "ALL";
+  var converted = ALL_LEADS.filter(function(l) {
+    return (l.status || "").toUpperCase() === "CONVERTED";
+  }).filter(function(l) {
+    var po = l.purchaseOrder || {};
+    if (filter === "PENDING") return !po.allDispatched;
+    if (filter === "DISPATCHED") return !!po.allDispatched;
+    if (filter === "NO_QUOTATION") return !po.hasQuotation;
+    return true;
+  });
+
+  if (converted.length === 0) {
+    listEl.innerHTML = '<div class="empty-hist">No converted orders match this Purchase filter.</div>';
+    return;
+  }
+
+  listEl.innerHTML = converted.map(function(l) {
+    var po = l.purchaseOrder || {};
+    var statusText = po.hasQuotation
+      ? (po.purchaseStatus + " • " + po.dispatchedCount + "/" + po.totalItems + " Dispatched")
+      : "NO ITEMIZED QUOTATION";
+    var pillBg = po.allDispatched ? "#dcfce7" : (po.dispatchedCount > 0 ? "#fef3c7" : "#eff6ff");
+    var pillTx = po.allDispatched ? "#166534" : (po.dispatchedCount > 0 ? "#92400e" : "#1d4ed8");
+    return '<div class="admin-svc-card">' +
+      '<div class="svc-box-head">' +
+        '<div><b>' + esc(l.leadName) + '</b> • ' + esc(l.hospital || "NA") +
+        '<div class="edit-view-help">' + esc(l.city || "") + ' • Scope: ' + esc(l.scopeOfWork || "—") + ' • Sales: ' + esc(l.salesExec) + '</div>' +
+        '<div class="edit-view-help">Quotation: <b>' + esc(po.quotationNo || l.quotation || "Not linked") + '</b>' +
+        (po.updatedBy ? (' • Last dispatch by ' + esc(po.updatedBy) + (po.updatedAt ? (' (' + esc(po.updatedAt) + ')') : '')) : '') +
+        '</div></div>' +
+        '<span class="svc-status-pill" style="background:' + pillBg + ';color:' + pillTx + '">' + esc(statusText) + '</span>' +
+      '</div>' +
+      '<div class="form-action-row" style="margin-top:8px">' +
+        '<button type="button" class="btn-primary" onclick="selectLeadByRow(' + l.row + ')">Open Order &amp; Dispatch Items</button>' +
+        (po.quotationPdfUrl ? ('<a href="' + esc(po.quotationPdfUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="text-decoration:none">📄 View Quote PDF</a>') : '') +
+      '</div>' +
+    '</div>';
+  }).join("");
 }
 
 // ==========================================

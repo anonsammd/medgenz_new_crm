@@ -2603,6 +2603,303 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
+
+    .pur-meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 10px;
+      margin: 10px 0;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .pur-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-left: 4px solid #f59e0b;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+
+    .pur-item-row.dispatched {
+      border-left-color: #16a34a;
+      background: #f0fdf4;
+    }
+
+    .pur-item-main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .pur-item-title {
+      font-weight: 700;
+      font-size: 13px;
+      color: #0f172a;
+      margin-bottom: 3px;
+    }
+
+    .pur-item-desc {
+      font-size: 11.5px;
+      color: #475569;
+      white-space: pre-line;
+      margin-bottom: 5px;
+    }
+
+    .pur-item-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11.5px;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .pur-item-action {
+      flex: 0 0 auto;
+      text-align: right;
+    }
+
+    .btn-dispatch {
+      width: auto;
+      min-height: 34px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: none;
+      background: #0f2942;
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .btn-dispatch:hover {
+      background: #1e3a8a;
+    }
+
+    .btn-dispatch:disabled,
+    .pur-dispatched-badge {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      display: inline-block;
+      cursor: default;
+    }
+
+    .pur-dispatched-meta {
+      font-size: 10.5px;
+      color: #15803d;
+      margin-top: 4px;
+    }
+
+    .pur-complete-banner {
+      padding: 10px 12px;
+      background: #ecfdf5;
+      border: 1px solid #86efac;
+      color: #166534;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .pur-item-row {
+        flex-direction: column;
+      }
+      .pur-item-action {
+        width: 100%;
+        text-align: left;
+      }
+      .pur-qt-meta-split {
+        grid-template-columns: 1fr !important;
+      }
+    }
+
+    .pur-qt-sheet {
+      border: 1.5px solid #0f2942;
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .pur-qt-company {
+      background: #fff;
+      border-bottom: 1.5px solid #0f2942;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .pur-qt-company-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f2942;
+      letter-spacing: 0.4px;
+    }
+
+    .pur-qt-company-sub {
+      font-size: 10.5px;
+      color: #475569;
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .pur-qt-meta-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      border-bottom: 1px solid #94a3b8;
+      font-size: 11.5px;
+    }
+
+    .pur-qt-to {
+      padding: 8px 10px;
+      border-right: 1px solid #94a3b8;
+      line-height: 1.45;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .pur-qt-kv {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .pur-qt-kv td {
+      padding: 4px 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .pur-qt-kv tr:last-child td {
+      border-bottom: none;
+    }
+
+    .pur-qt-kv-lbl {
+      font-weight: 700;
+      color: #334155;
+      background: #f8fafc;
+      width: 38%;
+    }
+
+    .pur-qt-titlebar {
+      background: #f8fafc;
+      border-bottom: 1.5px solid #0f2942;
+      padding: 6px 10px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 12.5px;
+      color: #0f2942;
+    }
+
+    .pur-qt-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .pur-qt-table {
+      width: 100%;
+      min-width: 720px;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+
+    .pur-qt-table th {
+      background: #f1f5f9;
+      color: #0f2942;
+      font-weight: 800;
+      padding: 7px 6px;
+      border: 1px solid #cbd5e1;
+      text-align: center;
+      font-size: 11px;
+    }
+
+    .pur-qt-table td {
+      padding: 7px 6px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+      color: #0f172a;
+      line-height: 1.45;
+    }
+
+    .pur-qt-sec-row td {
+      background: #eef2ff;
+      color: #0f2942;
+      font-weight: 800;
+      font-size: 11.5px;
+    }
+
+    .pur-qt-prod-row.dispatched td {
+      background: #f0fdf4;
+    }
+
+    .pur-qt-desc-cell {
+      white-space: pre-line;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      min-width: 240px;
+    }
+
+    .pur-qt-num {
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pur-qt-ctr {
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .pur-qt-sum-row td {
+      background: #f8fafc;
+      font-weight: 700;
+      color: #0f2942;
+    }
+
+    .pur-qt-gstbar {
+      padding: 5px 10px;
+      background: #eff6ff;
+      border-top: 1px solid #94a3b8;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0f2942;
+    }
+
+    .pur-qt-terms {
+      padding: 8px 10px;
+      border-top: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 11px;
+      color: #334155;
+      white-space: pre-line;
+      line-height: 1.45;
+    }
+
+    .pur-qt-prod-title {
+      font-weight: 700;
+      color: #0f2942;
+      margin-bottom: 3px;
+    }
+
+    .pur-qt-prod-specs {
+      color: #1e293b;
+      font-weight: 400;
+    }
   </style>
 
 </head>
@@ -2666,9 +2963,21 @@
           <button type="button" class="btn-add" onclick="openAdminEditsView()">Edits (<span
               id="pendingEditCount">0</span>)</button>
           <button type="button" class="btn-analytics" onclick="openAdminDashboard()">📊 Dashboard</button>
-          <button type="button" class="btn-secondary" onclick="openAdminServiceView()">🛠 Service (<span
+          <button type="button" class="btn-secondary" id="adminPurchaseNavBtn" onclick="openAdminPurchaseView()">🛒 Purchase (<span
+              id="pendingPurchaseCount">0</span>)</button>
+          <button type="button" class="btn-secondary" id="adminServiceNavBtn" onclick="openAdminServiceView()">🛠 Service (<span
               id="unassignedServiceCount">0</span>)</button>
           <button type="button" class="btn-secondary" onclick="openAdminUsersView()">👥 Users</button>
+        </div>
+        <div class="fu-dashboard" id="purchaseDashboard" style="display:none">
+          <div class="fu-pill fu-all active" id="pur-pill-ALL" onclick="setPurchaseFilter('ALL')">All
+            Converted<span id="purCnt-ALL">0</span></div>
+          <div class="fu-pill fu-overdue" id="pur-pill-PENDING" onclick="setPurchaseFilter('PENDING')">⏳
+            Pending<span id="purCnt-PENDING">0</span></div>
+          <div class="fu-pill fu-today" id="pur-pill-PARTIAL" onclick="setPurchaseFilter('PARTIAL')">📦
+            Partial<span id="purCnt-PARTIAL">0</span></div>
+          <div class="fu-pill fu-upcoming" id="pur-pill-DISPATCHED" onclick="setPurchaseFilter('DISPATCHED')">✅
+            Dispatched<span id="purCnt-DISPATCHED">0</span></div>
         </div>
         <div class="fu-dashboard" id="salesFuDashboard">
           <div class="fu-pill fu-all active" id="pill-ALL" onclick="setFollowupFilter('ALL')">All
@@ -2796,6 +3105,17 @@
             <h4 style="margin:0 0 8px">📋 Site Work Timeline</h4>
             <div id="serviceLogsTimeline"><div class="empty-hist">No service logs recorded yet.</div></div>
           </div>
+        </div>
+        <div class="card" id="purchaseDispatchCard" style="display:none">
+          <div class="svc-box-head">
+            <div>
+              <h4 style="margin:0">🛒 Purchase Department — Quotation Products &amp; Dispatch</h4>
+              <p class="edit-view-help" style="margin:2px 0 0">Mark each quoted item as Dispatched. Once pressed, Dispatched cannot be reverted.</p>
+            </div>
+            <span class="svc-status-pill" id="purchaseOrderStatusBadge">PENDING</span>
+          </div>
+          <div id="purchaseQuotationMeta" class="pur-meta-bar"></div>
+          <div id="purchaseItemsList"></div>
         </div>
         <div class="card" id="salesEditFormCard">
           <div class="edit-lock-notice" id="editLockNotice" style="display:none">
@@ -3170,6 +3490,28 @@
         </div>
       </div>
 
+      <div id="adminPurchaseView" style="display:none">
+        <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back to Leads</button>
+        <div class="card">
+          <div class="edit-view-heading">
+            <div>
+              <h3>🛒 Purchase Department — Dispatch Queue</h3>
+              <p class="edit-view-help">All CONVERTED leads move to Purchase first. Track quotation items and irreversible product dispatch before next stage.</p>
+            </div>
+            <button type="button" class="btn-secondary" onclick="reloadLeads()">↻ Refresh</button>
+          </div>
+          <div class="toolbar-row" style="margin-bottom:12px">
+            <select id="adminPurchaseFilter" onchange="renderAdminPurchaseView()">
+              <option value="ALL">All Converted Orders</option>
+              <option value="PENDING">Pending / Partial Dispatch</option>
+              <option value="DISPATCHED">All Items Dispatched (Ready for Next Stage)</option>
+              <option value="NO_QUOTATION">Missing Itemized Quotation</option>
+            </select>
+          </div>
+          <div id="adminPurchaseList"></div>
+        </div>
+      </div>
+
       <div id="adminUsersView" style="display:none">
         <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back to Leads</button>
         <div class="card">
@@ -3184,9 +3526,10 @@
             <div><label for="usrEditName">Display Name:</label><input type="text" id="usrEditName" placeholder="e.g. Mr. Ramesh"></div>
             <div><label for="usrEditRole">Role:</label>
               <select id="usrEditRole">
-                <option value="SERVICE">SERVICE (Site Worker)</option>
+                <option value="PURCHASE">PURCHASE (Purchase Dept)</option>
                 <option value="STAFF">STAFF (Sales Exec)</option>
                 <option value="SENIOR">SENIOR (Closer)</option>
+                <option value="SERVICE">SERVICE (Site Worker)</option>
                 <option value="ADMIN">ADMIN</option>
               </select>
             </div>
@@ -3475,7 +3818,7 @@ window.__MEDGENZ_API_ENDPOINT__ = "/.netlify/functions/crm";
 })();
 </script>
   <script>
-    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
+    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, IS_PURCHASE = false, PAUSE_SERVICE_FLOW = false, PURCHASE_FILTER = "ALL", PURCHASE_USERS = [], DISPATCHING_ITEM_KEYS = {}, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
     var EXTRA_FILTERS = { source: "ALL", scope: "ALL", closingMonth: "ALL", aging: "ALL", datePeriod: "ALL", dateFrom: "", dateTo: "" };
     var HISTORY_GUARD_ARMED = false;
     var LAST_ROOT_BACK_AT = 0;
@@ -3953,7 +4296,7 @@ function pushViewHistory(viewName, leadRow) {
   } catch (ignoreHistoryErr) { }
 }
 function showRightSubView(viewId) {
-  ["emptyView", "detailView", "newLeadView", "editRequestView", "adminEditsView", "adminDashboardView", "adminServiceView", "adminUsersView", "quotationMakerView"].forEach(function(id) {
+  ["emptyView", "detailView", "newLeadView", "editRequestView", "adminEditsView", "adminDashboardView", "adminServiceView", "adminPurchaseView", "adminUsersView", "quotationMakerView"].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.style.display = (id === viewId) ? "block" : "none";
   });
@@ -4027,10 +4370,13 @@ window.addEventListener('popstate', function(event) {
   } else if (state.view === "adminService" && IS_ADMIN) {
     openAdminServiceView(true);
     return;
+  } else if (state.view === "adminPurchase" && IS_ADMIN) {
+    openAdminPurchaseView(true);
+    return;
   } else if (state.view === "adminUsers" && IS_ADMIN) {
     openAdminUsersView(true);
     return;
-  } else if (state.view === "quotationMaker" && !IS_SERVICE) {
+  } else if (state.view === "quotationMaker" && !IS_SERVICE && !IS_PURCHASE) {
     openQuotationMaker(null, true);
     return;
   }
@@ -4419,25 +4765,33 @@ function applyCRMData(res, keepRow, opts) {
   setSearchableOptions('editReqScopeOfWork', SCOPE_OPTIONS);
   IS_ADMIN = res.isAdmin;
   IS_SERVICE = !!res.isService || res.role === "SERVICE";
+  IS_PURCHASE = !!res.isPurchase || res.role === "PURCHASE";
+  PAUSE_SERVICE_FLOW = !!res.pauseServiceFlow;
+  var hideSalesWorkspace = IS_SERVICE || IS_PURCHASE;
   SERVICE_WORK_CATEGORIES = Array.isArray(res.serviceWorkCategories) ? res.serviceWorkCategories : [];
   SERVICE_STATUS_OPTIONS = Array.isArray(res.serviceStatusOptions) ? res.serviceStatusOptions : ["ASSIGNED", "IN PROGRESS", "ON HOLD", "COMPLETED"];
   SERVICE_USERS = Array.isArray(res.serviceUsers) ? res.serviceUsers : [];
+  PURCHASE_USERS = Array.isArray(res.purchaseUsers) ? res.purchaseUsers : [];
   ALL_USERS = Array.isArray(res.allUsers) ? res.allUsers : [];
   CURRENT_USER_NAME = res.displayName;
   if (res.userEmail) CURRENT_USER_EMAIL = res.userEmail;
   TEAM_PHONE_NUMBERS = IS_ADMIN ? (res.teamPhoneNumbers || {}) : {};
   document.getElementById('userBadge').innerText = res.displayName + " (" + ALL_LEADS.length + ") • " + res.role;
   document.getElementById('adminEditsToolbar').style.display = IS_ADMIN ? "flex" : "none";
-  document.getElementById('newLeadBtn').style.display = IS_SERVICE ? "none" : "inline-block";
+  var svcNavBtn = document.getElementById('adminServiceNavBtn');
+  if (svcNavBtn) svcNavBtn.style.display = PAUSE_SERVICE_FLOW ? "none" : "inline-block";
+  document.getElementById('newLeadBtn').style.display = hideSalesWorkspace ? "none" : "inline-block";
   var openQtBtn = document.getElementById('openQuotationBtn');
-  if (openQtBtn) openQtBtn.style.display = IS_SERVICE ? "none" : "inline-block";
+  if (openQtBtn) openQtBtn.style.display = hideSalesWorkspace ? "none" : "inline-block";
   var detQtBtn = document.getElementById('detMakeQuoteBtn');
-  if (detQtBtn) detQtBtn.style.display = IS_SERVICE ? "none" : "inline-block";
+  if (detQtBtn) detQtBtn.style.display = hideSalesWorkspace ? "none" : "inline-block";
   var qtCatBtn = document.getElementById('qtManageCatalogBtn');
   if (qtCatBtn) qtCatBtn.style.display = IS_ADMIN ? "inline-block" : "none";
-  document.getElementById('salesFuDashboard').style.display = IS_SERVICE ? "none" : "grid";
-  document.getElementById('salesFiltersRow1').style.display = IS_SERVICE ? "none" : "flex";
-  document.getElementById('salesFiltersRow2').style.display = IS_SERVICE ? "none" : "flex";
+  document.getElementById('salesFuDashboard').style.display = hideSalesWorkspace ? "none" : "grid";
+  var purDash = document.getElementById('purchaseDashboard');
+  if (purDash) purDash.style.display = IS_PURCHASE ? "grid" : "none";
+  document.getElementById('salesFiltersRow1').style.display = hideSalesWorkspace ? "none" : "flex";
+  document.getElementById('salesFiltersRow2').style.display = hideSalesWorkspace ? "none" : "flex";
   fillSelect('svcWorkCategory', SERVICE_WORK_CATEGORIES, SERVICE_WORK_CATEGORIES[0] || "Other");
   fillSelect('svcWorkStatus', SERVICE_STATUS_OPTIONS, "IN PROGRESS");
   if (IS_ADMIN) {
@@ -4450,6 +4804,11 @@ function applyCRMData(res, keepRow, opts) {
     }).length;
     var unEl = document.getElementById('unassignedServiceCount');
     if (unEl) unEl.innerText = unassignedCnt;
+    var pendingPurchaseCnt = ALL_LEADS.filter(function(l) {
+      return (l.status || "").toUpperCase() === "CONVERTED" && (!l.purchaseOrder || !l.purchaseOrder.allDispatched);
+    }).length;
+    var purCntBadge = document.getElementById('pendingPurchaseCount');
+    if (purCntBadge) purCntBadge.innerText = pendingPurchaseCnt;
     if (Array.isArray(res.editRequests)) {
       renderAdminEditRequests(res.editRequests);
     } else {
@@ -4460,8 +4819,11 @@ function applyCRMData(res, keepRow, opts) {
   if (IS_ADMIN && document.getElementById('adminDashboardView').style.display === 'block') {
     renderAdminDashboard();
   }
-  if (IS_ADMIN && document.getElementById('adminServiceView').style.display === 'block') {
+  if (IS_ADMIN && !PAUSE_SERVICE_FLOW && document.getElementById('adminServiceView').style.display === 'block') {
     renderAdminServiceView();
+  }
+  if (IS_ADMIN && document.getElementById('adminPurchaseView') && document.getElementById('adminPurchaseView').style.display === 'block') {
+    renderAdminPurchaseView();
   }
   if (IS_ADMIN && document.getElementById('adminUsersView').style.display === 'block') {
     renderAdminUsersList();
@@ -4731,17 +5093,41 @@ function renderLeads() {
   var cntAmcEl = document.getElementById('cnt-AMC');
   if (cntAmcEl) cntAmcEl.innerText = cntAmc;
   var amcWrap = document.getElementById('amcAlertPillWrap');
-  if (amcWrap) amcWrap.style.display = (cntAmc > 0 || FU_FILTER === "AMC") ? "block" : "none";
+  if (amcWrap) amcWrap.style.display = (!IS_PURCHASE && !PAUSE_SERVICE_FLOW && (cntAmc > 0 || FU_FILTER === "AMC")) ? "block" : "none";
 
-  var filtered = baseLeads.filter(function(l) {
-    if (FU_FILTER === "ALL") return true;
-    if (FU_FILTER === "AMC") return (l.status || "").toUpperCase() === "CONVERTED" && l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined && l.amcDaysRemaining <= 7;
-    if (!l.nextFollowup) return false;
-    if (FU_FILTER === "OVERDUE") return l.nextFollowup.isoDate < todayIso;
-    if (FU_FILTER === "TODAY") return l.nextFollowup.isoDate === todayIso;
-    if (FU_FILTER === "UPCOMING") return l.nextFollowup.isoDate > todayIso && l.nextFollowup.isoDate <= plus7Iso;
-    return true;
-  });
+  var filtered = baseLeads;
+  if (IS_PURCHASE) {
+    var pPending = 0, pPartial = 0, pDisp = 0;
+    baseLeads.forEach(function(l) {
+      var po = l.purchaseOrder || {};
+      if (po.allDispatched) pDisp++;
+      else if ((po.dispatchedCount || 0) > 0) pPartial++;
+      else pPending++;
+    });
+    var setPurTxt = function(id, v) { var el = document.getElementById(id); if (el) el.innerText = v; };
+    setPurTxt('purCnt-ALL', baseLeads.length);
+    setPurTxt('purCnt-PENDING', pPending);
+    setPurTxt('purCnt-PARTIAL', pPartial);
+    setPurTxt('purCnt-DISPATCHED', pDisp);
+    filtered = baseLeads.filter(function(l) {
+      var po = l.purchaseOrder || {};
+      if (PURCHASE_FILTER === "ALL") return true;
+      if (PURCHASE_FILTER === "DISPATCHED") return !!po.allDispatched;
+      if (PURCHASE_FILTER === "PARTIAL") return !po.allDispatched && (po.dispatchedCount || 0) > 0;
+      if (PURCHASE_FILTER === "PENDING") return !po.allDispatched && (po.dispatchedCount || 0) === 0;
+      return true;
+    });
+  } else {
+    filtered = baseLeads.filter(function(l) {
+      if (FU_FILTER === "ALL") return true;
+      if (FU_FILTER === "AMC") return (l.status || "").toUpperCase() === "CONVERTED" && l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined && l.amcDaysRemaining <= 7;
+      if (!l.nextFollowup) return false;
+      if (FU_FILTER === "OVERDUE") return l.nextFollowup.isoDate < todayIso;
+      if (FU_FILTER === "TODAY") return l.nextFollowup.isoDate === todayIso;
+      if (FU_FILTER === "UPCOMING") return l.nextFollowup.isoDate > todayIso && l.nextFollowup.isoDate <= plus7Iso;
+      return true;
+    });
+  }
 
   var totalAmt = 0;
   filtered.forEach(function(l) {
@@ -4774,14 +5160,25 @@ function renderLeads() {
     var scopeHtml = scopeParts ? '<div class="lead-scope">🛠 ' + esc(scopeParts) + '</div>' : '';
     var svcBadgeHtml = '';
     if ((l.status || "").toUpperCase() === "CONVERTED") {
-      var svcTxt = l.serviceAssignedNames ? ("👷 " + l.serviceAssignedNames) : "👷 Service Unassigned";
-      var amcTxt = "";
-      if (l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined) {
-        amcTxt = l.amcDaysRemaining <= 0
-          ? " • ⚠️ AMC Expired"
-          : (l.amcDaysRemaining <= 7 ? (" • 🔔 AMC " + l.amcDaysRemaining + "d left") : (" • AMC " + l.amcDaysRemaining + "d"));
+      if (IS_PURCHASE || PAUSE_SERVICE_FLOW) {
+        var po = l.purchaseOrder;
+        if (po && po.allDispatched) {
+          svcBadgeHtml = '<div class="lead-scope" style="color:#166534">✅ Purchase Dispatched (' + po.dispatchedCount + '/' + po.totalItems + ') • Ready for Next Stage</div>';
+        } else if (po && po.hasQuotation) {
+          svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🛒 ' + esc(po.quotationNo || "Quote") + ' • ' + po.dispatchedCount + '/' + po.totalItems + ' Dispatched</div>';
+        } else {
+          svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🛒 Purchase Queue • Pending Quotation Items</div>';
+        }
+      } else {
+        var svcTxt = l.serviceAssignedNames ? ("👷 " + l.serviceAssignedNames) : "👷 Service Unassigned";
+        var amcTxt = "";
+        if (l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined) {
+          amcTxt = l.amcDaysRemaining <= 0
+            ? " • ⚠️ AMC Expired"
+            : (l.amcDaysRemaining <= 7 ? (" • 🔔 AMC " + l.amcDaysRemaining + "d left") : (" • AMC " + l.amcDaysRemaining + "d"));
+        }
+        svcBadgeHtml = '<div class="lead-scope" style="color:' + (l.amcDaysRemaining !== null && l.amcDaysRemaining <= 7 ? '#b02a37' : '#1b5e20') + '">' + esc(svcTxt + amcTxt) + '</div>';
       }
-      svcBadgeHtml = '<div class="lead-scope" style="color:' + (l.amcDaysRemaining !== null && l.amcDaysRemaining <= 7 ? '#b02a37' : '#1b5e20') + '">' + esc(svcTxt + amcTxt) + '</div>';
     }
     return '<div class="lead-item' + isAct + '" data-lead-row="' + l.row + '" style="border-left-color:' + c.bd + '" onclick="selectLeadByRow(' + l.row + ')">' +
       '<div class="lead-top"><span class="lead-name">' + esc(l.leadName) + '</span><div class="lead-right"><span class="status-badge ' + stClass + '">' + esc(l.status) + '</span>' +
@@ -4810,7 +5207,7 @@ function buildHistory(text) {
   var seen = {}, legendHtml = "";
   var html = entries.map(function(e) {
     var who = "", date = "", body = e;
-    var am = body.match(/\(\s*((?:Mr|Mrs|Miss|Ms)\.?\s+[A-Za-z]+|Admin\s*\(Sales\))\s*\)\s*$/i);
+    var am = body.match(/\(\s*((?:Mr|Mrs|Miss|Ms)\.?\s+[A-Za-z]+|Admin\s*\(Sales\)|Purchase\s*Dept(?:\s*\d*)?|Service\s*Tech\s*\d*)\s*\)\s*$/i);
     if (am) { who = am[1].trim(); body = body.slice(0, am.index).trim(); }
     var dm = body.match(/^\s*(\d{1,2}[-\/.]\d{1,2}[-\/.]\d{2,4})(?:\s+(\d{2}:\d{2}:\d{2}))?\s*(?::|-|–)?\s*/);
     if (dm) {
@@ -4911,11 +5308,12 @@ function selectLead(lead, keepScroll, skipHistory) {
   document.getElementById('followupDate').value = "";
   clearSelectedUpload();
 
-  // AMC / CMC Banner + Service Assignment + Service Daily Logs
+  // AMC / CMC Banner + Service Assignment + Purchase Dispatch
   var isConverted = (lead.status || "").toUpperCase() === "CONVERTED";
+  var serviceSectionVisible = !PAUSE_SERVICE_FLOW || IS_SERVICE;
   var amcBanner = document.getElementById('amcCountdownBanner');
   if (amcBanner) {
-    if (isConverted && lead.amcExpiryDate) {
+    if (serviceSectionVisible && isConverted && lead.amcExpiryDate) {
       var daysLeft = lead.amcDaysRemaining;
       var cls = "amc-banner";
       var msg = "";
@@ -4939,12 +5337,22 @@ function selectLead(lead, keepScroll, skipHistory) {
     }
   }
 
+  var purCard = document.getElementById('purchaseDispatchCard');
+  if (purCard) {
+    if ((IS_PURCHASE || IS_ADMIN) && isConverted) {
+      purCard.style.display = "block";
+      renderPurchaseDispatchCard(lead);
+    } else {
+      purCard.style.display = "none";
+    }
+  }
+
   var salesFormCard = document.getElementById('salesEditFormCard');
-  if (salesFormCard) salesFormCard.style.display = IS_SERVICE ? "none" : "block";
+  if (salesFormCard) salesFormCard.style.display = (IS_SERVICE || IS_PURCHASE) ? "none" : "block";
 
   var svcAssignBox = document.getElementById('adminServiceAssignBox');
   if (svcAssignBox) {
-    if (IS_ADMIN && isConverted) {
+    if (serviceSectionVisible && IS_ADMIN && isConverted) {
       svcAssignBox.style.display = "block";
       document.getElementById('detServiceStatusBadge').innerText = lead.serviceStatus || "UNASSIGNED";
       var assignedSet = {};
@@ -4963,7 +5371,7 @@ function selectLead(lead, keepScroll, skipHistory) {
 
   var svcWorkCard = document.getElementById('serviceWorkCard');
   if (svcWorkCard) {
-    if (IS_SERVICE || (IS_ADMIN && isConverted)) {
+    if (serviceSectionVisible && (IS_SERVICE || (IS_ADMIN && isConverted))) {
       svcWorkCard.style.display = "block";
       document.getElementById('svcWorkDate').value = getTodayIso();
       document.getElementById('svcProgressPct').value = lead.progressPct || 0;
@@ -6370,6 +6778,7 @@ function saveAdminUser() {
     if (res && Array.isArray(res.users)) {
       ALL_USERS = res.users;
       SERVICE_USERS = ALL_USERS.filter(function(u) { return u.active && u.role === "SERVICE"; });
+      PURCHASE_USERS = ALL_USERS.filter(function(u) { return u.active && u.role === "PURCHASE"; });
     }
     document.getElementById('usrEditPin').value = "";
     renderAdminUsersList();
@@ -6379,6 +6788,348 @@ function saveAdminUser() {
     btn.innerText = "Save User / Update PIN";
     alert("Error: " + (err && err.message ? err.message : err));
   });
+}
+
+// ==========================================
+// PURCHASE DEPARTMENT DISPATCH WORKFLOW
+// ==========================================
+function setPurchaseFilter(mode) {
+  PURCHASE_FILTER = mode || "ALL";
+  ["ALL", "PENDING", "PARTIAL", "DISPATCHED"].forEach(function(m) {
+    var el = document.getElementById("pur-pill-" + m);
+    if (el) el.classList.remove("active");
+  });
+  var activeEl = document.getElementById("pur-pill-" + PURCHASE_FILTER);
+  if (activeEl) activeEl.classList.add("active");
+  renderLeads();
+}
+
+var PUR_AUTO_EXTRACTED_ROWS = {};
+
+function renderPurchaseDispatchCard(lead) {
+  var badge = document.getElementById('purchaseOrderStatusBadge');
+  var metaEl = document.getElementById('purchaseQuotationMeta');
+  var listEl = document.getElementById('purchaseItemsList');
+  if (!badge || !metaEl || !listEl || !lead) return;
+
+  var po = lead.purchaseOrder;
+  var pdfUrl = po && po.quotationPdfUrl ? po.quotationPdfUrl : "";
+  var pdfBtn = pdfUrl
+    ? '<a href="' + esc(pdfUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-soft btn-soft-blue" style="text-decoration:none">📄 View Quotation PDF</a>'
+    : '';
+  var hasAttachedPdf = !!(po && po.attachedPdfFileId);
+  var extractBtn = (hasAttachedPdf || (po && po.hasQuotation))
+    ? '<button type="button" class="btn-soft btn-soft-slate" onclick="extractPurchaseProductsClick(' + lead.row + ', true)">↻ Refresh / Re-extract</button>'
+    : '';
+
+  if (po && po.pendingPdfExtraction && !PUR_AUTO_EXTRACTED_ROWS[lead.row]) {
+    PUR_AUTO_EXTRACTED_ROWS[lead.row] = true;
+    badge.innerText = "EXTRACTING...";
+    badge.style.background = "#eff6ff";
+    badge.style.color = "#1d4ed8";
+    metaEl.innerHTML = '<div><b>Quotation PDF:</b> ' + esc(po.attachedPdfName || po.quotationNo || "Uploaded PDF") + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + pdfBtn + '</div>';
+    listEl.innerHTML = '<div class="empty-hist">⏳ Extracting products from uploaded quotation PDF via Google Drive OCR...</div>';
+    extractPurchaseProductsClick(lead.row, false, true);
+    return;
+  }
+
+  if (!po || !po.hasQuotation || !Array.isArray(po.items) || po.items.length === 0) {
+    badge.innerText = (po && po.extractionError) ? "EXTRACTION CHECK" : "NO QUOTATION";
+    badge.style.background = "#fef2f2";
+    badge.style.color = "#b91c1c";
+    var methodLine = (po && po.extractionMethod) ? ('<div class="edit-view-help" style="margin-top:3px"><b>Method:</b> ' + esc(po.extractionMethod) + '</div>') : '';
+    var errLine = (po && po.extractionError)
+      ? ('<div style="margin-top:6px;color:#b91c1c;font-size:12px"><b>Note:</b> ' + esc(po.extractionError) + '</div>')
+      : '';
+    metaEl.innerHTML = '<div><b>Quotation:</b> ' + esc((po && (po.attachedPdfName || po.quotationNo)) || lead.quotation || "Not linked") +
+      methodLine + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + pdfBtn + extractBtn + '</div>';
+    listEl.innerHTML = '<div class="empty-hist">' +
+      (hasAttachedPdf
+        ? 'Could not auto-detect table rows from the attached PDF yet. Click <b>↻ Refresh / Re-extract</b> or verify the PDF contains readable item rows.' + errLine
+        : 'No quotation PDF or CRM Quotation items found for this converted lead yet. Upload a Quotation PDF above or create one in Quotations.') +
+      '</div>';
+    return;
+  }
+
+  var pctText = po.dispatchedCount + " / " + po.totalItems + " Dispatched";
+  badge.innerText = po.purchaseStatus + " (" + pctText + ")";
+  if (po.allDispatched) {
+    badge.style.background = "#dcfce7";
+    badge.style.color = "#166534";
+  } else if (po.dispatchedCount > 0) {
+    badge.style.background = "#fef3c7";
+    badge.style.color = "#92400e";
+  } else {
+    badge.style.background = "#eff6ff";
+    badge.style.color = "#1d4ed8";
+  }
+
+  metaEl.innerHTML = '<div><b>Quotation:</b> ' + esc(po.quotationNo || "—") +
+    (po.quotationCategory ? (' • <b>Type:</b> ' + esc(po.quotationCategory)) : '') +
+    (po.quotationDate ? (' • <b>Date:</b> ' + esc(po.quotationDate)) : '') +
+    (po.extractionMethod ? ('<div class="edit-view-help" style="margin-top:2px"><b>Extraction Method:</b> ' + esc(po.extractionMethod) + '</div>') : '') +
+    '</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + pdfBtn + extractBtn + '</div>';
+
+  var completeBanner = po.allDispatched
+    ? '<div class="pur-complete-banner">✅ All quotation products (' + po.dispatchedCount + '/' + po.totalItems + ') have been Dispatched! This order is ready to transfer to the next panel.</div>'
+    : '';
+
+  var fmtMoney = function(n) {
+    var num = Number(n);
+    if (!isFinite(num) || num <= 0) return "—";
+    return num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  var toBlock = po.recipientHeader
+    ? esc(po.recipientHeader)
+    : ('<b>To,</b>\n' +
+       (lead.hospital && lead.hospital !== "NA" ? ('<b>' + esc(lead.hospital) + '</b>\n') : '') +
+       esc(lead.leadName || "") +
+       (lead.city ? ('\n' + esc(lead.city)) : '') +
+       (lead.phone ? ('\nPh: ' + esc(lead.phone)) : ''));
+
+  var sheetTitle = po.quotationTitle || ("Quotation - " + (po.quotationCategory || po.quotationNo || "Products & Dispatch"));
+  var tableRowsToRender = (Array.isArray(po.tableRows) && po.tableRows.length) ? po.tableRows : po.items;
+
+  var tbodyHtml = tableRowsToRender.map(function(row) {
+    if (row.isSection) {
+      return '<tr class="pur-qt-sec-row">' +
+        '<td class="pur-qt-ctr">' + esc(row.sno || "") + '</td>' +
+        '<td colspan="6" class="pur-qt-desc-cell">' + esc(row.fullDescription || row.title || "") + '</td>' +
+        '<td class="pur-qt-ctr" style="color:#64748b;font-weight:600;font-size:10.5px">Section</td>' +
+      '</tr>';
+    }
+
+    var unifiedText = row.fullDescription || [row.title, row.description].filter(Boolean).join("\n");
+    var unifiedLines = unifiedText.split(/\r?\n/).filter(Boolean);
+    var descCellHtml = unifiedLines.length > 1
+      ? ('<div class="pur-qt-prod-title">' + esc(unifiedLines[0]) + '</div><div class="pur-qt-prod-specs">' + esc(unifiedLines.slice(1).join("\n")) + '</div>')
+      : esc(unifiedText);
+    var confirmLabel = String(row.title || unifiedText || "this product").substring(0, 90);
+    var isBusy = !!DISPATCHING_ITEM_KEYS[lead.row + "::" + row.itemKey];
+    var actionHtml = row.dispatched
+      ? '<div><span class="pur-dispatched-badge">✓ Dispatched</span>' +
+        '<div class="pur-dispatched-meta">By ' + esc(row.dispatchedBy || "Purchase") + (row.dispatchedAt ? ('<br>' + esc(row.dispatchedAt)) : '') + '</div></div>'
+      : '<button type="button" class="btn-dispatch" data-lead-row="' + lead.row + '" data-item-key="' + esc(row.itemKey) + '" data-item-title="' + esc(confirmLabel) + '"' +
+        (isBusy ? ' disabled' : '') + ' onclick="dispatchPurchaseItemClick(this)">' +
+        (isBusy ? 'Dispatching...' : 'Dispatched') + '</button>';
+
+    return '<tr class="pur-qt-prod-row' + (row.dispatched ? ' dispatched' : '') + '">' +
+      '<td class="pur-qt-ctr"><b>' + esc(row.sno || "") + '</b></td>' +
+      '<td class="pur-qt-desc-cell">' + descCellHtml + '</td>' +
+      '<td class="pur-qt-ctr">' + esc(row.make || "—") + '</td>' +
+      '<td class="pur-qt-ctr"><b>' + esc(row.qty !== undefined && row.qty !== "" ? row.qty : "—") + '</b></td>' +
+      '<td class="pur-qt-ctr">' + esc(row.unit || "—") + '</td>' +
+      '<td class="pur-qt-num">' + esc(fmtMoney(row.rate)) + '</td>' +
+      '<td class="pur-qt-num"><b>' + esc(fmtMoney(row.amount)) + '</b></td>' +
+      '<td class="pur-qt-ctr">' + actionHtml + '</td>' +
+    '</tr>';
+  }).join('');
+
+  var summaryHtml = (Array.isArray(po.summaryRows) && po.summaryRows.length)
+    ? po.summaryRows.map(function(sr) {
+        return '<tr class="pur-qt-sum-row">' +
+          '<td colspan="6" style="text-align:right;padding-right:10px">' + esc(sr.label) + '</td>' +
+          '<td class="pur-qt-num">' + esc(sr.value) + '</td>' +
+          '<td></td>' +
+        '</tr>';
+      }).join('')
+    : '';
+
+  var gstBarHtml = po.gstNote
+    ? '<div class="pur-qt-gstbar">' + esc(po.gstNote) + '</div>'
+    : '';
+  var termsHtml = po.terms
+    ? '<div class="pur-qt-terms"><b>Terms &amp; Conditions:</b>\n' + esc(po.terms) + '</div>'
+    : '';
+
+  var pdfUiHtml = '<div class="pur-qt-sheet">' +
+    '<div class="pur-qt-company">' +
+      '<div class="pur-qt-company-name">MEDGENZ INDIA PVT. LTD.</div>' +
+      '<div class="pur-qt-company-sub">Plot No.87, 3rd Floor, Kh No.31/25, Matiyala Village, Behind DPS Dwarka Sec 3, New Delhi-110059 • www.medgenz.com • +91 9716412630</div>' +
+    '</div>' +
+    '<div class="pur-qt-meta-split">' +
+      '<div class="pur-qt-to">' + toBlock + '</div>' +
+      '<div><table class="pur-qt-kv">' +
+        '<tr><td class="pur-qt-kv-lbl">Quotation No. :</td><td><b>' + esc(po.quotationNo || "—") + '</b></td></tr>' +
+        '<tr><td class="pur-qt-kv-lbl">Date :</td><td>' + esc(po.quotationDate || "—") + '</td></tr>' +
+        '<tr><td class="pur-qt-kv-lbl">Sales Spoke :</td><td>' + esc(po.salesSpoke || lead.salesExec || "—") + '</td></tr>' +
+        '<tr><td class="pur-qt-kv-lbl">GSTIN / MSME :</td><td>07AARCM0666J1Z0 • UDYAM-DL-10-0062114</td></tr>' +
+      '</table></div>' +
+    '</div>' +
+    '<div class="pur-qt-titlebar">' + esc(sheetTitle) + '</div>' +
+    '<div class="pur-qt-table-wrap"><table class="pur-qt-table">' +
+      '<thead><tr>' +
+        '<th style="width:48px">Item No.</th>' +
+        '<th>Description / Detail of Items</th>' +
+        '<th style="width:88px">Make</th>' +
+        '<th style="width:62px">Qty.</th>' +
+        '<th style="width:64px">Unit</th>' +
+        '<th style="width:88px;text-align:right">Rate (₹)</th>' +
+        '<th style="width:98px;text-align:right">Amount (₹)</th>' +
+        '<th style="width:128px">Action / Status</th>' +
+      '</tr></thead>' +
+      '<tbody>' + tbodyHtml + summaryHtml + '</tbody>' +
+    '</table></div>' +
+    gstBarHtml + termsHtml +
+  '</div>';
+
+  listEl.innerHTML = completeBanner + pdfUiHtml;
+}
+
+function extractPurchaseProductsClick(leadRow, forceExtract, isAuto) {
+  if (!leadRow) return;
+  var listEl = document.getElementById('purchaseItemsList');
+  if (!isAuto && listEl) {
+    listEl.innerHTML = '<div class="empty-hist">⏳ Extracting products from uploaded quotation PDF via Google Drive OCR...</div>';
+  }
+  runAppsScriptAsync('extractPurchaseProductsCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: leadRow,
+    forceExtract: !!forceExtract
+  }).then(function(res) {
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
+    if (lead && res && res.purchaseOrder) {
+      lead.purchaseOrder = res.purchaseOrder;
+      if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+        SELECTED_LEAD = lead;
+        renderPurchaseDispatchCard(lead);
+      }
+      renderLeads();
+      if (!isAuto) {
+        toast(res.purchaseOrder.hasQuotation
+          ? ("✅ Extracted " + res.purchaseOrder.totalItems + " product(s) from quotation.")
+          : ("⚠️ " + (res.purchaseOrder.extractionError || "No product rows detected in quotation PDF.")));
+      }
+    }
+  }).catch(function(err) {
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
+    if (lead && SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+      if (lead.purchaseOrder) {
+        lead.purchaseOrder.pendingPdfExtraction = false;
+        lead.purchaseOrder.extractionError = err && err.message ? err.message : String(err);
+      }
+      renderPurchaseDispatchCard(lead);
+    }
+    if (!isAuto) {
+      alert("Extraction Error: " + (err && err.message ? err.message : err));
+    }
+  });
+}
+
+function dispatchPurchaseItemClick(btn) {
+  if (!btn) return;
+  var leadRow = Number(btn.getAttribute('data-lead-row'));
+  var itemKey = btn.getAttribute('data-item-key') || "";
+  var itemTitle = btn.getAttribute('data-item-title') || "this product";
+  if (!leadRow || !itemKey) return;
+
+  if (!confirm('Mark "' + itemTitle + '" as DISPATCHED?\n\n⚠️ Once pressed, this action is permanent and cannot be reverted back.')) {
+    return;
+  }
+
+  var busyKey = leadRow + "::" + itemKey;
+  if (DISPATCHING_ITEM_KEYS[busyKey]) return;
+  DISPATCHING_ITEM_KEYS[busyKey] = true;
+  btn.disabled = true;
+  btn.innerText = "Dispatching...";
+
+  var reqId = "pur_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+  runAppsScriptAsync('dispatchPurchaseItemCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: leadRow,
+    itemKey: itemKey,
+    clientRequestId: reqId
+  }).then(function(res) {
+    delete DISPATCHING_ITEM_KEYS[busyKey];
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
+    if (lead && res) {
+      if (res.purchaseOrder) lead.purchaseOrder = res.purchaseOrder;
+      if (res.updatedRemarks !== undefined) lead.remarks = res.updatedRemarks;
+      if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+        SELECTED_LEAD = lead;
+        document.getElementById('detHistory').innerHTML = buildHistory(lead.remarks);
+        renderPurchaseDispatchCard(lead);
+      }
+    }
+    if (IS_ADMIN) {
+      var pendingPurchaseCnt = ALL_LEADS.filter(function(l) {
+        return (l.status || "").toUpperCase() === "CONVERTED" && (!l.purchaseOrder || !l.purchaseOrder.allDispatched);
+      }).length;
+      var purCntBadge = document.getElementById('pendingPurchaseCount');
+      if (purCntBadge) purCntBadge.innerText = pendingPurchaseCnt;
+      if (document.getElementById('adminPurchaseView') && document.getElementById('adminPurchaseView').style.display === 'block') {
+        renderAdminPurchaseView();
+      }
+    }
+    renderLeads();
+    toast(res && res.allDispatched ? "✅ All quotation products dispatched! Ready for next stage." : "✅ Item marked Dispatched (locked).");
+  }).catch(function(err) {
+    delete DISPATCHING_ITEM_KEYS[busyKey];
+    if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+      renderPurchaseDispatchCard(SELECTED_LEAD);
+    } else {
+      btn.disabled = false;
+      btn.innerText = "Dispatched";
+    }
+    alert("Dispatch Error: " + (err && err.message ? err.message : err));
+  });
+}
+
+function openAdminPurchaseView(skipHistory) {
+  if (!IS_ADMIN) return;
+  if (CURRENT_VIEW === "list") captureListScroll();
+  showRightSubView('adminPurchaseView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('adminPurchase');
+  renderAdminPurchaseView();
+}
+
+function renderAdminPurchaseView() {
+  var listEl = document.getElementById('adminPurchaseList');
+  if (!listEl) return;
+  var filter = (document.getElementById('adminPurchaseFilter') || {}).value || "ALL";
+  var converted = ALL_LEADS.filter(function(l) {
+    return (l.status || "").toUpperCase() === "CONVERTED";
+  }).filter(function(l) {
+    var po = l.purchaseOrder || {};
+    if (filter === "PENDING") return !po.allDispatched;
+    if (filter === "DISPATCHED") return !!po.allDispatched;
+    if (filter === "NO_QUOTATION") return !po.hasQuotation;
+    return true;
+  });
+
+  if (converted.length === 0) {
+    listEl.innerHTML = '<div class="empty-hist">No converted orders match this Purchase filter.</div>';
+    return;
+  }
+
+  listEl.innerHTML = converted.map(function(l) {
+    var po = l.purchaseOrder || {};
+    var statusText = po.hasQuotation
+      ? (po.purchaseStatus + " • " + po.dispatchedCount + "/" + po.totalItems + " Dispatched")
+      : "NO ITEMIZED QUOTATION";
+    var pillBg = po.allDispatched ? "#dcfce7" : (po.dispatchedCount > 0 ? "#fef3c7" : "#eff6ff");
+    var pillTx = po.allDispatched ? "#166534" : (po.dispatchedCount > 0 ? "#92400e" : "#1d4ed8");
+    return '<div class="admin-svc-card">' +
+      '<div class="svc-box-head">' +
+        '<div><b>' + esc(l.leadName) + '</b> • ' + esc(l.hospital || "NA") +
+        '<div class="edit-view-help">' + esc(l.city || "") + ' • Scope: ' + esc(l.scopeOfWork || "—") + ' • Sales: ' + esc(l.salesExec) + '</div>' +
+        '<div class="edit-view-help">Quotation: <b>' + esc(po.quotationNo || l.quotation || "Not linked") + '</b>' +
+        (po.updatedBy ? (' • Last dispatch by ' + esc(po.updatedBy) + (po.updatedAt ? (' (' + esc(po.updatedAt) + ')') : '')) : '') +
+        '</div></div>' +
+        '<span class="svc-status-pill" style="background:' + pillBg + ';color:' + pillTx + '">' + esc(statusText) + '</span>' +
+      '</div>' +
+      '<div class="form-action-row" style="margin-top:8px">' +
+        '<button type="button" class="btn-primary" onclick="selectLeadByRow(' + l.row + ')">Open Order &amp; Dispatch Items</button>' +
+        (po.quotationPdfUrl ? ('<a href="' + esc(po.quotationPdfUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="text-decoration:none">📄 View Quote PDF</a>') : '') +
+      '</div>' +
+    '</div>';
+  }).join("");
 }
 
 // ==========================================

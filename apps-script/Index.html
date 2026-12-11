@@ -69,9 +69,21 @@
           <button type="button" class="btn-add" onclick="openAdminEditsView()">Edits (<span
               id="pendingEditCount">0</span>)</button>
           <button type="button" class="btn-analytics" onclick="openAdminDashboard()">📊 Dashboard</button>
-          <button type="button" class="btn-secondary" onclick="openAdminServiceView()">🛠 Service (<span
+          <button type="button" class="btn-secondary" id="adminPurchaseNavBtn" onclick="openAdminPurchaseView()">🛒 Purchase (<span
+              id="pendingPurchaseCount">0</span>)</button>
+          <button type="button" class="btn-secondary" id="adminServiceNavBtn" onclick="openAdminServiceView()">🛠 Service (<span
               id="unassignedServiceCount">0</span>)</button>
           <button type="button" class="btn-secondary" onclick="openAdminUsersView()">👥 Users</button>
+        </div>
+        <div class="fu-dashboard" id="purchaseDashboard" style="display:none">
+          <div class="fu-pill fu-all active" id="pur-pill-ALL" onclick="setPurchaseFilter('ALL')">All
+            Converted<span id="purCnt-ALL">0</span></div>
+          <div class="fu-pill fu-overdue" id="pur-pill-PENDING" onclick="setPurchaseFilter('PENDING')">⏳
+            Pending<span id="purCnt-PENDING">0</span></div>
+          <div class="fu-pill fu-today" id="pur-pill-PARTIAL" onclick="setPurchaseFilter('PARTIAL')">📦
+            Partial<span id="purCnt-PARTIAL">0</span></div>
+          <div class="fu-pill fu-upcoming" id="pur-pill-DISPATCHED" onclick="setPurchaseFilter('DISPATCHED')">✅
+            Dispatched<span id="purCnt-DISPATCHED">0</span></div>
         </div>
         <div class="fu-dashboard" id="salesFuDashboard">
           <div class="fu-pill fu-all active" id="pill-ALL" onclick="setFollowupFilter('ALL')">All
@@ -199,6 +211,17 @@
             <h4 style="margin:0 0 8px">📋 Site Work Timeline</h4>
             <div id="serviceLogsTimeline"><div class="empty-hist">No service logs recorded yet.</div></div>
           </div>
+        </div>
+        <div class="card" id="purchaseDispatchCard" style="display:none">
+          <div class="svc-box-head">
+            <div>
+              <h4 style="margin:0">🛒 Purchase Department — Quotation Products &amp; Dispatch</h4>
+              <p class="edit-view-help" style="margin:2px 0 0">Mark each quoted item as Dispatched. Once pressed, Dispatched cannot be reverted.</p>
+            </div>
+            <span class="svc-status-pill" id="purchaseOrderStatusBadge">PENDING</span>
+          </div>
+          <div id="purchaseQuotationMeta" class="pur-meta-bar"></div>
+          <div id="purchaseItemsList"></div>
         </div>
         <div class="card" id="salesEditFormCard">
           <div class="edit-lock-notice" id="editLockNotice" style="display:none">
@@ -573,6 +596,28 @@
         </div>
       </div>
 
+      <div id="adminPurchaseView" style="display:none">
+        <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back to Leads</button>
+        <div class="card">
+          <div class="edit-view-heading">
+            <div>
+              <h3>🛒 Purchase Department — Dispatch Queue</h3>
+              <p class="edit-view-help">All CONVERTED leads move to Purchase first. Track quotation items and irreversible product dispatch before next stage.</p>
+            </div>
+            <button type="button" class="btn-secondary" onclick="reloadLeads()">↻ Refresh</button>
+          </div>
+          <div class="toolbar-row" style="margin-bottom:12px">
+            <select id="adminPurchaseFilter" onchange="renderAdminPurchaseView()">
+              <option value="ALL">All Converted Orders</option>
+              <option value="PENDING">Pending / Partial Dispatch</option>
+              <option value="DISPATCHED">All Items Dispatched (Ready for Next Stage)</option>
+              <option value="NO_QUOTATION">Missing Itemized Quotation</option>
+            </select>
+          </div>
+          <div id="adminPurchaseList"></div>
+        </div>
+      </div>
+
       <div id="adminUsersView" style="display:none">
         <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back to Leads</button>
         <div class="card">
@@ -587,9 +632,10 @@
             <div><label for="usrEditName">Display Name:</label><input type="text" id="usrEditName" placeholder="e.g. Mr. Ramesh"></div>
             <div><label for="usrEditRole">Role:</label>
               <select id="usrEditRole">
-                <option value="SERVICE">SERVICE (Site Worker)</option>
+                <option value="PURCHASE">PURCHASE (Purchase Dept)</option>
                 <option value="STAFF">STAFF (Sales Exec)</option>
                 <option value="SENIOR">SENIOR (Closer)</option>
+                <option value="SERVICE">SERVICE (Site Worker)</option>
                 <option value="ADMIN">ADMIN</option>
               </select>
             </div>

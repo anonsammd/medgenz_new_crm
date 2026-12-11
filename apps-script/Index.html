@@ -670,16 +670,16 @@
 
           <div class="grid-2" style="margin-top:10px">
             <div>
-              <label for="qtRecipientHeader">Recipient Header (4 Editable Lines - Left Side):</label>
-              <textarea id="qtRecipientHeader" rows="4" placeholder="To,&#10;The Managing Director&#10;Hospital Name&#10;City / Address"></textarea>
+              <label for="qtRecipientHeader">Recipient Header (Editable Lines - Left Side):</label>
+              <textarea id="qtRecipientHeader" rows="5" style="resize:vertical;min-height:102px" oninput="autoSizeTextarea(this)" placeholder="To,&#10;The Managing Director&#10;Hospital Name&#10;City / Address"></textarea>
             </div>
             <div class="qt-meta-box">
               <div><span>GSTIN:</span><b>07AARCM0666J1Z0</b></div>
               <div><span>PAN No:</span><b>AARCM0666J</b></div>
               <div><span>MSME No:</span><b>UDYAM-DL-10-0062114</b></div>
               <div><span>Quotation No.:</span><b id="qtNoDisplay">MIPL/QT/2026-27/449</b></div>
-              <div><span>Date:</span><input type="text" id="qtDateInput" style="padding:3px 6px;width:130px"></div>
-              <div><span>Sales Spoke:</span><select id="qtSalesSpoke" style="width:185px"></select></div>
+              <div><span>Date:</span><input type="text" id="qtDateInput" style="padding:4px 8px;min-height:32px"></div>
+              <div><span>Sales Spoke:</span><select id="qtSalesSpoke"></select></div>
             </div>
           </div>
 
@@ -740,15 +740,15 @@
             <table class="qt-table">
               <thead>
                 <tr>
-                  <th style="width:32px;text-align:center"><input type="checkbox" id="qtSelectAllCb" title="Select all" onchange="toggleSelectAllQuotationRows(this)"></th>
-                  <th style="width:42px;text-align:center">#</th>
-                  <th>Description (Title &amp; Specs)</th>
-                  <th style="width:110px">Make</th>
-                  <th style="width:72px">Qty</th>
-                  <th style="width:76px">Unit</th>
-                  <th style="width:105px">Rate (₹)</th>
-                  <th style="width:110px;text-align:right">Amount (₹)</th>
-                  <th style="width:36px"></th>
+                  <th style="width:34px;text-align:center"><input type="checkbox" id="qtSelectAllCb" title="Select all" onchange="toggleSelectAllQuotationRows(this)"></th>
+                  <th style="width:46px;text-align:center">#</th>
+                  <th style="min-width:300px">Description (Title &amp; Specs)</th>
+                  <th style="width:130px">Make</th>
+                  <th style="width:88px">Qty</th>
+                  <th style="width:90px">Unit</th>
+                  <th style="width:125px">Rate (₹)</th>
+                  <th style="width:115px;text-align:right">Amount (₹)</th>
+                  <th style="width:38px"></th>
                 </tr>
               </thead>
               <tbody id="qtItemsBody"></tbody>
@@ -771,17 +771,12 @@
             <div id="qtTotalsSummaryLine" class="mot-calc-summary" style="margin-top:8px"></div>
           </div>
 
-          <div id="qtRevisionBanner" class="edit-lock-notice" style="display:none;margin-top:10px;margin-bottom:0;background:#eef6ff;border-color:#93c5fd">
-            <span id="qtRevisionText" style="font-weight:700;color:#0f2942"></span>
-            <button type="button" class="btn-secondary" style="min-height:30px;padding:4px 10px" onclick="cancelQuotationRevision()">✕ Cancel Revision (New Quote)</button>
-          </div>
-
           <div class="grid-2" style="margin-top:10px">
             <div><label for="qtGstNote">GST &amp; Transport Note:</label><input type="text" id="qtGstNote" value="GST and Transport Extra"></div>
             <div><label for="qtClientNameLink">Linked Client / Hospital Name:</label><input type="text" id="qtClientNameLink" placeholder="Client or Hospital name"></div>
           </div>
           <label for="qtTerms">Terms &amp; Conditions:</label>
-          <textarea id="qtTerms" rows="4"></textarea>
+          <textarea id="qtTerms" rows="5" oninput="autoSizeTextarea(this)"></textarea>
 
           <div class="form-action-row" style="margin-top:12px">
             <button type="button" class="btn-primary" id="generateQtBtn" onclick="submitQuotation(true)">Save Quotation &amp; Export PDF</button>

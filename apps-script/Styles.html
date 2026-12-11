@@ -402,6 +402,7 @@
     }
 
     input[type=text],
+    input[type=number],
     input[type=tel],
     input[type=email],
     input[type=password],
@@ -418,7 +419,13 @@
       font-family: inherit;
       background: #fff;
       color: var(--ink);
-      min-height: 38px
+      min-height: 38px;
+      max-width: 100%
+    }
+
+    textarea {
+      resize: vertical;
+      line-height: 1.45
     }
 
     input:focus,
@@ -788,20 +795,26 @@
 
     .grid-2 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 9px
     }
 
     .grid-3 {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
       gap: 9px
     }
 
     .grid-scope {
       display: grid;
-      grid-template-columns: 2fr 1fr 1fr;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
       gap: 9px
+    }
+
+    .grid-2 > div,
+    .grid-3 > div,
+    .grid-scope > div {
+      min-width: 0
     }
 
     .ss-wrap {
@@ -2233,7 +2246,16 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
+    }
+
+    .qt-meta-box > div > input,
+    .qt-meta-box > div > select,
+    .qt-meta-box > div > .qt-cselect {
+      flex: 1 1 150px;
+      max-width: 240px;
+      min-width: 130px;
     }
 
     .qt-shell select {
@@ -2357,8 +2379,8 @@
       left: 0;
       min-width: 100%;
       width: max-content;
-      max-width: min(440px, 88vw);
-      max-height: 290px;
+      max-width: min(560px, 92vw);
+      max-height: 310px;
       overflow-y: auto;
       background: #ffffff;
       border: 1.5px solid #cbd5e1;
@@ -2382,10 +2404,13 @@
       background: transparent;
       padding: 10px 12px;
       border-radius: 8px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       color: #1e293b;
       text-align: left;
+      white-space: normal;
+      line-height: 1.32;
+      word-break: break-word;
       cursor: pointer;
       transition: background .12s ease, color .12s ease;
     }
@@ -2439,7 +2464,7 @@
     .qt-table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 760px;
+      min-width: 860px;
       font-size: 12px;
     }
 
@@ -2456,7 +2481,7 @@
     .qt-table td {
       padding: 6px;
       border-bottom: 1px solid var(--line);
-      vertical-align: middle;
+      vertical-align: top;
     }
 
     .qt-table input[type="text"],
@@ -2464,10 +2489,30 @@
     .qt-table textarea {
       width: 100%;
       margin: 0;
-      padding: 5px 6px;
-      font-size: 12px;
-      border: 1px solid #d0d5dd;
+      padding: 6px 8px;
+      font-size: 12.5px;
+      min-height: 34px;
+      border: 1px solid #cfd5dd;
       border-radius: 6px;
+    }
+
+    .qt-table textarea {
+      min-height: 62px;
+      line-height: 1.42;
+      resize: vertical;
+      overflow-y: auto;
+    }
+
+    .qt-table input[type="number"]::-webkit-outer-spin-button,
+    .qt-table input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .qt-table input[type="number"] {
+      -moz-appearance: textfield;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
     }
 
     .qt-table input[type="checkbox"] {

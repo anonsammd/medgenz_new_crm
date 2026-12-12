@@ -2985,7 +2985,33 @@ function setPurchaseFilter(mode) {
   renderLeads();
 }
 
-var PUR_AUTO_EXTRACTED_ROWS = {};
+function buildPurchaseDiagnosticText(actionLabel, lead, errMsg, po) {
+  var roleLabel = IS_ADMIN ? "ADMIN" : (IS_PURCHASE ? "PURCHASE" : "USER");
+  var lines = [
+    "Purchase Module Error Report (Share screenshot with Admin/Dev)",
+    "Action: " + (actionLabel || "Purchase Operation"),
+    "Lead: #" + (lead ? lead.row : "?") + " - " + (lead ? lead.leadName : "Unknown") + (lead && lead.hospital && lead.hospital !== "NA" ? (" (" + lead.hospital + ")") : ""),
+    "Quotation: " + ((po && po.quotationNo) || (lead && lead.quotation) || "None"),
+    "User: " + (CURRENT_USER_EMAIL || "Unknown") + " (" + roleLabel + ")",
+    "Time: " + new Date().toLocaleString('en-IN'),
+    "Details: " + String(errMsg || "Unknown error")
+  ];
+  return lines.join("\n");
+}
+
+function renderPurchaseErrorBox(actionLabel, lead, errMsg, po) {
+  var roleLabel = IS_ADMIN ? "ADMIN" : (IS_PURCHASE ? "PURCHASE" : "USER");
+  return '<div class="pur-error-box" role="alert">' +
+    '<div class="pur-error-title">⚠️ ' + esc(actionLabel || "Quotation Lookup / Dispatch Notice") + '</div>' +
+    '<div>' + esc(errMsg || "Unknown error") + '</div>' +
+    '<div class="pur-error-meta">' +
+      'Lead #' + esc(lead ? lead.row : "?") + ' (' + esc(lead ? lead.leadName : "?") + ') • ' +
+      'User: ' + esc(CURRENT_USER_EMAIL || "?") + ' [' + roleLabel + '] • ' +
+      'Quote: ' + esc((po && po.quotationNo) || (lead && lead.quotation) || "None") + ' • ' +
+      esc(new Date().toLocaleString('en-IN')) +
+    '</div>' +
+  '</div>';
+}
 
 function renderPurchaseDispatchCard(lead) {
   var badge = document.getElementById('purchaseOrderStatusBadge');
@@ -2993,65 +3019,50 @@ function renderPurchaseDispatchCard(lead) {
   var listEl = document.getElementById('purchaseItemsList');
   if (!badge || !metaEl || !listEl || !lead) return;
 
-  var po = lead.purchaseOrder;
-  var pdfUrl = po && po.quotationPdfUrl ? po.quotationPdfUrl : "";
-  var pdfBtn = pdfUrl
-    ? '<a href="' + esc(pdfUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-soft btn-soft-blue" style="text-decoration:none">📄 View Quotation PDF</a>'
-    : '';
-  var hasAttachedPdf = !!(po && po.attachedPdfFileId);
-  var extractBtn = (hasAttachedPdf || (po && po.hasQuotation))
-    ? '<button type="button" class="btn-soft btn-soft-slate" onclick="extractPurchaseProductsClick(' + lead.row + ', true)">↻ Refresh / Re-extract</button>'
-    : '';
-
-  if (po && po.pendingPdfExtraction && !PUR_AUTO_EXTRACTED_ROWS[lead.row]) {
-    PUR_AUTO_EXTRACTED_ROWS[lead.row] = true;
-    badge.innerText = "EXTRACTING...";
-    badge.style.background = "#eff6ff";
-    badge.style.color = "#1d4ed8";
-    metaEl.innerHTML = '<div><b>Quotation PDF:</b> ' + esc(po.attachedPdfName || po.quotationNo || "Uploaded PDF") + '</div>' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + pdfBtn + '</div>';
-    listEl.innerHTML = '<div class="empty-hist">⏳ Extracting products from uploaded quotation PDF via Google Drive OCR...</div>';
-    extractPurchaseProductsClick(lead.row, false, true);
-    return;
-  }
-
-  if (!po || !po.hasQuotation || !Array.isArray(po.items) || po.items.length === 0) {
-    badge.innerText = (po && po.extractionError) ? "EXTRACTION CHECK" : "NO QUOTATION";
-    badge.style.background = "#fef2f2";
-    badge.style.color = "#b91c1c";
-    var methodLine = (po && po.extractionMethod) ? ('<div class="edit-view-help" style="margin-top:3px"><b>Method:</b> ' + esc(po.extractionMethod) + '</div>') : '';
-    var errLine = (po && po.extractionError)
-      ? ('<div style="margin-top:6px;color:#b91c1c;font-size:12px"><b>Note:</b> ' + esc(po.extractionError) + '</div>')
+  try {
+    var po = lead.purchaseOrder;
+    var pdfUrl = po && po.quotationPdfUrl ? po.quotationPdfUrl : "";
+    var pdfBtn = pdfUrl
+      ? '<a href="' + esc(pdfUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-soft btn-soft-blue" style="text-decoration:none">📄 View CRM Quote PDF</a>'
       : '';
-    metaEl.innerHTML = '<div><b>Quotation:</b> ' + esc((po && (po.attachedPdfName || po.quotationNo)) || lead.quotation || "Not linked") +
-      methodLine + '</div>' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + pdfBtn + extractBtn + '</div>';
-    listEl.innerHTML = '<div class="empty-hist">' +
-      (hasAttachedPdf
-        ? 'Could not auto-detect table rows from the attached PDF yet. Click <b>↻ Refresh / Re-extract</b> or verify the PDF contains readable item rows.' + errLine
-        : 'No quotation PDF or CRM Quotation items found for this converted lead yet. Upload a Quotation PDF above or create one in Quotations.') +
-      '</div>';
-    return;
-  }
+    var extractBtn = '<button type="button" class="btn-soft btn-soft-slate" onclick="extractPurchaseProductsClick(' + lead.row + ', true)">↻ Sync CRM Quotation</button>';
 
-  var pctText = po.dispatchedCount + " / " + po.totalItems + " Dispatched";
-  badge.innerText = po.purchaseStatus + " (" + pctText + ")";
-  if (po.allDispatched) {
-    badge.style.background = "#dcfce7";
-    badge.style.color = "#166534";
-  } else if (po.dispatchedCount > 0) {
-    badge.style.background = "#fef3c7";
-    badge.style.color = "#92400e";
-  } else {
-    badge.style.background = "#eff6ff";
-    badge.style.color = "#1d4ed8";
-  }
+    if (!po || !po.hasQuotation || !Array.isArray(po.items) || po.items.length === 0) {
+      var isErrStatus = !!(po && (po.purchaseStatus === "ERROR" || (po.extractionError && po.extractionError.indexOf("[PUR-NOT-FOUND]") !== 0)));
+      badge.innerText = isErrStatus ? "QUOTATION ERROR" : "NO CRM QUOTATION";
+      badge.style.background = "#fef2f2";
+      badge.style.color = "#b91c1c";
+      var methodLine = (po && po.extractionMethod)
+        ? ('<div class="edit-view-help" style="margin-top:3px"><b>Source Rule:</b> ' + esc(po.extractionMethod) + '</div>')
+        : '';
+      metaEl.innerHTML = '<div><b>Lead Quotation Ref:</b> ' + esc((po && po.quotationNo) || lead.quotation || "Not linked") +
+        methodLine + '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' + pdfBtn + extractBtn + '</div>';
+      var errText = (po && po.extractionError)
+        ? po.extractionError
+        : "No CRM-generated quotation found for this lead. Only quotations created inside CRM Quotation Maker (MIPL/QT/...) appear in Purchase.";
+      listEl.innerHTML = renderPurchaseErrorBox("Purchase Quotation Notice", lead, errText, po);
+      return;
+    }
 
-  metaEl.innerHTML = '<div><b>Quotation:</b> ' + esc(po.quotationNo || "—") +
-    (po.quotationCategory ? (' • <b>Type:</b> ' + esc(po.quotationCategory)) : '') +
-    (po.quotationDate ? (' • <b>Date:</b> ' + esc(po.quotationDate)) : '') +
-    (po.extractionMethod ? ('<div class="edit-view-help" style="margin-top:2px"><b>Extraction Method:</b> ' + esc(po.extractionMethod) + '</div>') : '') +
-    '</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + pdfBtn + extractBtn + '</div>';
+    var pctText = po.dispatchedCount + " / " + po.totalItems + " Dispatched";
+    badge.innerText = po.purchaseStatus + " (" + pctText + ")";
+    if (po.allDispatched) {
+      badge.style.background = "#dcfce7";
+      badge.style.color = "#166534";
+    } else if (po.dispatchedCount > 0) {
+      badge.style.background = "#fef3c7";
+      badge.style.color = "#92400e";
+    } else {
+      badge.style.background = "#eff6ff";
+      badge.style.color = "#1d4ed8";
+    }
+
+    metaEl.innerHTML = '<div><b>CRM Quotation:</b> ' + esc(po.quotationNo || "—") +
+      (po.quotationCategory ? (' • <b>Category:</b> ' + esc(po.quotationCategory)) : '') +
+      (po.quotationDate ? (' • <b>Date:</b> ' + esc(po.quotationDate)) : '') +
+      (po.extractionMethod ? ('<div class="edit-view-help" style="margin-top:2px"><b>Verified Source:</b> ' + esc(po.extractionMethod) + '</div>') : '') +
+      '</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + pdfBtn + extractBtn + '</div>';
 
   var completeBanner = po.allDispatched
     ? '<div class="pur-complete-banner">✅ All quotation products (' + po.dispatchedCount + '/' + po.totalItems + ') have been Dispatched! This order is ready to transfer to the next panel.</div>'
@@ -3158,13 +3169,21 @@ function renderPurchaseDispatchCard(lead) {
   '</div>';
 
   listEl.innerHTML = completeBanner + pdfUiHtml;
+  } catch (renderErr) {
+    var msg = renderErr && renderErr.message ? renderErr.message : String(renderErr);
+    badge.innerText = "RENDER ERROR";
+    badge.style.background = "#fef2f2";
+    badge.style.color = "#b91c1c";
+    listEl.innerHTML = renderPurchaseErrorBox("Purchase UI Render Exception", lead, msg, lead && lead.purchaseOrder);
+    alert(buildPurchaseDiagnosticText("Purchase UI Render Exception", lead, msg, lead && lead.purchaseOrder));
+  }
 }
 
 function extractPurchaseProductsClick(leadRow, forceExtract, isAuto) {
   if (!leadRow) return;
   var listEl = document.getElementById('purchaseItemsList');
   if (!isAuto && listEl) {
-    listEl.innerHTML = '<div class="empty-hist">⏳ Extracting products from uploaded quotation PDF via Google Drive OCR...</div>';
+    listEl.innerHTML = '<div class="empty-hist">⏳ Syncing CRM Quotation from Quotations sheet...</div>';
   }
   runAppsScriptAsync('extractPurchaseProductsCRM', {
     userEmail: CURRENT_USER_EMAIL,
@@ -3181,22 +3200,26 @@ function extractPurchaseProductsClick(leadRow, forceExtract, isAuto) {
       }
       renderLeads();
       if (!isAuto) {
-        toast(res.purchaseOrder.hasQuotation
-          ? ("✅ Extracted " + res.purchaseOrder.totalItems + " product(s) from quotation.")
-          : ("⚠️ " + (res.purchaseOrder.extractionError || "No product rows detected in quotation PDF.")));
+        if (res.purchaseOrder.hasQuotation) {
+          toast("✅ Synced " + res.purchaseOrder.totalItems + " product(s) from CRM Quotation " + (res.purchaseOrder.quotationNo || "") + ".");
+        } else {
+          var noQtMsg = res.purchaseOrder.extractionError || "No CRM Quotation found for this lead.";
+          alert(buildPurchaseDiagnosticText("Sync CRM Quotation", lead, noQtMsg, res.purchaseOrder));
+        }
       }
     }
   }).catch(function(err) {
+    var errMsg = err && err.message ? err.message : String(err);
     var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
     if (lead && SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
       if (lead.purchaseOrder) {
-        lead.purchaseOrder.pendingPdfExtraction = false;
-        lead.purchaseOrder.extractionError = err && err.message ? err.message : String(err);
+        lead.purchaseOrder.extractionError = errMsg;
+        lead.purchaseOrder.purchaseStatus = "ERROR";
       }
       renderPurchaseDispatchCard(lead);
     }
     if (!isAuto) {
-      alert("Extraction Error: " + (err && err.message ? err.message : err));
+      alert(buildPurchaseDiagnosticText("Sync CRM Quotation Failed", lead, errMsg, lead && lead.purchaseOrder));
     }
   });
 }
@@ -3251,13 +3274,19 @@ function dispatchPurchaseItemClick(btn) {
     toast(res && res.allDispatched ? "✅ All quotation products dispatched! Ready for next stage." : "✅ Item marked Dispatched (locked).");
   }).catch(function(err) {
     delete DISPATCHING_ITEM_KEYS[busyKey];
+    var errMsg = err && err.message ? err.message : String(err);
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
     if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
       renderPurchaseDispatchCard(SELECTED_LEAD);
+      var cardListEl = document.getElementById('purchaseItemsList');
+      if (cardListEl) {
+        cardListEl.insertAdjacentHTML('afterbegin', renderPurchaseErrorBox("Dispatch Failed (Screenshot & Share)", SELECTED_LEAD, errMsg, SELECTED_LEAD.purchaseOrder));
+      }
     } else {
       btn.disabled = false;
       btn.innerText = "Dispatched";
     }
-    alert("Dispatch Error: " + (err && err.message ? err.message : err));
+    alert(buildPurchaseDiagnosticText("Mark Product Dispatched Failed (Item: " + itemKey + ")", lead || SELECTED_LEAD, errMsg, (lead || SELECTED_LEAD) && (lead || SELECTED_LEAD).purchaseOrder));
   });
 }
 

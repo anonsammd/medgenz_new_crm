@@ -4859,13 +4859,20 @@
         <div class="card">
           <div class="edit-view-heading">
             <div>
-              <h3>Edits</h3>
-              <p class="edit-view-help">Review pending requests to change lead details.</p>
+              <h3>Edits &amp; Approvals</h3>
+              <p class="edit-view-help">Review pending quotation verifications and lead edit requests.</p>
             </div>
             <button type="button" class="btn-secondary" onclick="loadAdminEditRequests()">Refresh</button>
           </div>
-          <div id="adminEditRequestsList">
-            <div class="empty-hist">Loading edit requests...</div>
+          <div id="adminQuotationApprovalsWrap" hidden style="margin-bottom:16px">
+            <h4 style="margin:0 0 8px">📄 Pending Quotation Approvals <span class="edit-view-help">(Approval from either Admin or Sanjeev unlocks PDF download)</span></h4>
+            <div id="adminQuotationApprovalsList"></div>
+          </div>
+          <div id="adminLeadEditsWrap">
+            <h4 style="margin:0 0 8px">✏️ Lead &amp; Order Edit Requests</h4>
+            <div id="adminEditRequestsList">
+              <div class="empty-hist">Loading edit requests...</div>
+            </div>
           </div>
         </div>
       </div>
@@ -5256,9 +5263,12 @@
           <label for="qtTerms">Terms &amp; Conditions:</label>
           <textarea id="qtTerms" rows="5" oninput="autoSizeTextarea(this)"></textarea>
 
-          <div class="form-action-row" style="margin-top:12px">
+          <div id="qtVerificationPolicyBanner" class="edit-view-help" style="margin-top:12px;padding:8px 10px;border-radius:8px;background:#fff8dc;border:1px solid #f2c51a;color:#78350f;font-weight:600" hidden>
+            🔒 Approval Required (Sales Team): After saving, 1 approval from either <b>Admin</b> or <b>Sanjeev</b> unlocks PDF download/export for this quotation.
+          </div>
+          <div class="form-action-row" style="margin-top:10px">
             <button type="button" class="btn-primary" id="generateQtBtn" onclick="submitQuotation(true)">Save Quotation &amp; Export PDF</button>
-            <button type="button" class="btn-secondary" onclick="previewQuotationLocal()">Preview Print Format</button>
+            <button type="button" class="btn-secondary" id="previewQtDraftBtn" onclick="previewQuotationLocal()" hidden>Preview Print Format</button>
           </div>
           <div id="qtRecentList" style="margin-top:16px"></div>
         </div>
@@ -5356,7 +5366,7 @@ window.__MEDGENZ_API_ENDPOINT__ = "/.netlify/functions/crm";
 })();
 </script>
   <script>
-    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, IS_PURCHASE = false, IS_PROJECT = false, ADMIN_PROJECT_MODE = false, PAUSE_SERVICE_FLOW = false, ALLOWED_TABS = [], SIDEBAR_QUEUE_MODE = "PURCHASE", ROLE_DASH_TAB = "", PURCHASE_FILTER = "ALL", PROJECT_FILTER = "ALL", PROJECT_DETAIL_TAB = "items", ADMIN_PRJ_UPDATES_FEED = [], ADMIN_PRJ_UNSEEN_COUNT = 0, PRJ_CHAT_CACHE = {}, DEPT_CHAT_CURRENT_DEPT = "PURCHASE", DEPT_UNREAD_ALERTS = 0, DEPT_CHAT_CACHE = {}, PURCHASE_USERS = [], PROJECT_USERS = [], DISPATCHING_ITEM_KEYS = {}, ARRIVING_ITEM_KEYS = {}, PUR_DRAFT_INPUTS = {}, PUR_DRAFT_FILES = {}, PRJ_DRAFT_INPUTS = {}, PUR_EDIT_TARGET = null, PRJ_EDIT_TARGET = null, IS_SUBMITTING_PUR_EDIT = false, IS_SUBMITTING_PRJ_EDIT = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
+    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SANJEEV = false, IS_SERVICE = false, IS_PURCHASE = false, IS_PROJECT = false, ADMIN_PROJECT_MODE = false, PAUSE_SERVICE_FLOW = false, ALLOWED_TABS = [], SIDEBAR_QUEUE_MODE = "PURCHASE", ROLE_DASH_TAB = "", PURCHASE_FILTER = "ALL", PROJECT_FILTER = "ALL", PROJECT_DETAIL_TAB = "items", ADMIN_PRJ_UPDATES_FEED = [], ADMIN_PRJ_UNSEEN_COUNT = 0, PRJ_CHAT_CACHE = {}, DEPT_CHAT_CURRENT_DEPT = "PURCHASE", DEPT_UNREAD_ALERTS = 0, DEPT_CHAT_CACHE = {}, PURCHASE_USERS = [], PROJECT_USERS = [], DISPATCHING_ITEM_KEYS = {}, ARRIVING_ITEM_KEYS = {}, PUR_DRAFT_INPUTS = {}, PUR_DRAFT_FILES = {}, PRJ_DRAFT_INPUTS = {}, PUR_EDIT_TARGET = null, PRJ_EDIT_TARGET = null, IS_SUBMITTING_PUR_EDIT = false, IS_SUBMITTING_PRJ_EDIT = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {}, PENDING_QUOTATION_APPROVALS = [];
     var ALL_PERMISSION_TAB_KEYS = ["sla_alerts", "purchase", "projects", "service", "users", "dashboard", "edits", "sales_person"];
     var PERMISSION_TAB_LABELS = {
       sla_alerts: "SLA Alerts",
@@ -5380,7 +5390,43 @@ window.__MEDGENZ_API_ENDPOINT__ = "/.netlify/functions/crm";
     }
 
     function canAccessQuotationMaker() {
-      return !!(IS_ADMIN || IS_PURCHASE || hasTabPermission('sales_person') || hasTabPermission('purchase'));
+      return !!(IS_ADMIN || IS_SANJEEV || IS_PURCHASE || hasTabPermission('sales_person') || hasTabPermission('purchase'));
+    }
+
+    function canChooseSalesSpoke() {
+      return !!(IS_ADMIN || IS_SANJEEV);
+    }
+
+    function canApproveQuotations() {
+      return !!(IS_ADMIN || IS_SANJEEV);
+    }
+
+    function doesCurrentUserNeedQuoteApproval() {
+      return !(IS_ADMIN || IS_SANJEEV || IS_PURCHASE || IS_PROJECT || hasTabPermission('purchase') || hasTabPermission('projects'));
+    }
+
+    function syncQuotationApprovalUIState() {
+      var needsApproval = doesCurrentUserNeedQuoteApproval();
+      var banner = document.getElementById('qtVerificationPolicyBanner');
+      if (banner) banner.hidden = !needsApproval;
+      var draftBtn = document.getElementById('previewQtDraftBtn');
+      if (draftBtn) draftBtn.hidden = needsApproval;
+      var genBtn = document.getElementById('generateQtBtn');
+      if (genBtn && !genBtn.disabled) {
+        if (QT_REVISING_FROM) {
+          genBtn.innerText = needsApproval ? "Save Revised Quotation (Needs Approval)" : "Save Revised Quotation & Export PDF";
+        } else {
+          genBtn.innerText = needsApproval ? "Save Quotation & Request Approval" : "Save Quotation & Export PDF";
+        }
+      }
+    }
+
+    function updatePendingApprovalsBadge() {
+      var el = document.getElementById('pendingEditCount');
+      if (!el) return;
+      var editCnt = (IS_ADMIN || hasTabPermission('edits')) ? (Array.isArray(PENDING_EDIT_REQUESTS) ? PENDING_EDIT_REQUESTS.length : 0) : 0;
+      var qtCnt = canApproveQuotations() ? (Array.isArray(PENDING_QUOTATION_APPROVALS) ? PENDING_QUOTATION_APPROVALS.length : 0) : 0;
+      el.innerText = String(editCnt + qtCnt);
     }
 
     function applyTabPermissionsToUI() {
@@ -5396,7 +5442,7 @@ window.__MEDGENZ_API_ENDPOINT__ = "/.netlify/functions/crm";
       var anyTopTab = false;
       Object.keys(topTabMap).forEach(function(tabKey) {
         var btn = document.getElementById(topTabMap[tabKey]);
-        var allowed = hasTabPermission(tabKey);
+        var allowed = hasTabPermission(tabKey) || (tabKey === "edits" && IS_SANJEEV);
         if (allowed) anyTopTab = true;
         if (btn) btn.hidden = !allowed;
       });
@@ -5413,6 +5459,7 @@ window.__MEDGENZ_API_ENDPOINT__ = "/.netlify/functions/crm";
         var el = document.getElementById(id);
         if (el) el.hidden = !canQuote;
       });
+      syncQuotationApprovalUIState();
     }
     var EXTRA_FILTERS = { source: "ALL", scope: "ALL", closingMonth: "ALL", aging: "ALL", datePeriod: "ALL", dateFrom: "", dateTo: "" };
     var HISTORY_GUARD_ARMED = false;
@@ -5962,7 +6009,7 @@ window.addEventListener('popstate', function(event) {
   } else if (state.view === "newLead") {
     openNewLeadForm(true);
     return;
-  } else if (state.view === "adminEdits" && hasTabPermission('edits')) {
+  } else if (state.view === "adminEdits" && (hasTabPermission('edits') || IS_SANJEEV)) {
     openAdminEditsView(true);
     return;
   } else if (state.view === "adminDashboard" && hasTabPermission('dashboard')) {
@@ -6374,6 +6421,7 @@ function applyCRMData(res, keepRow, opts) {
   setSearchableOptions('detScope', SCOPE_OPTIONS);
   setSearchableOptions('editReqScopeOfWork', SCOPE_OPTIONS);
   IS_ADMIN = res.isAdmin;
+  IS_SANJEEV = !!res.isSanjeev || /\bsanjeev\b/i.test(res.displayName || "") || /^sanjeev@/i.test(res.userEmail || "");
   PAUSE_SERVICE_FLOW = !!res.pauseServiceFlow;
   ALLOWED_TABS = Array.isArray(res.allowedTabs)
     ? res.allowedTabs
@@ -6456,12 +6504,21 @@ function applyCRMData(res, keepRow, opts) {
       else slaNavBtn.classList.remove('sla-alert-nav-btn');
     }
   }
-  if (IS_ADMIN || hasTabPermission('edits')) {
-    if (Array.isArray(res.editRequests)) {
-      renderAdminEditRequests(res.editRequests);
-    } else {
+  if (IS_ADMIN || hasTabPermission('edits') || IS_SANJEEV) {
+    if (Array.isArray(res.pendingQuotations)) {
+      PENDING_QUOTATION_APPROVALS = res.pendingQuotations;
+      renderPendingQuotationApprovals();
+    }
+    if (IS_ADMIN || hasTabPermission('edits')) {
+      if (Array.isArray(res.editRequests)) {
+        renderAdminEditRequests(res.editRequests);
+      } else {
+        loadAdminEditRequests();
+      }
+    } else if (!Array.isArray(res.pendingQuotations)) {
       loadAdminEditRequests();
     }
+    updatePendingApprovalsBadge();
   }
   renderLeads();
   if ((IS_ADMIN || hasTabPermission('dashboard')) && document.getElementById('adminDashboardView').style.display === 'block') {
@@ -7398,7 +7455,7 @@ function submitEditRequest() {
 }
 
 function openAdminEditsView(skipHistory) {
-  if (!hasTabPermission('edits')) return;
+  if (!hasTabPermission('edits') && !IS_SANJEEV) return;
   if (CURRENT_VIEW === "list") captureListScroll();
   SELECTED_LEAD = null;
   setActiveLeadHighlight(null);
@@ -7413,13 +7470,142 @@ function closeAdminEditsView() {
 }
 
 function loadAdminEditRequests() {
-  if (!hasTabPermission('edits')) return;
-  google.script.run
-    .withSuccessHandler(renderAdminEditRequests)
-    .withFailureHandler(function(err) {
-      alert("Error loading edit requests: " + err.message);
-    })
-    .getCRMEditRequests(CURRENT_USER_EMAIL, CURRENT_SESSION_TOKEN);
+  if (!hasTabPermission('edits') && !IS_SANJEEV) return;
+  var leadEditsWrap = document.getElementById('adminLeadEditsWrap');
+  if (leadEditsWrap) leadEditsWrap.hidden = !(IS_ADMIN || hasTabPermission('edits'));
+  if (IS_ADMIN || hasTabPermission('edits')) {
+    google.script.run
+      .withSuccessHandler(renderAdminEditRequests)
+      .withFailureHandler(function(err) {
+        alert("Error loading edit requests: " + err.message);
+      })
+      .getCRMEditRequests(CURRENT_USER_EMAIL, CURRENT_SESSION_TOKEN);
+  } else {
+    renderAdminEditRequests([]);
+  }
+  if (canApproveQuotations()) {
+    runAppsScriptAsync('getPendingQuotationApprovalsCRM', {
+      userEmail: CURRENT_USER_EMAIL,
+      userPin: CURRENT_SESSION_TOKEN
+    }).then(function(res) {
+      PENDING_QUOTATION_APPROVALS = (res && Array.isArray(res.pendingQuotations)) ? res.pendingQuotations : [];
+      renderPendingQuotationApprovals();
+      updatePendingApprovalsBadge();
+    }).catch(function() { });
+  } else {
+    renderPendingQuotationApprovals();
+  }
+}
+
+function buildQuotationVerificationBadgeHtml(q) {
+  var v = (q && q.verification) || {};
+  var st = String(v.status || "PENDING").toUpperCase();
+  if (st === "APPROVED") {
+    var approvers = [];
+    if (v.adminApproved) approvers.push("Admin ✓" + (v.adminApprovedBy ? (" (" + esc(v.adminApprovedBy) + ")") : ""));
+    if (v.sanjeevApproved) approvers.push("Sanjeev ✓" + (v.sanjeevApprovedBy ? (" (" + esc(v.sanjeevApprovedBy) + ")") : ""));
+    if (!approvers.length && v.autoApprovedReason) approvers.push(esc(v.autoApprovedReason));
+    var whoTxt = approvers.length ? (" — " + approvers.join(" • ")) : "";
+    return '<span class="svc-status-pill" style="background:#dcfce7;color:#166534">✅ Approved' + whoTxt + '</span>';
+  }
+  if (st === "REJECTED") {
+    return '<span class="svc-status-pill" style="background:#fdecea;color:#b02a37">❌ Rejected' + (v.rejectedBy ? (' by ' + esc(v.rejectedBy)) : '') + '</span>';
+  }
+  return '<span class="svc-status-pill" style="background:#fef3c7;color:#92400e">⏳ Pending Approval (Needs Admin or Sanjeev)</span>';
+}
+
+function renderPendingQuotationApprovals() {
+  var wrap = document.getElementById('adminQuotationApprovalsWrap');
+  var box = document.getElementById('adminQuotationApprovalsList');
+  if (!wrap || !box) return;
+  if (!canApproveQuotations()) {
+    wrap.hidden = true;
+    return;
+  }
+  wrap.hidden = false;
+  var list = Array.isArray(PENDING_QUOTATION_APPROVALS) ? PENDING_QUOTATION_APPROVALS : [];
+  if (!list.length) {
+    box.innerHTML = '<div class="empty-hist">No quotations pending verification.</div>';
+    return;
+  }
+  box.innerHTML = list.map(function(q) {
+    var v = q.verification || {};
+    var selfApproved = (IS_ADMIN && v.adminApproved) || (IS_SANJEEV && v.sanjeevApproved);
+    var displayAmt = (q.netTotal !== undefined && q.netTotal !== null && !isNaN(q.netTotal)) ? q.netTotal : q.totalAmount;
+    return '<div class="admin-svc-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">' +
+      '<div style="min-width:220px;flex:1">' +
+        '<div><b>' + esc(q.quotationNo) + '</b> • ' + esc(q.category) + (q.clientName ? (' • <b>' + esc(q.clientName) + '</b>') : '') + '</div>' +
+        '<div class="edit-view-help">Spoke: <b>' + esc(q.salesSpoke || "—") + '</b> • ₹' + Number(displayAmt || 0).toLocaleString('en-IN') + ' • By: ' + esc(q.createdBy || "—") + '</div>' +
+        '<div style="margin-top:4px">' + buildQuotationVerificationBadgeHtml(q) + '</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<button type="button" class="btn-secondary" style="min-height:32px;padding:5px 10px" onclick="exportApprovedQuotationPdf(\'' + esc(q.quotationNo) + '\')">👁️ Review Draft</button>' +
+        (selfApproved
+          ? '<button type="button" class="btn-soft btn-soft-green" style="min-height:32px;padding:5px 10px" disabled>✓ You Approved</button>'
+          : '<button type="button" class="btn-approve" style="min-height:32px;padding:5px 10px" onclick="reviewQuotationApprovalClick(\'' + esc(q.quotationNo) + '\', \'APPROVE\')">✅ Approve</button>') +
+        '<button type="button" class="btn-reject" style="min-height:32px;padding:5px 10px" onclick="reviewQuotationApprovalClick(\'' + esc(q.quotationNo) + '\', \'REJECT\')">❌ Reject</button>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+
+function reviewQuotationApprovalClick(quotationNo, action) {
+  if (!canApproveQuotations()) return;
+  var reason = "";
+  if (action === "REJECT") {
+    reason = prompt("Enter reason for rejecting quotation " + quotationNo + ":");
+    if (reason === null) return;
+    reason = String(reason || "").trim();
+  } else {
+    if (!confirm("Approve quotation " + quotationNo + "?")) return;
+  }
+  runAppsScriptAsync('reviewQuotationApprovalCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    quotationNo: quotationNo,
+    action: action,
+    reason: reason
+  }).then(function(res) {
+    if (res && Array.isArray(res.pendingQuotations)) {
+      PENDING_QUOTATION_APPROVALS = res.pendingQuotations;
+    }
+    if (res && res.savedQuotation) {
+      QT_RECENT_QUOTATIONS = [res.savedQuotation].concat(QT_RECENT_QUOTATIONS.filter(function(x) {
+        return x && x.quotationNo !== res.savedQuotation.quotationNo;
+      }));
+    }
+    renderPendingQuotationApprovals();
+    renderRecentQuotations(QT_RECENT_QUOTATIONS);
+    updatePendingApprovalsBadge();
+    var v = res && res.savedQuotation && res.savedQuotation.verification;
+    if (v && v.status === "APPROVED") {
+      toast("✅ Quotation " + quotationNo + " approved & PDF unlocked for everyone!");
+    } else if (action === "REJECT") {
+      toast("Quotation " + quotationNo + " rejected.");
+    } else {
+      toast("Approval recorded for " + quotationNo + ".");
+    }
+  }).catch(function(err) {
+    alert("Error: " + (err && err.message ? err.message : err));
+  });
+}
+
+function exportApprovedQuotationPdf(quotationNo) {
+  runAppsScriptAsync('getApprovedQuotationPrintCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    quotationNo: quotationNo
+  }).then(function(res) {
+    if (res && res.printHtml) {
+      openPrintPreviewWindow(res.printHtml);
+    } else if (res && res.pdfUrl) {
+      window.open(res.pdfUrl, "_blank", "noopener,noreferrer");
+    } else {
+      alert("Printable quotation is not available yet.");
+    }
+  }).catch(function(err) {
+    alert(err && err.message ? err.message : String(err));
+  });
 }
 
 var PENDING_EDIT_REQUESTS = [];
@@ -7434,7 +7620,7 @@ function isOptionInList(val, opts) {
 function renderAdminEditRequests(requests) {
   requests = requests || [];
   PENDING_EDIT_REQUESTS = requests;
-  document.getElementById('pendingEditCount').innerText = requests.length;
+  updatePendingApprovalsBadge();
   var list = document.getElementById('adminEditRequestsList');
   if (requests.length === 0) {
     list.innerHTML = '<div class="empty-hist">No pending edit requests.</div>';
@@ -11245,6 +11431,7 @@ function openQuotationMaker(lead, skipHistory) {
   }
   toggleMotCalculatorVisibility();
   initEnterpriseQuotationSelects();
+  syncQuotationApprovalUIState();
   autoSizeTextarea(document.getElementById('qtRecipientHeader'));
   autoSizeTextarea(document.getElementById('qtTerms'));
   loadQuotationInit(false);
@@ -11276,13 +11463,14 @@ function loadQuotationInit(forceRefresh) {
     if (!document.getElementById('qtTerms').value.trim()) {
       document.getElementById('qtTerms').value = curCat === "MGPS" ? (QT_DEFAULT_MGPS_TERMS || res.defaultTerms || "") : (res.defaultTerms || "");
     }
-    var spokes = IS_ADMIN
+    var canSpoke = canChooseSalesSpoke();
+    var spokes = canSpoke
       ? (Array.isArray(res.salesSpokes) && res.salesSpokes.length ? res.salesSpokes : [CURRENT_USER_NAME])
       : [CURRENT_USER_NAME];
     var spSel = document.getElementById('qtSalesSpoke');
     spSel.innerHTML = spokes.map(function(n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join("");
-    spSel.disabled = !IS_ADMIN;
-    if (IS_ADMIN) {
+    spSel.disabled = !canSpoke;
+    if (canSpoke) {
       if (SELECTED_LEAD && SELECTED_LEAD.salesExec && SELECTED_LEAD.salesExec !== "Unassigned") {
         setSelectValueWithFallback('qtSalesSpoke', SELECTED_LEAD.salesExec);
       } else if (CURRENT_USER_NAME) {
@@ -12014,6 +12202,10 @@ function openPrintPreviewWindow(html) {
 }
 
 function previewQuotationLocal() {
+  if (doesCurrentUserNeedQuoteApproval()) {
+    alert("First-time approval from Admin or Sanjeev is required after saving before PDF export/print unlocks.");
+    return;
+  }
   if (QT_ITEMS.length === 0) { alert("Add at least one item first."); return; }
   openPrintPreviewWindow(buildLocalPrintHtml());
 }
@@ -12060,8 +12252,11 @@ function submitQuotation(openPrint) {
   var btn = document.getElementById('generateQtBtn');
   if (btn.disabled) return;
   var isRevision = !!QT_REVISING_FROM;
+  var needsApproval = doesCurrentUserNeedQuoteApproval();
   btn.disabled = true;
-  btn.innerText = isRevision ? "Saving Revision & Generating PDF..." : "Generating PDF & Saving...";
+  btn.innerText = needsApproval
+    ? (isRevision ? "Saving Revision for Approval..." : "Saving for Approval...")
+    : (isRevision ? "Saving Revision & Generating PDF..." : "Generating PDF & Saving...");
   if (!QT_SUBMIT_REQ_ID) {
     QT_SUBMIT_REQ_ID = "QT_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
   }
@@ -12091,7 +12286,7 @@ function submitQuotation(openPrint) {
     QT_REVISING_NEXT_NO = "";
     var revBanner = document.getElementById('qtRevisionBanner');
     if (revBanner) revBanner.style.display = "none";
-    btn.innerText = "Save Quotation & Export PDF";
+    syncQuotationApprovalUIState();
     if (res && res.nextCounter) {
       QT_COUNTER = res.nextCounter;
       document.getElementById('qtNoDisplay').innerText = QT_COUNTER.nextQuotationNo;
@@ -12100,18 +12295,29 @@ function submitQuotation(openPrint) {
       QT_RECENT_QUOTATIONS = [res.savedQuotation].concat(QT_RECENT_QUOTATIONS.filter(function(x) {
         return x && x.quotationNo !== res.savedQuotation.quotationNo;
       }));
+      if (res.savedQuotation.verification && res.savedQuotation.verification.status === "PENDING") {
+        PENDING_QUOTATION_APPROVALS = [res.savedQuotation].concat(PENDING_QUOTATION_APPROVALS.filter(function(x) {
+          return x && x.quotationNo !== res.savedQuotation.quotationNo;
+        }));
+        renderPendingQuotationApprovals();
+        updatePendingApprovalsBadge();
+      }
       renderRecentQuotations(QT_RECENT_QUOTATIONS);
     } else {
       loadQuotationInit(true);
     }
-    toast("Quotation " + (res.quotationNo || "") + " saved!" + (res.warning ? (" (" + res.warning + ")") : ""));
-    if (openPrint && res && res.printHtml) {
-      openPrintPreviewWindow(res.printHtml);
+    if (res && res.pendingVerification) {
+      toast("🔒 Quotation " + (res.quotationNo || "") + " saved! Needs 1 approval from Admin or Sanjeev to unlock PDF download.");
+    } else {
+      toast("Quotation " + (res.quotationNo || "") + " saved & approved!" + (res.warning ? (" (" + res.warning + ")") : ""));
+      if (openPrint && res && res.printHtml) {
+        openPrintPreviewWindow(res.printHtml);
+      }
     }
     if (QT_LINKED_LEAD_ROW) reloadLeads(QT_LINKED_LEAD_ROW);
   }).catch(function(err) {
     btn.disabled = false;
-    btn.innerText = QT_REVISING_FROM ? "Save Revised Quotation & Export PDF" : "Save Quotation & Export PDF";
+    syncQuotationApprovalUIState();
     alert("Error: " + (err && err.message ? err.message : err));
   });
 }
@@ -12179,7 +12385,7 @@ function editSavedQuotation(idx) {
   }
 
   document.getElementById('qtDateInput').value = q.quotationDate || formatTodayShortDate();
-  if (IS_ADMIN && q.salesSpoke) {
+  if (canChooseSalesSpoke() && q.salesSpoke) {
     setSelectValueWithFallback('qtSalesSpoke', q.salesSpoke);
   } else if (CURRENT_USER_NAME) {
     setSelectValueWithFallback('qtSalesSpoke', CURRENT_USER_NAME);
@@ -12227,8 +12433,7 @@ function editSavedQuotation(idx) {
     revText.innerText = "✏️ Editing / Revising " + QT_REVISING_FROM + " → Will save as " + QT_REVISING_NEXT_NO;
     revBanner.style.display = "flex";
   }
-  var genBtn = document.getElementById('generateQtBtn');
-  if (genBtn) genBtn.innerText = "Save Revised Quotation & Export PDF";
+  syncQuotationApprovalUIState();
 
   var makerEl = document.getElementById('quotationMakerView');
   if (makerEl && makerEl.scrollIntoView) makerEl.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -12241,8 +12446,7 @@ function cancelQuotationRevision() {
   var revBanner = document.getElementById('qtRevisionBanner');
   if (revBanner) revBanner.style.display = "none";
   document.getElementById('qtNoDisplay').innerText = QT_COUNTER.nextQuotationNo || "";
-  var genBtn = document.getElementById('generateQtBtn');
-  if (genBtn) genBtn.innerText = "Save Quotation & Export PDF";
+  syncQuotationApprovalUIState();
   toast("Switched back to New Quotation (" + (QT_COUNTER.nextQuotationNo || "") + ")");
 }
 
@@ -12305,6 +12509,25 @@ function renderRecentQuotations(list) {
         var displayAmt = (q.netTotal !== undefined && q.netTotal !== null && !isNaN(q.netTotal)) ? q.netTotal : q.totalAmount;
         var tailPart = String(q.quotationNo || "").split("/").pop() || "";
         var isRev = /^R\d+/i.test(tailPart) || /R\d+$/i.test(tailPart) || !!q.revisedFrom;
+        var v = q.verification || {};
+        var isApproved = String(v.status || "").toUpperCase() === "APPROVED";
+        var isRejected = String(v.status || "").toUpperCase() === "REJECTED";
+        var selfApproved = (IS_ADMIN && v.adminApproved) || (IS_SANJEEV && v.sanjeevApproved);
+        var actionsHtml = '';
+        if (isApproved) {
+          actionsHtml += (q.pdfUrl ? '<a class="svc-photo-link" href="' + esc(q.pdfUrl) + '" target="_blank" rel="noopener noreferrer">📄 Download PDF</a>' : '') +
+            '<button type="button" class="btn-soft btn-soft-green" style="min-height:32px;padding:5px 10px" onclick="exportApprovedQuotationPdf(\'' + esc(q.quotationNo) + '\')">🖨️ Export / Print PDF</button>';
+        } else {
+          actionsHtml += '<span class="edit-view-help" style="color:#92400e;font-weight:700">🔒 PDF Locked</span>';
+          if (canApproveQuotations()) {
+            actionsHtml += '<button type="button" class="btn-secondary" style="min-height:32px;padding:5px 10px" onclick="exportApprovedQuotationPdf(\'' + esc(q.quotationNo) + '\')">👁️ Review Draft</button>' +
+              (selfApproved && !isRejected
+                ? '<button type="button" class="btn-soft btn-soft-green" style="min-height:32px;padding:5px 10px" disabled>✓ You Approved</button>'
+                : '<button type="button" class="btn-approve" style="min-height:32px;padding:5px 10px" onclick="reviewQuotationApprovalClick(\'' + esc(q.quotationNo) + '\', \'APPROVE\')">✅ Approve</button>') +
+              '<button type="button" class="btn-reject" style="min-height:32px;padding:5px 10px" onclick="reviewQuotationApprovalClick(\'' + esc(q.quotationNo) + '\', \'REJECT\')">❌ Reject</button>';
+          }
+        }
+        actionsHtml += '<button type="button" class="btn-soft btn-soft-blue" style="min-height:32px;padding:5px 10px" onclick="editSavedQuotation(' + entry.idx + ')">✏️ Edit</button>';
         return '<div class="admin-svc-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 12px">' +
           '<div style="min-width:220px;flex:1">' +
             '<div><b>' + esc(q.quotationNo) + '</b>' +
@@ -12314,10 +12537,12 @@ function renderRecentQuotations(list) {
             '<div class="edit-view-help">' + esc(q.quotationDate) + ' • Spoke: ' + esc(q.salesSpoke) + ' • ₹' + Number(displayAmt || 0).toLocaleString('en-IN') +
               (q.revisedFrom ? (' • From: ' + esc(q.revisedFrom)) : '') +
             '</div>' +
+            '<div style="margin-top:4px">' + buildQuotationVerificationBadgeHtml(q) +
+              (isRejected && v.rejectReason ? (' <span class="edit-view-help" style="color:#b02a37">Reason: ' + esc(v.rejectReason) + '</span>') : '') +
+            '</div>' +
           '</div>' +
           '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
-            (q.pdfUrl ? '<a class="svc-photo-link" href="' + esc(q.pdfUrl) + '" target="_blank" rel="noopener noreferrer">📄 View PDF</a>' : '') +
-            '<button type="button" class="btn-soft btn-soft-blue" style="min-height:32px;padding:5px 10px" onclick="editSavedQuotation(' + entry.idx + ')">✏️ Edit</button>' +
+            actionsHtml +
           '</div>' +
         '</div>';
       }).join("");

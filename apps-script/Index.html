@@ -725,13 +725,20 @@
         <div class="card">
           <div class="edit-view-heading">
             <div>
-              <h3>Edits</h3>
-              <p class="edit-view-help">Review pending requests to change lead details.</p>
+              <h3>Edits &amp; Approvals</h3>
+              <p class="edit-view-help">Review pending quotation verifications and lead edit requests.</p>
             </div>
             <button type="button" class="btn-secondary" onclick="loadAdminEditRequests()">Refresh</button>
           </div>
-          <div id="adminEditRequestsList">
-            <div class="empty-hist">Loading edit requests...</div>
+          <div id="adminQuotationApprovalsWrap" hidden style="margin-bottom:16px">
+            <h4 style="margin:0 0 8px">📄 Pending Quotation Approvals <span class="edit-view-help">(Approval from either Admin or Sanjeev unlocks PDF download)</span></h4>
+            <div id="adminQuotationApprovalsList"></div>
+          </div>
+          <div id="adminLeadEditsWrap">
+            <h4 style="margin:0 0 8px">✏️ Lead &amp; Order Edit Requests</h4>
+            <div id="adminEditRequestsList">
+              <div class="empty-hist">Loading edit requests...</div>
+            </div>
           </div>
         </div>
       </div>
@@ -1122,9 +1129,12 @@
           <label for="qtTerms">Terms &amp; Conditions:</label>
           <textarea id="qtTerms" rows="5" oninput="autoSizeTextarea(this)"></textarea>
 
-          <div class="form-action-row" style="margin-top:12px">
+          <div id="qtVerificationPolicyBanner" class="edit-view-help" style="margin-top:12px;padding:8px 10px;border-radius:8px;background:#fff8dc;border:1px solid #f2c51a;color:#78350f;font-weight:600" hidden>
+            🔒 Approval Required (Sales Team): After saving, 1 approval from either <b>Admin</b> or <b>Sanjeev</b> unlocks PDF download/export for this quotation.
+          </div>
+          <div class="form-action-row" style="margin-top:10px">
             <button type="button" class="btn-primary" id="generateQtBtn" onclick="submitQuotation(true)">Save Quotation &amp; Export PDF</button>
-            <button type="button" class="btn-secondary" onclick="previewQuotationLocal()">Preview Print Format</button>
+            <button type="button" class="btn-secondary" id="previewQtDraftBtn" onclick="previewQuotationLocal()" hidden>Preview Print Format</button>
           </div>
           <div id="qtRecentList" style="margin-top:16px"></div>
         </div>

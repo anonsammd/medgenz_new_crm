@@ -1,5 +1,5 @@
   <script>
-    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, IS_PURCHASE = false, PAUSE_SERVICE_FLOW = false, PURCHASE_FILTER = "ALL", PURCHASE_USERS = [], DISPATCHING_ITEM_KEYS = {}, PUR_DRAFT_INPUTS = {}, PUR_EDIT_TARGET = null, IS_SUBMITTING_PUR_EDIT = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
+    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, IS_PURCHASE = false, IS_PROJECT = false, ADMIN_PROJECT_MODE = false, PAUSE_SERVICE_FLOW = false, PURCHASE_FILTER = "ALL", PROJECT_FILTER = "ALL", PROJECT_DETAIL_TAB = "items", ADMIN_PRJ_UPDATES_FEED = [], ADMIN_PRJ_UNSEEN_COUNT = 0, PRJ_CHAT_CACHE = {}, PURCHASE_USERS = [], PROJECT_USERS = [], DISPATCHING_ITEM_KEYS = {}, ARRIVING_ITEM_KEYS = {}, PUR_DRAFT_INPUTS = {}, PRJ_DRAFT_INPUTS = {}, PUR_EDIT_TARGET = null, PRJ_EDIT_TARGET = null, IS_SUBMITTING_PUR_EDIT = false, IS_SUBMITTING_PRJ_EDIT = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
     var EXTRA_FILTERS = { source: "ALL", scope: "ALL", closingMonth: "ALL", aging: "ALL", datePeriod: "ALL", dateFrom: "", dateTo: "" };
     var HISTORY_GUARD_ARMED = false;
     var LAST_ROOT_BACK_AT = 0;
@@ -477,7 +477,7 @@ function pushViewHistory(viewName, leadRow) {
   } catch (ignoreHistoryErr) { }
 }
 function showRightSubView(viewId) {
-  ["emptyView", "detailView", "newLeadView", "editRequestView", "purchaseEditRequestView", "adminEditsView", "adminDashboardView", "adminServiceView", "adminPurchaseView", "adminUsersView", "quotationMakerView"].forEach(function(id) {
+  ["emptyView", "detailView", "newLeadView", "editRequestView", "purchaseEditRequestView", "projectEditRequestView", "adminEditsView", "adminDashboardView", "adminServiceView", "adminPurchaseView", "adminProjectView", "adminUsersView", "quotationMakerView"].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.style.display = (id === viewId) ? "block" : "none";
   });
@@ -502,6 +502,10 @@ function navigateBack() {
   }
   if (CURRENT_VIEW === "purchaseEditRequest") {
     cancelPurchaseEditRequest();
+    return;
+  }
+  if (CURRENT_VIEW === "projectEditRequest") {
+    cancelProjectEditRequest();
     return;
   }
   if (CURRENT_VIEW === "list" && SELECTED_LEAD && window.innerWidth > 820) {
@@ -546,6 +550,9 @@ window.addEventListener('popstate', function(event) {
   } else if (state.view === "purchaseEditRequest" && SELECTED_LEAD && PUR_EDIT_TARGET) {
     openPurchaseEditRequestForm(null, true);
     return;
+  } else if (state.view === "projectEditRequest" && SELECTED_LEAD && PRJ_EDIT_TARGET) {
+    openProjectEditRequestForm(null, true);
+    return;
   } else if (state.view === "newLead") {
     openNewLeadForm(true);
     return;
@@ -561,10 +568,13 @@ window.addEventListener('popstate', function(event) {
   } else if (state.view === "adminPurchase" && IS_ADMIN) {
     openAdminPurchaseView(true);
     return;
+  } else if (state.view === "adminProject" && IS_ADMIN) {
+    openAdminProjectView(true);
+    return;
   } else if (state.view === "adminUsers" && IS_ADMIN) {
     openAdminUsersView(true);
     return;
-  } else if (state.view === "quotationMaker" && !IS_SERVICE && !IS_PURCHASE) {
+  } else if (state.view === "quotationMaker" && !IS_SERVICE && !IS_PURCHASE && !IS_PROJECT) {
     openQuotationMaker(null, true);
     return;
   }
@@ -954,12 +964,14 @@ function applyCRMData(res, keepRow, opts) {
   IS_ADMIN = res.isAdmin;
   IS_SERVICE = !!res.isService || res.role === "SERVICE";
   IS_PURCHASE = !!res.isPurchase || res.role === "PURCHASE";
+  IS_PROJECT = !!res.isProject || res.role === "PROJECT";
   PAUSE_SERVICE_FLOW = !!res.pauseServiceFlow;
-  var hideSalesWorkspace = IS_SERVICE || IS_PURCHASE;
+  var hideSalesWorkspace = IS_SERVICE || IS_PURCHASE || IS_PROJECT;
   SERVICE_WORK_CATEGORIES = Array.isArray(res.serviceWorkCategories) ? res.serviceWorkCategories : [];
   SERVICE_STATUS_OPTIONS = Array.isArray(res.serviceStatusOptions) ? res.serviceStatusOptions : ["ASSIGNED", "IN PROGRESS", "ON HOLD", "COMPLETED"];
   SERVICE_USERS = Array.isArray(res.serviceUsers) ? res.serviceUsers : [];
   PURCHASE_USERS = Array.isArray(res.purchaseUsers) ? res.purchaseUsers : [];
+  PROJECT_USERS = Array.isArray(res.projectUsers) ? res.projectUsers : [];
   ALL_USERS = Array.isArray(res.allUsers) ? res.allUsers : [];
   CURRENT_USER_NAME = res.displayName;
   if (res.userEmail) CURRENT_USER_EMAIL = res.userEmail;
@@ -978,6 +990,8 @@ function applyCRMData(res, keepRow, opts) {
   document.getElementById('salesFuDashboard').style.display = hideSalesWorkspace ? "none" : "grid";
   var purDash = document.getElementById('purchaseDashboard');
   if (purDash) purDash.style.display = IS_PURCHASE ? "grid" : "none";
+  var prjDash = document.getElementById('projectDashboard');
+  if (prjDash) prjDash.style.display = IS_PROJECT ? "grid" : "none";
   document.getElementById('salesFiltersRow1').style.display = hideSalesWorkspace ? "none" : "flex";
   document.getElementById('salesFiltersRow2').style.display = hideSalesWorkspace ? "none" : "flex";
   fillSelect('svcWorkCategory', SERVICE_WORK_CATEGORIES, SERVICE_WORK_CATEGORIES[0] || "Other");
@@ -997,6 +1011,14 @@ function applyCRMData(res, keepRow, opts) {
     }).length;
     var purCntBadge = document.getElementById('pendingPurchaseCount');
     if (purCntBadge) purCntBadge.innerText = pendingPurchaseCnt;
+    var pendingProjectCnt = ALL_LEADS.filter(function(l) {
+      return (l.status || "").toUpperCase() === "CONVERTED" && (!l.purchaseOrder || !l.purchaseOrder.allArrived);
+    }).length;
+    var prjCntBadge = document.getElementById('pendingProjectCount');
+    if (prjCntBadge) prjCntBadge.innerText = pendingProjectCnt;
+    ADMIN_PRJ_UPDATES_FEED = Array.isArray(res.recentProjectUpdates) ? res.recentProjectUpdates : [];
+    ADMIN_PRJ_UNSEEN_COUNT = Number(res.unseenProjectUpdatesCount || 0) || 0;
+    updateAdminPrjUnreadBadge();
     if (Array.isArray(res.editRequests)) {
       renderAdminEditRequests(res.editRequests);
     } else {
@@ -1012,6 +1034,9 @@ function applyCRMData(res, keepRow, opts) {
   }
   if (IS_ADMIN && document.getElementById('adminPurchaseView') && document.getElementById('adminPurchaseView').style.display === 'block') {
     renderAdminPurchaseView();
+  }
+  if (IS_ADMIN && document.getElementById('adminProjectView') && document.getElementById('adminProjectView').style.display === 'block') {
+    renderAdminProjectView();
   }
   if (IS_ADMIN && document.getElementById('adminUsersView').style.display === 'block') {
     renderAdminUsersList();
@@ -1281,7 +1306,7 @@ function renderLeads() {
   var cntAmcEl = document.getElementById('cnt-AMC');
   if (cntAmcEl) cntAmcEl.innerText = cntAmc;
   var amcWrap = document.getElementById('amcAlertPillWrap');
-  if (amcWrap) amcWrap.style.display = (!IS_PURCHASE && !PAUSE_SERVICE_FLOW && (cntAmc > 0 || FU_FILTER === "AMC")) ? "block" : "none";
+  if (amcWrap) amcWrap.style.display = (!IS_PURCHASE && !IS_PROJECT && !PAUSE_SERVICE_FLOW && (cntAmc > 0 || FU_FILTER === "AMC")) ? "block" : "none";
 
   var filtered = baseLeads;
   if (IS_PURCHASE) {
@@ -1305,6 +1330,27 @@ function renderLeads() {
       if (PURCHASE_FILTER === "PENDING") return !po.allDispatched && (po.dispatchedCount || 0) === 0;
       return true;
     });
+  } else if (IS_PROJECT) {
+    var prReady = 0, prPartial = 0, prArrived = 0;
+    baseLeads.forEach(function(l) {
+      var po = l.purchaseOrder || {};
+      if (po.allArrived) prArrived++;
+      else if ((po.arrivedCount || 0) > 0) prPartial++;
+      else if ((po.dispatchedCount || 0) > 0) prReady++;
+    });
+    var setPrjTxt = function(id, v) { var el = document.getElementById(id); if (el) el.innerText = v; };
+    setPrjTxt('prjCnt-ALL', baseLeads.length);
+    setPrjTxt('prjCnt-READY', prReady);
+    setPrjTxt('prjCnt-PARTIAL', prPartial);
+    setPrjTxt('prjCnt-ARRIVED', prArrived);
+    filtered = baseLeads.filter(function(l) {
+      var po = l.purchaseOrder || {};
+      if (PROJECT_FILTER === "ALL") return true;
+      if (PROJECT_FILTER === "ARRIVED") return !!po.allArrived;
+      if (PROJECT_FILTER === "PARTIAL") return !po.allArrived && (po.arrivedCount || 0) > 0;
+      if (PROJECT_FILTER === "READY") return !po.allArrived && (po.arrivedCount || 0) === 0 && (po.dispatchedCount || 0) > 0;
+      return true;
+    });
   } else {
     filtered = baseLeads.filter(function(l) {
       if (FU_FILTER === "ALL") return true;
@@ -1318,12 +1364,18 @@ function renderLeads() {
   }
 
   var totalAmt = 0;
-  filtered.forEach(function(l) {
-    var num = parseFloat((l.amount || "0").toString().replace(/[^0-9.]/g, ""));
-    if (!isNaN(num)) totalAmt += num;
-  });
-  document.getElementById('filteredCountText').innerText = "Showing: " + filtered.length + " Leads";
-  document.getElementById('filteredAmountText').innerText = "Total: ₹" + totalAmt.toLocaleString('en-IN');
+  if (!IS_PROJECT) {
+    filtered.forEach(function(l) {
+      var num = parseFloat((l.amount || "0").toString().replace(/[^0-9.]/g, ""));
+      if (!isNaN(num)) totalAmt += num;
+    });
+  }
+  document.getElementById('filteredCountText').innerText = "Showing: " + filtered.length + (IS_PROJECT ? " Orders" : " Leads");
+  var filtAmtEl = document.getElementById('filteredAmountText');
+  if (filtAmtEl) {
+    filtAmtEl.style.display = IS_PROJECT ? "none" : "";
+    filtAmtEl.innerText = IS_PROJECT ? "" : ("Total: ₹" + totalAmt.toLocaleString('en-IN'));
+  }
   updateActiveFilterBars(filtered.length);
 
   var listEl = document.getElementById('leadList');
@@ -1334,7 +1386,7 @@ function renderLeads() {
   listEl.innerHTML = filtered.map(function(l) {
     var isAct = SELECTED_LEAD && SELECTED_LEAD.row === l.row ? ' active' : '';
     var stClass = 'st-' + (l.status || 'WARM').replace(/[^A-Za-z0-9_-]/g, '');
-    var amtHtml = (l.amount && l.amount !== "0") ? ' • <span class="amt-tag">₹' + esc(l.amount) + '</span>' : '';
+    var amtHtml = (!IS_PROJECT && l.amount && l.amount !== "0") ? ' • <span class="amt-tag">₹' + esc(l.amount) + '</span>' : '';
     var c = personColor(l.salesExec);
     var fuHtml = "";
     if (l.nextFollowup) {
@@ -1348,12 +1400,25 @@ function renderLeads() {
     var scopeHtml = scopeParts ? '<div class="lead-scope">🛠 ' + esc(scopeParts) + '</div>' : '';
     var svcBadgeHtml = '';
     if ((l.status || "").toUpperCase() === "CONVERTED") {
-      if (IS_PURCHASE || PAUSE_SERVICE_FLOW) {
+      if (IS_PROJECT) {
+        var poPrj = l.purchaseOrder;
+        var chatCntTxt = l.projectDailyCount ? (' • 💬 ' + l.projectDailyCount) : '';
+        if (poPrj && poPrj.allArrived) {
+          svcBadgeHtml = '<div class="lead-scope" style="color:#0f766e">✅ All Site Arrivals Confirmed (' + poPrj.arrivedCount + '/' + poPrj.totalItems + ')' + chatCntTxt + '</div>';
+        } else if (poPrj && poPrj.hasQuotation) {
+          svcBadgeHtml = '<div class="lead-scope" style="color:#0369a1">🏗️ ' + esc(poPrj.quotationNo || "Order") + ' • ' + (poPrj.dispatchedCount || 0) + '/' + poPrj.totalItems + ' Dispatched • ' + (poPrj.arrivedCount || 0) + '/' + poPrj.totalItems + ' Arrived' + chatCntTxt + '</div>';
+        } else {
+          svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🏗️ Project Order • Pending CRM Quotation Items' + chatCntTxt + '</div>';
+        }
+      } else if (IS_PURCHASE || PAUSE_SERVICE_FLOW) {
         var po = l.purchaseOrder;
-        if (po && po.allDispatched) {
-          svcBadgeHtml = '<div class="lead-scope" style="color:#166534">✅ Purchase Dispatched (' + po.dispatchedCount + '/' + po.totalItems + ') • Ready for Next Stage</div>';
+        var arrSuffix = (po && po.hasQuotation) ? (' • 🏗️ ' + (po.arrivedCount || 0) + '/' + po.totalItems + ' Arrived') : '';
+        if (po && po.allArrived) {
+          svcBadgeHtml = '<div class="lead-scope" style="color:#0f766e">✅ Dispatched &amp; Arrived at Site (' + po.arrivedCount + '/' + po.totalItems + ')</div>';
+        } else if (po && po.allDispatched) {
+          svcBadgeHtml = '<div class="lead-scope" style="color:#166534">✅ Purchase Dispatched (' + po.dispatchedCount + '/' + po.totalItems + ') • Ready for Project' + arrSuffix + '</div>';
         } else if (po && po.hasQuotation) {
-          svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🛒 ' + esc(po.quotationNo || "Quote") + ' • ' + po.dispatchedCount + '/' + po.totalItems + ' Dispatched</div>';
+          svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🛒 ' + esc(po.quotationNo || "Quote") + ' • ' + po.dispatchedCount + '/' + po.totalItems + ' Dispatched' + arrSuffix + '</div>';
         } else {
           svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🛒 Purchase Queue • Pending Quotation Items</div>';
         }
@@ -1378,13 +1443,42 @@ function renderLeads() {
 }
 
 function selectLeadByRow(row) {
+  ADMIN_PROJECT_MODE = false;
   var lead = ALL_LEADS.find(function(l) { return l.row === row; });
   if (lead) selectLead(lead);
+}
+
+function selectLeadFromProjectPanel(row, targetTab) {
+  ADMIN_PROJECT_MODE = true;
+  PROJECT_DETAIL_TAB = targetTab || "items";
+  var lead = ALL_LEADS.find(function(l) { return l.row === row; });
+  if (lead) selectLead(lead);
+}
+
+function exitAdminProjectMode() {
+  if (!IS_ADMIN || !SELECTED_LEAD) return;
+  ADMIN_PROJECT_MODE = false;
+  selectLead(SELECTED_LEAD, true, true);
+}
+
+function isEffectiveProjectMode() {
+  return IS_PROJECT || (IS_ADMIN && ADMIN_PROJECT_MODE);
+}
+
+function scrubProjectPrices(str) {
+  var src = String(str || "");
+  if (!isEffectiveProjectMode() || !src) return src;
+  return src
+    .replace(/\[File:\s*([^\]]*?(?:MIPL[-_\/]QT|QUOTATION|QUOTE|\bQ[-_ ]\d+|PROFORMA|ESTIMATE|COMMERCIAL|PRICE|RATE|BOQ)[^\]]*?)\s*(?:->|\|)\s*https?:\/\/[^\]\s]+\s*\]/ig, "[Commercial/Quotation Document hidden for Project role]")
+    .replace(/(?:₹|Rs\.?|INR)\s*[0-9,]+(?:\.[0-9]+)?(?:\s*(?:Lakh|Lakhs|Cr|Crore|Crores))?/ig, "[Price Hidden]")
+    .replace(/(?:Deal\s*Amount|Total\s*(?:Amount|Value|Price|Cost)|Sub\s*Total|Grand\s*Total|Unit\s*(?:Price|Rate)|Quoted\s*(?:Price|Rate|Amount)|Price|Rate|Amount|Cost|Budget)\s*:?\s*(?:₹|Rs\.?|INR)?\s*[0-9,]+(?:\.[0-9]+)?(?:\s*(?:Lakh|Lakhs|Cr|Crore|Crores|\/-))?/ig, "[Price Hidden]")
+    .replace(/\b[0-9,]{2,}(?:\.[0-9]+)?\s*\/-/g, "[Price Hidden]");
 }
 
 // History ko entries mein todna aur har person ke colour mein dikhana
 function buildHistory(text) {
   var legend = document.getElementById('histLegend');
+  if (isEffectiveProjectMode()) text = scrubProjectPrices(text);
   if (!text) { legend.innerHTML = ""; return '<div class="empty-hist">Abhi tak koi conversation nahi hai.</div>'; }
   var entries = [];
   text.split("\n").forEach(function(line) {
@@ -1452,29 +1546,47 @@ function selectLead(lead, keepScroll, skipHistory) {
 
   setBadge('detExecBadge', "Exec: ", lead.salesExec);
   setBadge('detSeniorBadge', "Senior: ", lead.assignedTo);
+  var effPrj = isEffectiveProjectMode();
+  var detQtBtn = document.getElementById('detMakeQuoteBtn');
+  if (detQtBtn) detQtBtn.style.display = (IS_SERVICE || IS_PURCHASE || effPrj) ? "none" : "inline-block";
   var qtyUnitDisplay = [lead.qty, lead.unit].filter(Boolean).join(" ") || "—";
-  var extraStats = "";
-  if (lead.quotation && lead.quotation.toUpperCase() !== "NA") {
-    extraStats += '<div class="stat wide"><small>📄 Quotation</small><b>' + esc(lead.quotation) + '</b></div>';
+  if (effPrj) {
+    var poStat = lead.purchaseOrder || {};
+    var prjQRef = scrubProjectPrices(poStat.quotationNo || lead.quotation || "—");
+    var prjDispTxt = poStat.hasQuotation ? ((poStat.dispatchedCount || 0) + " / " + poStat.totalItems + " Dispatched") : "Pending Quotation";
+    var prjArrTxt = poStat.hasQuotation ? ((poStat.arrivedCount || 0) + " / " + poStat.totalItems + " Arrived") : "0 / 0";
+    document.getElementById('detStats').innerHTML =
+      '<div class="stat"><small>📅 Order Date</small><b>' + esc(lead.leadDate || "—") + '</b></div>' +
+      '<div class="stat"><small>📦 Qty / Unit</small><b>' + esc(qtyUnitDisplay) + '</b></div>' +
+      '<div class="stat wide"><small>🛠 Scope of Work</small><b>' + esc(lead.scopeOfWork || "—") + '</b></div>' +
+      '<div class="stat"><small>📄 Order Ref</small><b>' + esc(prjQRef) + '</b></div>' +
+      '<div class="stat"><small>🛒 Purchase Status</small><b>' + esc(prjDispTxt) + '</b></div>' +
+      '<div class="stat"><small>🏗️ Site Arrival</small><b>' + esc(prjArrTxt) + '</b></div>' +
+      '<div class="stat"><small>💬 Daily Updates</small><b>' + esc(String(lead.projectDailyCount || 0)) + ' Messages</b></div>';
+  } else {
+    var extraStats = "";
+    if (lead.quotation && lead.quotation.toUpperCase() !== "NA") {
+      extraStats += '<div class="stat wide"><small>📄 Quotation</small><b>' + esc(lead.quotation) + '</b></div>';
+    }
+    if (lead.closingMonth) {
+      extraStats += '<div class="stat"><small>🗓 Closing Month</small><b>' + esc(lead.closingMonth) + '</b></div>';
+    }
+    if (lead.followupStatus) {
+      extraStats += '<div class="stat wide"><small>📌 Follow-up Status</small><b>' + esc(lead.followupStatus) + '</b></div>';
+    }
+    document.getElementById('detStats').innerHTML =
+      '<div class="stat"><small>📅 Lead Date</small><b>' + esc(lead.leadDate || "—") + '</b></div>' +
+      '<div class="stat"><small>⏳ Days Lapsed</small><b>' + esc(daysText(lead.daysLapsed)) + '</b></div>' +
+      '<div class="stat"><small>💬 Last Interaction</small><b>' + esc(lead.lastInteraction || "—") + '</b></div>' +
+      '<div class="stat"><small>📞 Last Called</small><b>' + esc(lead.lastCalled === "" || lead.lastCalled == null ? "—" : daysText(lead.lastCalled) + (isNaN(parseInt(lead.lastCalled, 10)) ? "" : " ago")) + '</b></div>' +
+      '<div class="stat"><small>📥 Lead Came From</small>' + sourceChip(lead.source) + '</div>' +
+      '<div class="stat wide"><small>🛠 Scope of Work</small><b>' + esc(lead.scopeOfWork || "—") + '</b></div>' +
+      '<div class="stat"><small>📦 Qty / Unit</small><b>' + esc(qtyUnitDisplay) + '</b></div>' +
+      extraStats;
   }
-  if (lead.closingMonth) {
-    extraStats += '<div class="stat"><small>🗓 Closing Month</small><b>' + esc(lead.closingMonth) + '</b></div>';
-  }
-  if (lead.followupStatus) {
-    extraStats += '<div class="stat wide"><small>📌 Follow-up Status</small><b>' + esc(lead.followupStatus) + '</b></div>';
-  }
-  document.getElementById('detStats').innerHTML =
-    '<div class="stat"><small>📅 Lead Date</small><b>' + esc(lead.leadDate || "—") + '</b></div>' +
-    '<div class="stat"><small>⏳ Days Lapsed</small><b>' + esc(daysText(lead.daysLapsed)) + '</b></div>' +
-    '<div class="stat"><small>💬 Last Interaction</small><b>' + esc(lead.lastInteraction || "—") + '</b></div>' +
-    '<div class="stat"><small>📞 Last Called</small><b>' + esc(lead.lastCalled === "" || lead.lastCalled == null ? "—" : daysText(lead.lastCalled) + (isNaN(parseInt(lead.lastCalled, 10)) ? "" : " ago")) + '</b></div>' +
-    '<div class="stat"><small>📥 Lead Came From</small>' + sourceChip(lead.source) + '</div>' +
-    '<div class="stat wide"><small>🛠 Scope of Work</small><b>' + esc(lead.scopeOfWork || "—") + '</b></div>' +
-    '<div class="stat"><small>📦 Qty / Unit</small><b>' + esc(qtyUnitDisplay) + '</b></div>' +
-    extraStats;
   document.getElementById('detPhone').value = lead.phone || "";
   document.getElementById('detEmail').value = lead.clientEmail || "";
-  document.getElementById('detAmount').value = lead.amount || "";
+  document.getElementById('detAmount').value = isEffectiveProjectMode() ? "" : (lead.amount || "");
   document.getElementById('detCity').value = lead.city || "";
   document.getElementById('detMapLocation').value = HAS_MAP_COL ? (lead.mapLocation || "") : "";
   document.getElementById('detStatus').value = lead.status;
@@ -1527,7 +1639,7 @@ function selectLead(lead, keepScroll, skipHistory) {
 
   var purCard = document.getElementById('purchaseDispatchCard');
   if (purCard) {
-    if ((IS_PURCHASE || IS_ADMIN) && isConverted) {
+    if ((IS_PURCHASE || IS_PROJECT || IS_ADMIN) && isConverted) {
       purCard.style.display = "block";
       renderPurchaseDispatchCard(lead);
     } else {
@@ -1535,8 +1647,40 @@ function selectLead(lead, keepScroll, skipHistory) {
     }
   }
 
+  var prjChatCard = document.getElementById('projectDailyChatCard');
+  var prjTabsEl = document.getElementById('projectSectionTabs');
+  var histCard = document.getElementById('leadHistoryCard');
+  var showProjectWorkspace = (IS_PROJECT || IS_ADMIN) && isConverted;
+  if (prjChatCard) {
+    if (showProjectWorkspace) {
+      prjChatCard.style.display = "block";
+      var chatDateEl = document.getElementById('prjChatDate');
+      if (chatDateEl && !chatDateEl.value) chatDateEl.value = getTodayIso();
+      var chatFilesEl = document.getElementById('prjChatFiles');
+      if (chatFilesEl) chatFilesEl.value = "";
+      var selFilesEl = document.getElementById('prjChatSelectedFiles');
+      if (selFilesEl) selFilesEl.innerHTML = "";
+      var stChatEl = document.getElementById('prjChatUploadStatus');
+      if (stChatEl) stChatEl.innerText = "";
+      var tabCntEl = document.getElementById('prjChatTabCnt');
+      if (tabCntEl) tabCntEl.innerText = String(lead.projectDailyCount || 0);
+      loadProjectDailyChat(lead.row);
+    } else {
+      prjChatCard.style.display = "none";
+    }
+  }
+  if (prjTabsEl) {
+    if (isEffectiveProjectMode() && isConverted) {
+      prjTabsEl.style.display = "flex";
+      setProjectDetailTab(PROJECT_DETAIL_TAB || "items");
+    } else {
+      prjTabsEl.style.display = "none";
+      if (histCard) histCard.style.display = "block";
+    }
+  }
+
   var salesFormCard = document.getElementById('salesEditFormCard');
-  if (salesFormCard) salesFormCard.style.display = (IS_SERVICE || IS_PURCHASE) ? "none" : "block";
+  if (salesFormCard) salesFormCard.style.display = (IS_SERVICE || IS_PURCHASE || isEffectiveProjectMode()) ? "none" : "block";
 
   var svcAssignBox = document.getElementById('adminServiceAssignBox');
   if (svcAssignBox) {
@@ -1784,7 +1928,38 @@ function renderAdminEditRequests(requests) {
     dispatchNote: "Dispatch Note",
     dispatchStatus: "Dispatch Status"
   };
+  var PRJ_EDIT_LABELS = {
+    arrivalDate: "Arrival Date",
+    arrivalNote: "Site Receiving Note",
+    arrivalStatus: "Site Arrival Status"
+  };
   list.innerHTML = requests.map(function(request, idx) {
+    var isProjectReq = request.requestType === "PROJECT_ITEM_EDIT" || (request.changes && request.changes.__type === "PROJECT_ITEM_EDIT");
+    if (isProjectReq) {
+      var prjFields = ["arrivalDate", "arrivalNote", "arrivalStatus"];
+      var prjChangesHtml = prjFields.filter(function(f) {
+        return request.changes[f] !== undefined;
+      }).map(function(f) {
+        var lbl = PRJ_EDIT_LABELS[f] || f;
+        var prevV = (request.previousValues && request.previousValues[f]) ? esc(request.previousValues[f]) : '<em>(blank)</em>';
+        var nextV = request.changes[f] === "" ? '<em>(blank)</em>' : esc(request.changes[f]);
+        return '<div><b>' + esc(lbl) + ':</b> ' + prevV + ' &rarr; ' + nextV + '</div>';
+      }).join('');
+      return '<div class="edit-request-card" style="border-left:4px solid #0d9488">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+          '<b>🏗️ ' + esc(request.leadName || "Lead") + ' <span class="svc-status-pill" style="background:#f0fdfa;color:#0f766e">Project Edit</span></b>' +
+          '<span style="font-size:11px;color:#475569">Quote: <b>' + esc(request.changes.quotationNo || "—") + '</b></span>' +
+        '</div>' +
+        '<div style="font-size:12px;margin:4px 0;color:#0f2942"><b>Product:</b> ' + esc(request.changes.itemTitle || request.changes.itemKey || "Item") + '</div>' +
+        '<div class="edit-request-meta">Requested by ' + esc(request.requestedBy) + ' • ' + esc(request.requestedAt) + '</div>' +
+        '<div class="edit-request-changes">' + prjChangesHtml +
+          (request.changes.reason ? ('<div style="margin-top:4px"><b>Reason:</b> ' + esc(request.changes.reason) + '</div>') : '') +
+        '</div>' +
+        '<div class="edit-request-actions">' +
+          '<button type="button" class="btn-approve" onclick="reviewEditRequest(' + idx + ', \'APPROVE\')">Approve &amp; Save to Excel</button>' +
+          '<button type="button" class="btn-reject" onclick="reviewEditRequest(' + idx + ', \'REJECT\')">Reject</button>' +
+        '</div></div>';
+    }
     var isPurchaseReq = request.requestType === "PURCHASE_ITEM_EDIT" || (request.changes && request.changes.__type === "PURCHASE_ITEM_EDIT");
     if (isPurchaseReq) {
       var purFields = ["plannedDate", "dispatchDate", "dispatchNote", "dispatchStatus"];
@@ -3000,6 +3175,7 @@ function saveAdminUser() {
       ALL_USERS = res.users;
       SERVICE_USERS = ALL_USERS.filter(function(u) { return u.active && u.role === "SERVICE"; });
       PURCHASE_USERS = ALL_USERS.filter(function(u) { return u.active && u.role === "PURCHASE"; });
+      PROJECT_USERS = ALL_USERS.filter(function(u) { return u.active && u.role === "PROJECT"; });
     }
     document.getElementById('usrEditPin').value = "";
     renderAdminUsersList();
@@ -3025,11 +3201,23 @@ function setPurchaseFilter(mode) {
   renderLeads();
 }
 
+function setProjectFilter(mode) {
+  PROJECT_FILTER = mode || "ALL";
+  ["ALL", "READY", "PARTIAL", "ARRIVED"].forEach(function(m) {
+    var el = document.getElementById("prj-pill-" + m);
+    if (el) el.classList.remove("active");
+  });
+  var activeEl = document.getElementById("prj-pill-" + PROJECT_FILTER);
+  if (activeEl) activeEl.classList.add("active");
+  renderLeads();
+}
+
 function buildPurchaseDiagnosticText(actionLabel, lead, errMsg, po) {
-  var roleLabel = IS_ADMIN ? "ADMIN" : (IS_PURCHASE ? "PURCHASE" : "USER");
+  var roleLabel = IS_ADMIN ? "ADMIN" : (IS_PROJECT ? "PROJECT" : (IS_PURCHASE ? "PURCHASE" : "USER"));
+  var moduleTitle = IS_PROJECT ? "Project Site Module Error Report" : "Purchase Module Error Report";
   var lines = [
-    "Purchase Module Error Report (Share screenshot with Admin/Dev)",
-    "Action: " + (actionLabel || "Purchase Operation"),
+    moduleTitle + " (Share screenshot with Admin/Dev)",
+    "Action: " + (actionLabel || "Order Operation"),
     "Lead: #" + (lead ? lead.row : "?") + " - " + (lead ? lead.leadName : "Unknown") + (lead && lead.hospital && lead.hospital !== "NA" ? (" (" + lead.hospital + ")") : ""),
     "Quotation: " + ((po && po.quotationNo) || (lead && lead.quotation) || "None"),
     "User: " + (CURRENT_USER_EMAIL || "Unknown") + " (" + roleLabel + ")",
@@ -3040,9 +3228,9 @@ function buildPurchaseDiagnosticText(actionLabel, lead, errMsg, po) {
 }
 
 function renderPurchaseErrorBox(actionLabel, lead, errMsg, po) {
-  var roleLabel = IS_ADMIN ? "ADMIN" : (IS_PURCHASE ? "PURCHASE" : "USER");
+  var roleLabel = IS_ADMIN ? "ADMIN" : (IS_PROJECT ? "PROJECT" : (IS_PURCHASE ? "PURCHASE" : "USER"));
   return '<div class="pur-error-box" role="alert">' +
-    '<div class="pur-error-title">⚠️ ' + esc(actionLabel || "Quotation Lookup / Dispatch Notice") + '</div>' +
+    '<div class="pur-error-title">⚠️ ' + esc(actionLabel || "Quotation Lookup / Tracking Notice") + '</div>' +
     '<div>' + esc(errMsg || "Unknown error") + '</div>' +
     '<div class="pur-error-meta">' +
       'Lead #' + esc(lead ? lead.row : "?") + ' (' + esc(lead ? lead.leadName : "?") + ') • ' +
@@ -3057,15 +3245,35 @@ function renderPurchaseDispatchCard(lead) {
   var badge = document.getElementById('purchaseOrderStatusBadge');
   var metaEl = document.getElementById('purchaseQuotationMeta');
   var listEl = document.getElementById('purchaseItemsList');
+  var cardTitleEl = document.getElementById('purCardTitle');
+  var cardSubEl = document.getElementById('purCardSubtitle');
   if (!badge || !metaEl || !listEl || !lead) return;
 
+  var isProjectView = isEffectiveProjectMode();
+  var po = lead.purchaseOrder;
+  var hidePrices = isProjectView || !!(po && po.pricesHidden);
+
+  if (cardTitleEl) {
+    cardTitleEl.innerText = isProjectView
+      ? "🏗️ Project Department — Site Arrival Tracking (No Pricing)"
+      : (IS_ADMIN ? "🛒 Purchase Dispatch & 🏗️ Project Site Arrival" : "🛒 Purchase Department — Quotation Products & Dispatch");
+  }
+  if (cardSubEl) {
+    cardSubEl.innerHTML = isProjectView
+      ? ("Once Purchase dispatches a product, enter Arrival Date &amp; Site Note and press Arrived. Locked once pressed; edits require Admin approval." +
+          (IS_ADMIN ? ' <button type="button" class="btn-soft btn-soft-slate" style="margin-left:6px" onclick="exitAdminProjectMode()">🔓 Switch to Admin Purchase View (With Prices)</button>' : ''))
+      : (IS_ADMIN
+        ? "Purchase fills dates/notes to lock Dispatch; Project confirms Arrived at site after Dispatch. Post-lock edits arrive in Admin Edits."
+        : "Fill Will Dispatch Date, Dispatched Date, and Dispatch Note for each product before pressing Dispatched. Changes after dispatch require Admin edit approval.");
+  }
+
   try {
-    var po = lead.purchaseOrder;
-    var pdfUrl = po && po.quotationPdfUrl ? po.quotationPdfUrl : "";
+    var pdfUrl = (!hidePrices && po && po.quotationPdfUrl) ? po.quotationPdfUrl : "";
     var pdfBtn = pdfUrl
       ? '<a href="' + esc(pdfUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-soft btn-soft-blue" style="text-decoration:none">📄 View CRM Quote PDF</a>'
       : '';
-    var extractBtn = '<button type="button" class="btn-soft btn-soft-slate" onclick="extractPurchaseProductsClick(' + lead.row + ', true)">↻ Sync CRM Quotation</button>';
+    var extractLabel = isProjectView ? "↻ Sync Order Items" : "↻ Sync CRM Quotation";
+    var extractBtn = '<button type="button" class="btn-soft btn-soft-slate" onclick="extractPurchaseProductsClick(' + lead.row + ', true)">' + extractLabel + '</button>';
 
     if (!po || !po.hasQuotation || !Array.isArray(po.items) || po.items.length === 0) {
       var isErrStatus = !!(po && (po.purchaseStatus === "ERROR" || (po.extractionError && po.extractionError.indexOf("[PUR-NOT-FOUND]") !== 0)));
@@ -3080,22 +3288,38 @@ function renderPurchaseDispatchCard(lead) {
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' + pdfBtn + extractBtn + '</div>';
       var errText = (po && po.extractionError)
         ? po.extractionError
-        : "No CRM-generated quotation found for this lead. Only quotations created inside CRM Quotation Maker (MIPL/QT/...) appear in Purchase.";
-      listEl.innerHTML = renderPurchaseErrorBox("Purchase Quotation Notice", lead, errText, po);
+        : "No CRM-generated quotation found for this lead. Only quotations created inside CRM Quotation Maker (MIPL/QT/...) appear here.";
+      listEl.innerHTML = renderPurchaseErrorBox(isProjectView ? "Project Quotation Notice" : "Purchase Quotation Notice", lead, errText, po);
       return;
     }
 
-    var pctText = po.dispatchedCount + " / " + po.totalItems + " Dispatched";
-    badge.innerText = po.purchaseStatus + " (" + pctText + ")";
-    if (po.allDispatched) {
-      badge.style.background = "#dcfce7";
-      badge.style.color = "#166534";
-    } else if (po.dispatchedCount > 0) {
-      badge.style.background = "#fef3c7";
-      badge.style.color = "#92400e";
+    if (isProjectView) {
+      var arrivedCnt = Number(po.arrivedCount || 0);
+      var prjStatusText = (po.projectStatus || "WAITING_DISPATCH").replace(/_/g, " ");
+      badge.innerText = prjStatusText + " (" + arrivedCnt + " / " + po.totalItems + " Arrived)";
+      if (po.allArrived) {
+        badge.style.background = "#dcfce7";
+        badge.style.color = "#166534";
+      } else if (arrivedCnt > 0 || (po.dispatchedCount || 0) > 0) {
+        badge.style.background = "#e0f2fe";
+        badge.style.color = "#0369a1";
+      } else {
+        badge.style.background = "#fef3c7";
+        badge.style.color = "#92400e";
+      }
     } else {
-      badge.style.background = "#eff6ff";
-      badge.style.color = "#1d4ed8";
+      var pctText = po.dispatchedCount + " / " + po.totalItems + " Dispatched";
+      badge.innerText = po.purchaseStatus + " (" + pctText + ")" + (IS_ADMIN ? (" • " + (po.arrivedCount || 0) + " Arrived") : "");
+      if (po.allDispatched) {
+        badge.style.background = "#dcfce7";
+        badge.style.color = "#166534";
+      } else if (po.dispatchedCount > 0) {
+        badge.style.background = "#fef3c7";
+        badge.style.color = "#92400e";
+      } else {
+        badge.style.background = "#eff6ff";
+        badge.style.color = "#1d4ed8";
+      }
     }
 
     metaEl.innerHTML = '<div><b>CRM Quotation:</b> ' + esc(po.quotationNo || "—") +
@@ -3104,138 +3328,232 @@ function renderPurchaseDispatchCard(lead) {
       (po.extractionMethod ? ('<div class="edit-view-help" style="margin-top:2px"><b>Verified Source:</b> ' + esc(po.extractionMethod) + '</div>') : '') +
       '</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + pdfBtn + extractBtn + '</div>';
 
-  var completeBanner = po.allDispatched
-    ? '<div class="pur-complete-banner">✅ All quotation products (' + po.dispatchedCount + '/' + po.totalItems + ') have been Dispatched! This order is ready to transfer to the next panel.</div>'
-    : '';
+    var completeBanner = isProjectView
+      ? (po.allArrived ? '<div class="pur-complete-banner">✅ All project order items (' + po.arrivedCount + '/' + po.totalItems + ') have Arrived at Site!</div>' : '')
+      : (po.allDispatched
+        ? '<div class="pur-complete-banner">✅ All quotation products (' + po.dispatchedCount + '/' + po.totalItems + ') have been Dispatched! Ready for Project Site Arrival' +
+          (po.allArrived ? ' (All ' + po.arrivedCount + '/' + po.totalItems + ' Arrived at Site ✅)' : (' (' + (po.arrivedCount || 0) + '/' + po.totalItems + ' Arrived).')) +
+          '</div>'
+        : '');
 
-  var fmtMoney = function(n) {
-    var num = Number(n);
-    if (!isFinite(num) || num <= 0) return "—";
-    return num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
+    var fmtMoney = function(n) {
+      var num = Number(n);
+      if (!isFinite(num) || num <= 0) return "—";
+      return num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
 
-  var toBlock = po.recipientHeader
-    ? esc(po.recipientHeader)
-    : ('<b>To,</b>\n' +
-       (lead.hospital && lead.hospital !== "NA" ? ('<b>' + esc(lead.hospital) + '</b>\n') : '') +
-       esc(lead.leadName || "") +
-       (lead.city ? ('\n' + esc(lead.city)) : '') +
-       (lead.phone ? ('\nPh: ' + esc(lead.phone)) : ''));
+    var toBlock = po.recipientHeader
+      ? esc(hidePrices ? scrubProjectPrices(po.recipientHeader) : po.recipientHeader)
+      : ('<b>To,</b>\n' +
+         (lead.hospital && lead.hospital !== "NA" ? ('<b>' + esc(lead.hospital) + '</b>\n') : '') +
+         esc(lead.leadName || "") +
+         (lead.city ? ('\n' + esc(lead.city)) : '') +
+         (lead.phone ? ('\nPh: ' + esc(lead.phone)) : ''));
 
-  var sheetTitle = po.quotationTitle || ("Quotation - " + (po.quotationCategory || po.quotationNo || "Products & Dispatch"));
-  var tableRowsToRender = (Array.isArray(po.tableRows) && po.tableRows.length) ? po.tableRows : po.items;
+    var sheetTitle = po.quotationTitle || ("Quotation - " + (po.quotationCategory || po.quotationNo || "Products"));
+    if (hidePrices) sheetTitle = scrubProjectPrices(sheetTitle);
+    var tableRowsToRender = (Array.isArray(po.tableRows) && po.tableRows.length) ? po.tableRows : po.items;
 
-  var tbodyHtml = tableRowsToRender.map(function(row) {
-    if (row.isSection) {
-      return '<tr class="pur-qt-sec-row">' +
-        '<td class="pur-qt-ctr">' + esc(row.sno || "") + '</td>' +
-        '<td colspan="6" class="pur-qt-desc-cell">' + esc(row.fullDescription || row.title || "") + '</td>' +
-        '<td class="pur-qt-ctr" style="color:#64748b;font-weight:600;font-size:10.5px">Section</td>' +
-      '</tr>';
-    }
-
-    var unifiedText = row.fullDescription || [row.title, row.description].filter(Boolean).join("\n");
-    var unifiedLines = unifiedText.split(/\r?\n/).filter(Boolean);
-    var descCellHtml = unifiedLines.length > 1
-      ? ('<div class="pur-qt-prod-title">' + esc(unifiedLines[0]) + '</div><div class="pur-qt-prod-specs">' + esc(unifiedLines.slice(1).join("\n")) + '</div>')
-      : esc(unifiedText);
-    var confirmLabel = String(row.title || unifiedText || "this product").substring(0, 90);
-    var busyKey = lead.row + "::" + row.itemKey;
-    var isBusy = !!DISPATCHING_ITEM_KEYS[busyKey];
-    var draft = PUR_DRAFT_INPUTS[busyKey] || { plannedDate: "", dispatchDate: "", dispatchNote: "" };
-    var actionHtml = row.dispatched
-      ? ('<div style="text-align:left">' +
-          '<span class="pur-dispatched-badge">✓ Dispatched (Locked)</span>' +
-          '<div class="pur-saved-info">' +
-            '<div><b>Will Dispatch:</b> ' + esc(row.plannedDate || "—") + '</div>' +
-            '<div><b>Dispatched:</b> ' + esc(row.dispatchDate || "—") + '</div>' +
-            '<div><b>Note:</b> ' + esc(row.dispatchNote || "—") + '</div>' +
-            '<div style="margin-top:3px;font-size:10px;opacity:.85">By ' + esc(row.dispatchedBy || "Purchase") + (row.dispatchedAt ? (' • ' + esc(row.dispatchedAt)) : '') + '</div>' +
+    var buildProjectArrivalCell = function(row, confirmLabel, busyKey) {
+      var isArrBusy = !!ARRIVING_ITEM_KEYS[busyKey];
+      var prjDraft = PRJ_DRAFT_INPUTS[busyKey] || { arrivalDate: "", arrivalNote: "" };
+      if (row.arrived) {
+        return '<div style="text-align:left">' +
+          '<span class="prj-arrived-badge">✓ Arrived (Locked)</span>' +
+          '<div class="prj-saved-info">' +
+            '<div><b>Arrived Date:</b> ' + esc(row.arrivalDate || "—") + '</div>' +
+            '<div><b>Site Note:</b> ' + esc(row.arrivalNote || "—") + '</div>' +
+            '<div style="margin-top:3px;font-size:10px;opacity:.85">By ' + esc(row.arrivedBy || "Project") + (row.arrivedAt ? (' • ' + esc(row.arrivedAt)) : '') + '</div>' +
           '</div>' +
           (!IS_ADMIN
-            ? ('<button type="button" class="btn-soft btn-soft-amber" style="margin-top:6px;width:100%" data-lead-row="' + lead.row + '" data-item-key="' + esc(row.itemKey) + '" onclick="openPurchaseEditRequestForm(this)">📝 Request Edit</button>')
+            ? ('<button type="button" class="btn-soft btn-soft-amber" style="margin-top:6px;width:100%" data-lead-row="' + lead.row + '" data-item-key="' + esc(row.itemKey) + '" onclick="openProjectEditRequestForm(this)">📝 Request Edit</button>')
             : '') +
-        '</div>')
-      : ('<div class="pur-dispatch-form" data-draft-key="' + esc(busyKey) + '">' +
-          '<div><label class="pur-field-lbl">Will Dispatch Date *</label>' +
-            '<input type="date" class="pur-inp-date pur-fld-planned" value="' + esc(draft.plannedDate || "") + '" onchange="updatePurchaseDraftInput(this)"></div>' +
-          '<div><label class="pur-field-lbl">Dispatched Date *</label>' +
-            '<input type="date" class="pur-inp-date pur-fld-dispatched" value="' + esc(draft.dispatchDate || "") + '" onchange="updatePurchaseDraftInput(this)"></div>' +
-          '<div><label class="pur-field-lbl">Dispatch Note *</label>' +
-            '<textarea rows="2" class="pur-inp-note pur-fld-note" placeholder="LR No., courier, dispatch note (required)..." oninput="updatePurchaseDraftInput(this)">' + esc(draft.dispatchNote || "") + '</textarea></div>' +
-          '<button type="button" class="btn-dispatch" style="width:100%" data-lead-row="' + lead.row + '" data-item-key="' + esc(row.itemKey) + '" data-item-title="' + esc(confirmLabel) + '"' +
-            (isBusy ? ' disabled' : '') + ' onclick="dispatchPurchaseItemClick(this)">' +
-            (isBusy ? 'Dispatching...' : 'Dispatched') + '</button>' +
-        '</div>');
+        '</div>';
+      }
+      if (!row.dispatched) {
+        return '<div class="prj-awaiting-box"><b>⏳ Awaiting Dispatch</b><br>Purchase must dispatch this item first before marking Arrived at site.</div>';
+      }
+      return '<div class="prj-arrival-form" data-prj-key="' + esc(busyKey) + '">' +
+        '<div><label class="pur-field-lbl">Arrival Date *</label>' +
+          '<input type="date" class="pur-inp-date prj-fld-date" value="' + esc(prjDraft.arrivalDate || "") + '" onchange="updateProjectDraftInput(this)"></div>' +
+        '<div><label class="pur-field-lbl">Site Receiving Note *</label>' +
+          '<textarea rows="2" class="pur-inp-note prj-fld-note" placeholder="Receiver name, condition, challan/GRN no. (required)..." oninput="updateProjectDraftInput(this)">' + esc(prjDraft.arrivalNote || "") + '</textarea></div>' +
+        '<button type="button" class="btn-arrived" style="width:100%" data-lead-row="' + lead.row + '" data-item-key="' + esc(row.itemKey) + '" data-item-title="' + esc(confirmLabel) + '"' +
+          (isArrBusy ? ' disabled' : '') + ' onclick="markProjectItemArrivedClick(this)">' +
+          (isArrBusy ? 'Saving...' : 'Arrived') + '</button>' +
+      '</div>';
+    };
 
-    return '<tr class="pur-qt-prod-row' + (row.dispatched ? ' dispatched' : '') + '">' +
-      '<td class="pur-qt-ctr"><b>' + esc(row.sno || "") + '</b></td>' +
-      '<td class="pur-qt-desc-cell">' + descCellHtml + '</td>' +
-      '<td class="pur-qt-ctr">' + esc(row.make || "—") + '</td>' +
-      '<td class="pur-qt-ctr"><b>' + esc(row.qty !== undefined && row.qty !== "" ? row.qty : "—") + '</b></td>' +
-      '<td class="pur-qt-ctr">' + esc(row.unit || "—") + '</td>' +
-      '<td class="pur-qt-num">' + esc(fmtMoney(row.rate)) + '</td>' +
-      '<td class="pur-qt-num"><b>' + esc(fmtMoney(row.amount)) + '</b></td>' +
-      '<td class="pur-qt-ctr" style="min-width:230px">' + actionHtml + '</td>' +
-    '</tr>';
-  }).join('');
-
-  var summaryHtml = (Array.isArray(po.summaryRows) && po.summaryRows.length)
-    ? po.summaryRows.map(function(sr) {
-        return '<tr class="pur-qt-sum-row">' +
-          '<td colspan="6" style="text-align:right;padding-right:10px">' + esc(sr.label) + '</td>' +
-          '<td class="pur-qt-num">' + esc(sr.value) + '</td>' +
-          '<td></td>' +
+    var tbodyHtml = tableRowsToRender.map(function(row) {
+      if (row.isSection) {
+        if (hidePrices) {
+          return '<tr class="pur-qt-sec-row">' +
+            '<td class="pur-qt-ctr">' + esc(row.sno || "") + '</td>' +
+            '<td colspan="4" class="pur-qt-desc-cell">' + esc(row.fullDescription || row.title || "") + '</td>' +
+            '<td class="pur-qt-ctr" style="color:#64748b;font-weight:600;font-size:10.5px">Section</td>' +
+            '<td class="pur-qt-ctr" style="color:#64748b;font-weight:600;font-size:10.5px">Section</td>' +
+          '</tr>';
+        }
+        return '<tr class="pur-qt-sec-row">' +
+          '<td class="pur-qt-ctr">' + esc(row.sno || "") + '</td>' +
+          '<td colspan="6" class="pur-qt-desc-cell">' + esc(row.fullDescription || row.title || "") + '</td>' +
+          '<td class="pur-qt-ctr" style="color:#64748b;font-weight:600;font-size:10.5px">Section</td>' +
         '</tr>';
-      }).join('')
-    : '';
+      }
 
-  var gstBarHtml = po.gstNote
-    ? '<div class="pur-qt-gstbar">' + esc(po.gstNote) + '</div>'
-    : '';
-  var termsHtml = po.terms
-    ? '<div class="pur-qt-terms"><b>Terms &amp; Conditions:</b>\n' + esc(po.terms) + '</div>'
-    : '';
+      var unifiedText = row.fullDescription || [row.title, row.description].filter(Boolean).join("\n");
+      if (hidePrices) unifiedText = scrubProjectPrices(unifiedText);
+      var unifiedLines = unifiedText.split(/\r?\n/).filter(Boolean);
+      var descCellHtml = unifiedLines.length > 1
+        ? (unifiedLines.length > 4
+            ? ('<div class="pur-qt-prod-title">' + esc(unifiedLines[0]) + '</div>' +
+               '<div class="pur-qt-prod-specs">' + esc(unifiedLines.slice(1, 3).join("\n")) + '</div>' +
+               '<details class="prj-spec-details"><summary>+ Show ' + (unifiedLines.length - 3) + ' more spec lines</summary>' +
+               '<div class="pur-qt-prod-specs">' + esc(unifiedLines.slice(3).join("\n")) + '</div></details>')
+            : ('<div class="pur-qt-prod-title">' + esc(unifiedLines[0]) + '</div><div class="pur-qt-prod-specs">' + esc(unifiedLines.slice(1).join("\n")) + '</div>'))
+        : esc(unifiedText);
+      var confirmLabel = String(row.title || unifiedText || "this product").substring(0, 90);
+      var busyKey = lead.row + "::" + row.itemKey;
 
-  var pdfUiHtml = '<div class="pur-qt-sheet">' +
-    '<div class="pur-qt-company">' +
-      '<div class="pur-qt-company-name">MEDGENZ INDIA PVT. LTD.</div>' +
-      '<div class="pur-qt-company-sub">Plot No.87, 3rd Floor, Kh No.31/25, Matiyala Village, Behind DPS Dwarka Sec 3, New Delhi-110059 • www.medgenz.com • +91 9716412630</div>' +
-    '</div>' +
-    '<div class="pur-qt-meta-split">' +
-      '<div class="pur-qt-to">' + toBlock + '</div>' +
-      '<div><table class="pur-qt-kv">' +
-        '<tr><td class="pur-qt-kv-lbl">Quotation No. :</td><td><b>' + esc(po.quotationNo || "—") + '</b></td></tr>' +
-        '<tr><td class="pur-qt-kv-lbl">Date :</td><td>' + esc(po.quotationDate || "—") + '</td></tr>' +
-        '<tr><td class="pur-qt-kv-lbl">Sales Spoke :</td><td>' + esc(po.salesSpoke || lead.salesExec || "—") + '</td></tr>' +
-        '<tr><td class="pur-qt-kv-lbl">GSTIN / MSME :</td><td>07AARCM0666J1Z0 • UDYAM-DL-10-0062114</td></tr>' +
+      if (hidePrices) {
+        var purReadonlyHtml = row.dispatched
+          ? ('<div style="text-align:left">' +
+              '<span class="pur-dispatched-badge">✓ Dispatched</span>' +
+              '<div class="pur-saved-info">' +
+                '<div><b>Will Dispatch:</b> ' + esc(row.plannedDate || "—") + '</div>' +
+                '<div><b>Dispatched:</b> ' + esc(row.dispatchDate || "—") + '</div>' +
+                '<div><b>Note:</b> ' + esc(scrubProjectPrices(row.dispatchNote || "—")) + '</div>' +
+              '</div></div>')
+          : '<div class="prj-awaiting-box" style="color:#b45309;border-color:#fcd34d;background:#fffbeb">⏳ <b>Pending Purchase</b></div>';
+        var prjActionHtml = buildProjectArrivalCell(row, confirmLabel, busyKey);
+        return '<tr class="pur-qt-prod-row' + (row.arrived ? ' dispatched' : '') + '">' +
+          '<td class="pur-qt-ctr"><b>' + esc(row.sno || "") + '</b></td>' +
+          '<td class="pur-qt-desc-cell">' + descCellHtml + '</td>' +
+          '<td class="pur-qt-ctr">' + esc(row.make || "—") + '</td>' +
+          '<td class="pur-qt-ctr"><b>' + esc(row.qty !== undefined && row.qty !== "" ? row.qty : "—") + '</b></td>' +
+          '<td class="pur-qt-ctr">' + esc(row.unit || "—") + '</td>' +
+          '<td class="pur-qt-action-cell" style="min-width:170px">' + purReadonlyHtml + '</td>' +
+          '<td class="pur-qt-action-cell" style="min-width:215px">' + prjActionHtml + '</td>' +
+        '</tr>';
+      }
+
+      var isBusy = !!DISPATCHING_ITEM_KEYS[busyKey];
+      var draft = PUR_DRAFT_INPUTS[busyKey] || { plannedDate: "", dispatchDate: "", dispatchNote: "" };
+      var actionHtml = row.dispatched
+        ? ('<div style="text-align:left">' +
+            '<span class="pur-dispatched-badge">✓ Dispatched (Locked)</span>' +
+            '<div class="pur-saved-info">' +
+              '<div><b>Will Dispatch:</b> ' + esc(row.plannedDate || "—") + '</div>' +
+              '<div><b>Dispatched:</b> ' + esc(row.dispatchDate || "—") + '</div>' +
+              '<div><b>Note:</b> ' + esc(row.dispatchNote || "—") + '</div>' +
+              '<div style="margin-top:3px;font-size:10px;opacity:.85">By ' + esc(row.dispatchedBy || "Purchase") + (row.dispatchedAt ? (' • ' + esc(row.dispatchedAt)) : '') + '</div>' +
+            '</div>' +
+            (!IS_ADMIN
+              ? ('<button type="button" class="btn-soft btn-soft-amber" style="margin-top:6px;width:100%" data-lead-row="' + lead.row + '" data-item-key="' + esc(row.itemKey) + '" onclick="openPurchaseEditRequestForm(this)">📝 Request Edit</button>')
+              : '') +
+            (!IS_ADMIN && row.arrived
+              ? ('<div class="prj-saved-info" style="margin-top:6px"><b>🏗️ Site Arrival:</b> ' + esc(row.arrivalDate || "Arrived") + (row.arrivalNote ? (' • ' + esc(row.arrivalNote)) : '') + '</div>')
+              : '') +
+          '</div>')
+        : ('<div class="pur-dispatch-form" data-draft-key="' + esc(busyKey) + '">' +
+            '<div><label class="pur-field-lbl">Will Dispatch Date *</label>' +
+              '<input type="date" class="pur-inp-date pur-fld-planned" value="' + esc(draft.plannedDate || "") + '" onchange="updatePurchaseDraftInput(this)"></div>' +
+            '<div><label class="pur-field-lbl">Dispatched Date *</label>' +
+              '<input type="date" class="pur-inp-date pur-fld-dispatched" value="' + esc(draft.dispatchDate || "") + '" onchange="updatePurchaseDraftInput(this)"></div>' +
+            '<div><label class="pur-field-lbl">Dispatch Note *</label>' +
+              '<textarea rows="2" class="pur-inp-note pur-fld-note" placeholder="LR No., courier, dispatch note (required)..." oninput="updatePurchaseDraftInput(this)">' + esc(draft.dispatchNote || "") + '</textarea></div>' +
+            '<button type="button" class="btn-dispatch" style="width:100%" data-lead-row="' + lead.row + '" data-item-key="' + esc(row.itemKey) + '" data-item-title="' + esc(confirmLabel) + '"' +
+              (isBusy ? ' disabled' : '') + ' onclick="dispatchPurchaseItemClick(this)">' +
+              (isBusy ? 'Dispatching...' : 'Dispatched') + '</button>' +
+          '</div>');
+
+      if (IS_ADMIN) {
+        actionHtml += '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1">' +
+          '<div style="font-size:10.5px;font-weight:700;color:#0f766e;margin-bottom:4px;text-align:left">🏗️ Project Site Arrival</div>' +
+          buildProjectArrivalCell(row, confirmLabel, busyKey) +
+        '</div>';
+      }
+
+      return '<tr class="pur-qt-prod-row' + (row.dispatched ? ' dispatched' : '') + '">' +
+        '<td class="pur-qt-ctr"><b>' + esc(row.sno || "") + '</b></td>' +
+        '<td class="pur-qt-desc-cell">' + descCellHtml + '</td>' +
+        '<td class="pur-qt-ctr">' + esc(row.make || "—") + '</td>' +
+        '<td class="pur-qt-ctr"><b>' + esc(row.qty !== undefined && row.qty !== "" ? row.qty : "—") + '</b></td>' +
+        '<td class="pur-qt-ctr">' + esc(row.unit || "—") + '</td>' +
+        '<td class="pur-qt-num">' + esc(fmtMoney(row.rate)) + '</td>' +
+        '<td class="pur-qt-num"><b>' + esc(fmtMoney(row.amount)) + '</b></td>' +
+        '<td class="pur-qt-action-cell" style="min-width:225px">' + actionHtml + '</td>' +
+      '</tr>';
+    }).join('');
+
+    var summaryHtml = (!hidePrices && Array.isArray(po.summaryRows) && po.summaryRows.length)
+      ? po.summaryRows.map(function(sr) {
+          return '<tr class="pur-qt-sum-row">' +
+            '<td colspan="6" style="text-align:right;padding-right:10px">' + esc(sr.label) + '</td>' +
+            '<td class="pur-qt-num">' + esc(sr.value) + '</td>' +
+            '<td></td>' +
+          '</tr>';
+        }).join('')
+      : '';
+
+    var gstBarHtml = (!hidePrices && po.gstNote)
+      ? '<div class="pur-qt-gstbar">' + esc(po.gstNote) + '</div>'
+      : '';
+    var termsHtml = (!hidePrices && po.terms)
+      ? '<div class="pur-qt-terms"><b>Terms &amp; Conditions:</b>\n' + esc(po.terms) + '</div>'
+      : '';
+
+    var tableHeadHtml = hidePrices
+      ? ('<tr>' +
+          '<th style="width:48px">Item No.</th>' +
+          '<th>Description / Detail of Items</th>' +
+          '<th style="width:88px">Make</th>' +
+          '<th style="width:62px">Qty.</th>' +
+          '<th style="width:64px">Unit</th>' +
+          '<th style="min-width:175px">Purchase Dispatch</th>' +
+          '<th style="min-width:225px">Site Arrival &amp; Action</th>' +
+        '</tr>')
+      : ('<tr>' +
+          '<th style="width:48px">Item No.</th>' +
+          '<th>Description / Detail of Items</th>' +
+          '<th style="width:88px">Make</th>' +
+          '<th style="width:62px">Qty.</th>' +
+          '<th style="width:64px">Unit</th>' +
+          '<th style="width:88px;text-align:right">Rate (₹)</th>' +
+          '<th style="width:98px;text-align:right">Amount (₹)</th>' +
+          '<th style="min-width:235px">' + (IS_ADMIN ? 'Purchase Dispatch &amp; Site Arrival' : 'Dispatch Details &amp; Action') + '</th>' +
+        '</tr>');
+
+    var pdfUiHtml = '<div class="pur-qt-sheet">' +
+      '<div class="pur-qt-company">' +
+        '<div class="pur-qt-company-name">MEDGENZ INDIA PVT. LTD.</div>' +
+        '<div class="pur-qt-company-sub">Plot No.87, 3rd Floor, Kh No.31/25, Matiyala Village, Behind DPS Dwarka Sec 3, New Delhi-110059 • www.medgenz.com • +91 9716412630</div>' +
+      '</div>' +
+      '<div class="pur-qt-meta-split">' +
+        '<div class="pur-qt-to">' + toBlock + '</div>' +
+        '<div><table class="pur-qt-kv">' +
+          '<tr><td class="pur-qt-kv-lbl">Quotation No. :</td><td><b>' + esc(po.quotationNo || "—") + '</b></td></tr>' +
+          '<tr><td class="pur-qt-kv-lbl">Date :</td><td>' + esc(po.quotationDate || "—") + '</td></tr>' +
+          '<tr><td class="pur-qt-kv-lbl">Sales Spoke :</td><td>' + esc(po.salesSpoke || lead.salesExec || "—") + '</td></tr>' +
+          '<tr><td class="pur-qt-kv-lbl">GSTIN / MSME :</td><td>07AARCM0666J1Z0 • UDYAM-DL-10-0062114</td></tr>' +
+        '</table></div>' +
+      '</div>' +
+      '<div class="pur-qt-titlebar">' + esc(sheetTitle) + '</div>' +
+      '<div class="pur-qt-table-wrap"><table class="pur-qt-table">' +
+        '<thead>' + tableHeadHtml + '</thead>' +
+        '<tbody>' + tbodyHtml + summaryHtml + '</tbody>' +
       '</table></div>' +
-    '</div>' +
-    '<div class="pur-qt-titlebar">' + esc(sheetTitle) + '</div>' +
-    '<div class="pur-qt-table-wrap"><table class="pur-qt-table">' +
-      '<thead><tr>' +
-        '<th style="width:48px">Item No.</th>' +
-        '<th>Description / Detail of Items</th>' +
-        '<th style="width:88px">Make</th>' +
-        '<th style="width:62px">Qty.</th>' +
-        '<th style="width:64px">Unit</th>' +
-        '<th style="width:88px;text-align:right">Rate (₹)</th>' +
-        '<th style="width:98px;text-align:right">Amount (₹)</th>' +
-        '<th style="min-width:235px">Dispatch Details &amp; Action</th>' +
-      '</tr></thead>' +
-      '<tbody>' + tbodyHtml + summaryHtml + '</tbody>' +
-    '</table></div>' +
-    gstBarHtml + termsHtml +
-  '</div>';
+      gstBarHtml + termsHtml +
+    '</div>';
 
-  listEl.innerHTML = completeBanner + pdfUiHtml;
+    listEl.innerHTML = completeBanner + pdfUiHtml;
   } catch (renderErr) {
     var msg = renderErr && renderErr.message ? renderErr.message : String(renderErr);
     badge.innerText = "RENDER ERROR";
     badge.style.background = "#fef2f2";
     badge.style.color = "#b91c1c";
-    listEl.innerHTML = renderPurchaseErrorBox("Purchase UI Render Exception", lead, msg, lead && lead.purchaseOrder);
-    alert(buildPurchaseDiagnosticText("Purchase UI Render Exception", lead, msg, lead && lead.purchaseOrder));
+    listEl.innerHTML = renderPurchaseErrorBox((isProjectView ? "Project UI Render Exception" : "Purchase UI Render Exception"), lead, msg, lead && lead.purchaseOrder);
+    alert(buildPurchaseDiagnosticText((isProjectView ? "Project UI Render Exception" : "Purchase UI Render Exception"), lead, msg, lead && lead.purchaseOrder));
   }
 }
 
@@ -3377,12 +3695,20 @@ function dispatchPurchaseItemClick(btn) {
       }).length;
       var purCntBadge = document.getElementById('pendingPurchaseCount');
       if (purCntBadge) purCntBadge.innerText = pendingPurchaseCnt;
+      var pendingProjectCnt = ALL_LEADS.filter(function(l) {
+        return (l.status || "").toUpperCase() === "CONVERTED" && (!l.purchaseOrder || !l.purchaseOrder.allArrived);
+      }).length;
+      var prjCntBadge = document.getElementById('pendingProjectCount');
+      if (prjCntBadge) prjCntBadge.innerText = pendingProjectCnt;
       if (document.getElementById('adminPurchaseView') && document.getElementById('adminPurchaseView').style.display === 'block') {
         renderAdminPurchaseView();
       }
+      if (document.getElementById('adminProjectView') && document.getElementById('adminProjectView').style.display === 'block') {
+        renderAdminProjectView();
+      }
     }
     renderLeads();
-    toast(res && res.allDispatched ? "✅ All quotation products dispatched! Ready for next stage." : "✅ Item marked Dispatched (locked).");
+    toast(res && res.allDispatched ? "✅ All quotation products dispatched! Ready for Project panel." : "✅ Item marked Dispatched (locked).");
   }).catch(function(err) {
     delete DISPATCHING_ITEM_KEYS[busyKey];
     var errMsg = err && err.message ? err.message : String(err);
@@ -3549,6 +3875,502 @@ function renderAdminPurchaseView() {
 }
 
 // ==========================================
+// PROJECT SITE ARRIVAL WORKFLOW
+// ==========================================
+function updateProjectDraftInput(el) {
+  if (!el) return;
+  var form = el.closest ? el.closest('.prj-arrival-form') : null;
+  if (!form) return;
+  var key = form.getAttribute('data-prj-key');
+  if (!key) return;
+  el.classList.remove('pur-inp-invalid');
+  var dateEl = form.querySelector('.prj-fld-date');
+  var noteEl = form.querySelector('.prj-fld-note');
+  PRJ_DRAFT_INPUTS[key] = {
+    arrivalDate: dateEl ? dateEl.value : "",
+    arrivalNote: noteEl ? noteEl.value : ""
+  };
+}
+
+function markProjectItemArrivedClick(btn) {
+  if (!btn) return;
+  var leadRow = Number(btn.getAttribute('data-lead-row'));
+  var itemKey = btn.getAttribute('data-item-key') || "";
+  var itemTitle = btn.getAttribute('data-item-title') || "this product";
+  if (!leadRow || !itemKey) return;
+
+  var form = btn.closest ? btn.closest('.prj-arrival-form') : null;
+  var dateEl = form ? form.querySelector('.prj-fld-date') : null;
+  var noteEl = form ? form.querySelector('.prj-fld-note') : null;
+
+  var arrivalDate = dateEl ? dateEl.value.trim() : "";
+  var arrivalNote = noteEl ? noteEl.value.trim() : "";
+
+  var missingLabels = [];
+  var firstMissingEl = null;
+  if (!arrivalDate) {
+    missingLabels.push("• Arrival Date");
+    if (dateEl) { dateEl.classList.add('pur-inp-invalid'); if (!firstMissingEl) firstMissingEl = dateEl; }
+  } else if (dateEl) { dateEl.classList.remove('pur-inp-invalid'); }
+  if (!arrivalNote) {
+    missingLabels.push("• Site Receiving Note");
+    if (noteEl) { noteEl.classList.add('pur-inp-invalid'); if (!firstMissingEl) firstMissingEl = noteEl; }
+  } else if (noteEl) { noteEl.classList.remove('pur-inp-invalid'); }
+
+  if (missingLabels.length > 0) {
+    if (firstMissingEl && typeof firstMissingEl.focus === "function") firstMissingEl.focus();
+    alert("Both Arrival Date and Site Receiving Note are mandatory before pressing Arrived for \"" + itemTitle + "\":\n\n" + missingLabels.join("\n"));
+    return;
+  }
+
+  if (!confirm('Confirm "' + itemTitle + '" has ARRIVED at Project Site?\n\nArrival Date: ' + arrivalDate + '\nSite Note: ' + arrivalNote + '\n\n⚠️ Once pressed, this arrival locks. Any future edit requires Admin approval.')) {
+    return;
+  }
+
+  var busyKey = leadRow + "::" + itemKey;
+  if (ARRIVING_ITEM_KEYS[busyKey]) return;
+  ARRIVING_ITEM_KEYS[busyKey] = true;
+  btn.disabled = true;
+  btn.innerText = "Saving...";
+
+  var reqId = "prj_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+  runAppsScriptAsync('markProjectItemArrivedCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: leadRow,
+    itemKey: itemKey,
+    arrivalDate: arrivalDate,
+    arrivalNote: arrivalNote,
+    clientRequestId: reqId
+  }).then(function(res) {
+    delete ARRIVING_ITEM_KEYS[busyKey];
+    delete PRJ_DRAFT_INPUTS[busyKey];
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
+    if (lead && res) {
+      if (res.purchaseOrder) lead.purchaseOrder = res.purchaseOrder;
+      if (res.updatedRemarks !== undefined) lead.remarks = res.updatedRemarks;
+      if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+        SELECTED_LEAD = lead;
+        document.getElementById('detHistory').innerHTML = buildHistory(lead.remarks);
+        renderPurchaseDispatchCard(lead);
+      }
+    }
+    if (IS_ADMIN) {
+      var pendingProjectCnt = ALL_LEADS.filter(function(l) {
+        return (l.status || "").toUpperCase() === "CONVERTED" && (!l.purchaseOrder || !l.purchaseOrder.allArrived);
+      }).length;
+      var prjCntBadge = document.getElementById('pendingProjectCount');
+      if (prjCntBadge) prjCntBadge.innerText = pendingProjectCnt;
+      if (document.getElementById('adminProjectView') && document.getElementById('adminProjectView').style.display === 'block') {
+        renderAdminProjectView();
+      }
+      if (document.getElementById('adminPurchaseView') && document.getElementById('adminPurchaseView').style.display === 'block') {
+        renderAdminPurchaseView();
+      }
+    }
+    renderLeads();
+    toast(res && res.allArrived ? "✅ All order items have Arrived at Project Site!" : "✅ Site Arrival confirmed (locked).");
+  }).catch(function(err) {
+    delete ARRIVING_ITEM_KEYS[busyKey];
+    var errMsg = err && err.message ? err.message : String(err);
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
+    if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+      renderPurchaseDispatchCard(SELECTED_LEAD);
+      var cardListEl = document.getElementById('purchaseItemsList');
+      if (cardListEl) {
+        cardListEl.insertAdjacentHTML('afterbegin', renderPurchaseErrorBox("Site Arrival Failed (Screenshot & Share)", SELECTED_LEAD, errMsg, SELECTED_LEAD.purchaseOrder));
+      }
+    } else {
+      btn.disabled = false;
+      btn.innerText = "Arrived";
+    }
+    alert(buildPurchaseDiagnosticText("Mark Item Arrived Failed (Item: " + itemKey + ")", lead || SELECTED_LEAD, errMsg, (lead || SELECTED_LEAD) && (lead || SELECTED_LEAD).purchaseOrder));
+  });
+}
+
+function openProjectEditRequestForm(btn, skipHistory) {
+  if (!SELECTED_LEAD) return;
+  if (btn) {
+    var leadRow = Number(btn.getAttribute('data-lead-row'));
+    var itemKey = btn.getAttribute('data-item-key') || "";
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; }) || SELECTED_LEAD;
+    var po = lead && lead.purchaseOrder;
+    var item = po && Array.isArray(po.items) ? po.items.find(function(it) { return it.itemKey === itemKey; }) : null;
+    if (!item) {
+      alert(buildPurchaseDiagnosticText("Open Project Edit Request", lead, "Order product item not found on lead.", po));
+      return;
+    }
+    PRJ_EDIT_TARGET = {
+      leadRow: lead.row,
+      leadName: lead.leadName,
+      quotationNo: po.quotationNo || "",
+      itemKey: item.itemKey,
+      itemTitle: item.title || item.fullDescription || "Product",
+      arrivalDate: item.arrivalDate || "",
+      arrivalNote: item.arrivalNote || ""
+    };
+  }
+  if (!PRJ_EDIT_TARGET) return;
+  document.getElementById('prjEditProdTitle').innerText = PRJ_EDIT_TARGET.itemTitle;
+  document.getElementById('prjEditQuoteNo').innerText = PRJ_EDIT_TARGET.quotationNo || "—";
+  document.getElementById('prjEditArrivalDate').value = PRJ_EDIT_TARGET.arrivalDate || "";
+  document.getElementById('prjEditNote').value = PRJ_EDIT_TARGET.arrivalNote || "";
+  document.getElementById('prjEditStatus').value = "ARRIVED";
+  document.getElementById('prjEditReason').value = "";
+  showRightSubView('projectEditRequestView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('projectEditRequest', SELECTED_LEAD.row);
+}
+
+function cancelProjectEditRequest() {
+  if (SELECTED_LEAD) {
+    showRightSubView('detailView');
+    CURRENT_VIEW = 'detail';
+    updateMobileBackLabel('detail');
+    showPane('right', true);
+  } else {
+    returnToLeadListView(true);
+  }
+}
+
+function submitProjectEditRequest() {
+  if (IS_SUBMITTING_PRJ_EDIT || !PRJ_EDIT_TARGET) return;
+  var arrivalDate = document.getElementById('prjEditArrivalDate').value.trim();
+  var arrivalNote = document.getElementById('prjEditNote').value.trim();
+  var arrivalStatus = document.getElementById('prjEditStatus').value;
+  var reason = document.getElementById('prjEditReason').value.trim();
+
+  if (!reason) {
+    alert("Reason for Edit is mandatory when sending a permission request to Admin.");
+    document.getElementById('prjEditReason').focus();
+    return;
+  }
+  if (arrivalStatus === "ARRIVED" && (!arrivalDate || !arrivalNote)) {
+    alert("Arrival Date and Site Receiving Note are mandatory for ARRIVED items.");
+    return;
+  }
+
+  var btn = document.getElementById('sendPrjEditReqBtn');
+  IS_SUBMITTING_PRJ_EDIT = true;
+  btn.disabled = true;
+  btn.innerText = "Sending Request...";
+
+  runAppsScriptAsync('createProjectEditRequestCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: PRJ_EDIT_TARGET.leadRow,
+    itemKey: PRJ_EDIT_TARGET.itemKey,
+    arrivalDate: arrivalDate,
+    arrivalNote: arrivalNote,
+    arrivalStatus: arrivalStatus,
+    reason: reason
+  }).then(function() {
+    IS_SUBMITTING_PRJ_EDIT = false;
+    btn.disabled = false;
+    btn.innerText = "Send Edit Request to Admin";
+    navigateBack();
+    toast("✅ Project edit request sent to Admin (Edits panel)");
+  }).catch(function(err) {
+    IS_SUBMITTING_PRJ_EDIT = false;
+    btn.disabled = false;
+    btn.innerText = "Send Edit Request to Admin";
+    var errMsg = err && err.message ? err.message : String(err);
+    alert(buildPurchaseDiagnosticText("Project Edit Request Failed", SELECTED_LEAD, errMsg, SELECTED_LEAD && SELECTED_LEAD.purchaseOrder));
+  });
+}
+
+function updateAdminPrjUnreadBadge() {
+  var badge = document.getElementById('adminPrjUnreadBadge');
+  var pill = document.getElementById('adminPrjFeedUnseenPill');
+  var seenBtn = document.getElementById('markPrjUpdatesSeenBtn');
+  var cnt = Number(ADMIN_PRJ_UNSEEN_COUNT || 0) || 0;
+  if (badge) {
+    badge.style.display = cnt > 0 ? "inline-block" : "none";
+    badge.innerText = "🔔 " + cnt;
+  }
+  if (pill) {
+    pill.style.display = cnt > 0 ? "inline-block" : "none";
+    pill.innerText = cnt + " New";
+  }
+  if (seenBtn) {
+    seenBtn.style.display = cnt > 0 ? "inline-block" : "none";
+  }
+}
+
+function setProjectDetailTab(tabName) {
+  PROJECT_DETAIL_TAB = tabName || "items";
+  ["items", "chat", "history"].forEach(function(t) {
+    var b = document.getElementById("prjTabBtn-" + t);
+    if (b) {
+      if (t === PROJECT_DETAIL_TAB) b.classList.add("active");
+      else b.classList.remove("active");
+    }
+  });
+  var purCard = document.getElementById('purchaseDispatchCard');
+  var chatCard = document.getElementById('projectDailyChatCard');
+  var histCard = document.getElementById('leadHistoryCard');
+  if (purCard) purCard.style.display = (PROJECT_DETAIL_TAB === "items") ? "block" : "none";
+  if (chatCard) chatCard.style.display = (PROJECT_DETAIL_TAB === "chat") ? "block" : "none";
+  if (histCard) histCard.style.display = (PROJECT_DETAIL_TAB === "history") ? "block" : "none";
+}
+
+function onPrjChatFilesSelected() {
+  var inp = document.getElementById('prjChatFiles');
+  var box = document.getElementById('prjChatSelectedFiles');
+  if (!inp || !box) return;
+  var files = inp.files ? Array.prototype.slice.call(inp.files) : [];
+  if (files.length === 0) {
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML = files.map(function(f) {
+    return '<span class="prj-file-chip">📎 ' + esc(f.name) + ' (' + formatFileBytes(f.size) + ')</span>';
+  }).join("");
+}
+
+function renderProjectChatMessages(leadRow, updates) {
+  var box = document.getElementById('prjChatMessages');
+  var pill = document.getElementById('prjChatCountPill');
+  var tabCntEl = document.getElementById('prjChatTabCnt');
+  var list = Array.isArray(updates) ? updates : [];
+  if (pill) pill.innerText = list.length + (list.length === 1 ? " Update" : " Updates");
+  if (tabCntEl && SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+    tabCntEl.innerText = String(list.length);
+  }
+  if (!box) return;
+  if (list.length === 0) {
+    box.innerHTML = '<div class="empty-hist">No daily project updates posted yet. Add your first site progress message &amp; files below!</div>';
+    return;
+  }
+  box.innerHTML = list.map(function(u) {
+    var isAdminMsg = (u.postedRole || "").toUpperCase() === "ADMIN";
+    var noteText = isEffectiveProjectMode() ? scrubProjectPrices(u.note || "") : (u.note || "");
+    var atts = Array.isArray(u.attachments) ? u.attachments : [];
+    var attsHtml = atts.length
+      ? '<div class="prj-chat-attachments">' + atts.map(function(f, idx) {
+          return '<a class="chip" href="' + esc(f.fileUrl) + '" target="_blank" rel="noopener noreferrer">📎 ' + esc(f.fileName || ("Site File " + (idx + 1))) + '</a>';
+        }).join("") + '</div>'
+      : '';
+    return '<div class="prj-chat-msg' + (isAdminMsg ? ' admin-msg' : '') + '">' +
+      '<div class="prj-chat-msg-head">' +
+        '<span><b>' + esc(u.postedByName || "Project Manager") + '</b> • 📅 ' + esc(u.workDate || "—") + ' <span style="opacity:.75">(' + esc(u.loggedAt || "") + ')</span></span>' +
+        '<span class="prj-chat-stage">' + esc(u.workStage || "In Progress") + '</span>' +
+      '</div>' +
+      (noteText ? '<div class="prj-chat-msg-body">' + esc(noteText) + '</div>' : '') +
+      attsHtml +
+    '</div>';
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+function loadProjectDailyChat(leadRow, showToast) {
+  if (!leadRow) return;
+  var box = document.getElementById('prjChatMessages');
+  if (PRJ_CHAT_CACHE[leadRow]) {
+    renderProjectChatMessages(leadRow, PRJ_CHAT_CACHE[leadRow]);
+  } else if (box) {
+    box.innerHTML = '<div class="empty-hist">Loading daily project chat...</div>';
+  }
+  runAppsScriptAsync('getProjectDailyUpdatesCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: leadRow
+  }).then(function(res) {
+    var updates = (res && Array.isArray(res.updates)) ? res.updates : [];
+    PRJ_CHAT_CACHE[leadRow] = updates;
+    if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+      SELECTED_LEAD.projectDailyCount = updates.length;
+      renderProjectChatMessages(leadRow, updates);
+    }
+    if (showToast) toast("Project chat refreshed");
+  }).catch(function(err) {
+    if (box && SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+      box.innerHTML = '<div class="empty-hist" style="color:#c5221f">Could not load Project Chat: ' + esc(err && err.message ? err.message : err) + '</div>';
+    }
+  });
+}
+
+async function submitProjectDailyUpdate() {
+  if (!SELECTED_LEAD) return;
+  var leadRow = SELECTED_LEAD.row;
+  var noteEl = document.getElementById('prjChatNote');
+  var dateEl = document.getElementById('prjChatDate');
+  var stageEl = document.getElementById('prjChatStage');
+  var filesEl = document.getElementById('prjChatFiles');
+  var statusEl = document.getElementById('prjChatUploadStatus');
+  var btn = document.getElementById('sendPrjChatBtn');
+
+  var note = noteEl ? noteEl.value.trim() : "";
+  var files = filesEl && filesEl.files ? Array.prototype.slice.call(filesEl.files) : [];
+  if (!note && files.length === 0) {
+    alert("Please write a daily progress note or attach at least one site file.");
+    if (noteEl) noteEl.focus();
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerText = "Sending...";
+  try {
+    var uploadedFiles = [];
+    for (var i = 0; i < files.length; i++) {
+      if (statusEl) statusEl.innerText = "Uploading file " + (i + 1) + " of " + files.length + ": " + files[i].name + "...";
+      var up = await uploadSelectedAttachment(leadRow, files[i]);
+      if (up && up.fileId) {
+        uploadedFiles.push({ fileId: up.fileId, fileName: up.fileName, fileUrl: up.fileUrl });
+      }
+    }
+    if (statusEl) statusEl.innerText = files.length ? "All files uploaded. Saving daily message..." : "Saving message...";
+
+    var res = await runAppsScriptAsync('addProjectDailyUpdateCRM', {
+      userEmail: CURRENT_USER_EMAIL,
+      userPin: CURRENT_SESSION_TOKEN,
+      leadRow: leadRow,
+      workDate: (dateEl && dateEl.value) ? dateEl.value : getTodayIso(),
+      workStage: (stageEl && stageEl.value) ? stageEl.value : "In Progress",
+      note: note,
+      uploadedFiles: uploadedFiles
+    });
+
+    clearSelectedUpload();
+    if (noteEl) noteEl.value = "";
+    if (filesEl) filesEl.value = "";
+    var selBox = document.getElementById('prjChatSelectedFiles');
+    if (selBox) selBox.innerHTML = "";
+    if (statusEl) statusEl.innerText = "";
+
+    var thread = (res && Array.isArray(res.updates)) ? res.updates : [];
+    PRJ_CHAT_CACHE[leadRow] = thread;
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
+    if (lead) {
+      lead.projectDailyCount = thread.length;
+      lead.lastProjectUpdate = res && res.update ? res.update : null;
+    }
+    if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+      SELECTED_LEAD.projectDailyCount = thread.length;
+      renderProjectChatMessages(leadRow, thread);
+    }
+    renderLeads();
+    toast(res && res.warning ? ("Saved (" + res.warning + ")") : "✅ Daily project update saved & Admin notified!");
+  } catch (err) {
+    if (statusEl) statusEl.innerText = "";
+    alert(buildPurchaseDiagnosticText("Project Daily Update Failed", SELECTED_LEAD, err && err.message ? err.message : String(err), SELECTED_LEAD && SELECTED_LEAD.purchaseOrder));
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "Send Update & Notify Admin";
+  }
+}
+
+function openAdminProjectChatForLead(leadRow) {
+  selectLeadFromProjectPanel(leadRow, 'chat');
+  setTimeout(function() {
+    var chatEl = document.getElementById('projectDailyChatCard');
+    if (chatEl && typeof chatEl.scrollIntoView === "function") {
+      chatEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, 80);
+}
+
+function markAllProjectUpdatesSeenClick() {
+  if (!IS_ADMIN) return;
+  runAppsScriptAsync('markProjectDailyUpdatesSeenCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN
+  }).then(function() {
+    ADMIN_PRJ_UNSEEN_COUNT = 0;
+    updateAdminPrjUnreadBadge();
+    renderAdminProjectUpdatesFeed();
+    toast("✅ All Project updates marked as seen");
+  }).catch(function(err) {
+    alert("Error: " + (err && err.message ? err.message : err));
+  });
+}
+
+function renderAdminProjectUpdatesFeed() {
+  var feedEl = document.getElementById('adminProjectUpdatesFeed');
+  if (!feedEl) return;
+  updateAdminPrjUnreadBadge();
+  if (!ADMIN_PRJ_UPDATES_FEED.length) {
+    feedEl.innerHTML = '<div class="empty-hist">No daily Project site updates posted yet.</div>';
+    return;
+  }
+  feedEl.innerHTML = ADMIN_PRJ_UPDATES_FEED.map(function(u, idx) {
+    var atts = Array.isArray(u.attachments) ? u.attachments : [];
+    var attsHtml = atts.length
+      ? '<div class="prj-chat-attachments">' + atts.map(function(f, fIdx) {
+          return '<a class="chip" href="' + esc(f.fileUrl) + '" target="_blank" rel="noopener noreferrer">📎 ' + esc(f.fileName || ("File " + (fIdx + 1))) + '</a>';
+        }).join("") + '</div>'
+      : '';
+    var isUnseen = idx < ADMIN_PRJ_UNSEEN_COUNT;
+    return '<div class="admin-prj-feed-item' + (isUnseen ? ' unseen' : '') + '">' +
+      '<div class="prj-chat-msg-head">' +
+        '<span><b>' + esc(u.leadName || ("Order #" + u.leadRow)) + '</b>' + (u.hospital && u.hospital !== "NA" ? (' • ' + esc(u.hospital)) : '') +
+          (u.quotationNo ? (' • <b>' + esc(u.quotationNo) + '</b>') : '') + '</span>' +
+        '<span class="prj-chat-stage">' + esc(u.workStage || "In Progress") + '</span>' +
+      '</div>' +
+      '<div class="edit-view-help" style="margin-bottom:4px">Posted by <b>' + esc(u.postedByName || "Project") + '</b> • Work Date: ' + esc(u.workDate || "—") + ' (' + esc(u.loggedAt || "") + ')</div>' +
+      (u.note ? '<div class="prj-chat-msg-body">' + esc(u.note) + '</div>' : '') +
+      attsHtml +
+      '<div class="form-action-row" style="margin-top:6px">' +
+        '<button type="button" class="btn-soft btn-soft-blue" onclick="openAdminProjectChatForLead(' + Number(u.leadRow) + ')">💬 Open Project Chat &amp; Reply</button>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+
+function openAdminProjectView(skipHistory) {
+  if (!IS_ADMIN) return;
+  if (CURRENT_VIEW === "list") captureListScroll();
+  showRightSubView('adminProjectView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('adminProject');
+  renderAdminProjectView();
+}
+
+function renderAdminProjectView() {
+  renderAdminProjectUpdatesFeed();
+  var listEl = document.getElementById('adminProjectList');
+  if (!listEl) return;
+  var filter = (document.getElementById('adminProjectFilter') || {}).value || "ALL";
+  var converted = ALL_LEADS.filter(function(l) {
+    return (l.status || "").toUpperCase() === "CONVERTED";
+  }).filter(function(l) {
+    var po = l.purchaseOrder || {};
+    if (filter === "PENDING") return !po.allArrived;
+    if (filter === "READY") return !po.allArrived && (po.dispatchedCount || 0) > 0;
+    if (filter === "ARRIVED") return !!po.allArrived;
+    return true;
+  });
+
+  if (converted.length === 0) {
+    listEl.innerHTML = '<div class="empty-hist">No converted orders match this Project filter.</div>';
+    return;
+  }
+
+  listEl.innerHTML = converted.map(function(l) {
+    var po = l.purchaseOrder || {};
+    var statusText = po.hasQuotation
+      ? ((po.projectStatus || "WAITING_DISPATCH").replace(/_/g, " ") + " • " + (po.arrivedCount || 0) + "/" + po.totalItems + " Arrived • " + (po.dispatchedCount || 0) + "/" + po.totalItems + " Dispatched")
+      : "NO ITEMIZED QUOTATION";
+    var pillBg = po.allArrived ? "#dcfce7" : ((po.dispatchedCount || 0) > 0 ? "#e0f2fe" : "#fef3c7");
+    var pillTx = po.allArrived ? "#166534" : ((po.dispatchedCount || 0) > 0 ? "#0369a1" : "#92400e");
+    return '<div class="admin-svc-card">' +
+      '<div class="svc-box-head">' +
+        '<div><b>' + esc(l.leadName) + '</b> • ' + esc(l.hospital || "NA") +
+        '<div class="edit-view-help">' + esc(l.city || "") + ' • Scope: ' + esc(l.scopeOfWork || "—") + ' • Sales: ' + esc(l.salesExec) + '</div>' +
+        '<div class="edit-view-help">Quotation: <b>' + esc(po.quotationNo || l.quotation || "Not linked") + '</b> • Daily Updates: <b>' + esc(String(l.projectDailyCount || 0)) + '</b>' +
+        (po.projectUpdatedBy ? (' • Last arrival by ' + esc(po.projectUpdatedBy) + (po.projectUpdatedAt ? (' (' + esc(po.projectUpdatedAt) + ')') : '')) : '') +
+        '</div></div>' +
+        '<span class="svc-status-pill" style="background:' + pillBg + ';color:' + pillTx + '">' + esc(statusText) + '</span>' +
+      '</div>' +
+      '<div class="form-action-row" style="margin-top:8px">' +
+        '<button type="button" class="btn-primary" onclick="selectLeadFromProjectPanel(' + l.row + ', \'items\')">Open Order &amp; Track Site Arrival (No Price View)</button>' +
+        '<button type="button" class="btn-secondary" onclick="openAdminProjectChatForLead(' + l.row + ')">💬 Daily Project Chat (' + esc(String(l.projectDailyCount || 0)) + ')</button>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+
+// ==========================================
 // QUOTATION MAKER & PRODUCT CATALOG
 // ==========================================
 var QT_CATALOG = [];
@@ -3696,7 +4518,7 @@ function formatTodayShortDate() {
 }
 
 function openQuotationMaker(lead, skipHistory) {
-  if (IS_SERVICE) return;
+  if (IS_SERVICE || IS_PROJECT) return;
   if (CURRENT_VIEW === "list") captureListScroll();
   showRightSubView('quotationMakerView');
   showPane('right');

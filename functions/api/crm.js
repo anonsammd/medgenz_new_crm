@@ -27,6 +27,11 @@ const ALLOWED_METHODS = new Set([
   "extractPurchaseProductsCRM",
   "dispatchPurchaseItemCRM",
   "createPurchaseEditRequestCRM",
+  "markProjectItemArrivedCRM",
+  "createProjectEditRequestCRM",
+  "addProjectDailyUpdateCRM",
+  "getProjectDailyUpdatesCRM",
+  "markProjectDailyUpdatesSeenCRM",
 ]);
 
 const POSITIONAL_AUTH_METHODS = new Set([
@@ -53,6 +58,11 @@ const OBJECT_AUTH_METHODS = new Set([
   "extractPurchaseProductsCRM",
   "dispatchPurchaseItemCRM",
   "createPurchaseEditRequestCRM",
+  "markProjectItemArrivedCRM",
+  "createProjectEditRequestCRM",
+  "addProjectDailyUpdateCRM",
+  "getProjectDailyUpdatesCRM",
+  "markProjectDailyUpdatesSeenCRM",
 ]);
 
 const COOKIE_NAME = "medgenz_crm_session";

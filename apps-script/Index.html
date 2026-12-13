@@ -71,9 +71,11 @@
           <button type="button" class="btn-analytics" onclick="openAdminDashboard()">📊 Dashboard</button>
           <button type="button" class="btn-secondary" id="adminPurchaseNavBtn" onclick="openAdminPurchaseView()">🛒 Purchase (<span
               id="pendingPurchaseCount">0</span>)</button>
+          <button type="button" class="btn-secondary" id="adminProjectNavBtn" onclick="openAdminProjectView()">🏗️ Project (<span
+              id="pendingProjectCount">0</span>)<span id="adminPrjUnreadBadge" class="prj-unread-pill" style="display:none">🔔 0</span></button>
           <button type="button" class="btn-secondary" id="adminServiceNavBtn" onclick="openAdminServiceView()">🛠 Service (<span
               id="unassignedServiceCount">0</span>)</button>
-          <button type="button" class="btn-secondary" onclick="openAdminUsersView()">👥 Users</button>
+          <button type="button" class="btn-secondary" id="adminUsersNavBtn" onclick="openAdminUsersView()">👥 Users</button>
         </div>
         <div class="fu-dashboard" id="purchaseDashboard" style="display:none">
           <div class="fu-pill fu-all active" id="pur-pill-ALL" onclick="setPurchaseFilter('ALL')">All
@@ -84,6 +86,16 @@
             Partial<span id="purCnt-PARTIAL">0</span></div>
           <div class="fu-pill fu-upcoming" id="pur-pill-DISPATCHED" onclick="setPurchaseFilter('DISPATCHED')">✅
             Dispatched<span id="purCnt-DISPATCHED">0</span></div>
+        </div>
+        <div class="fu-dashboard" id="projectDashboard" style="display:none">
+          <div class="fu-pill fu-all active" id="prj-pill-ALL" onclick="setProjectFilter('ALL')">All
+            Orders<span id="prjCnt-ALL">0</span></div>
+          <div class="fu-pill fu-overdue" id="prj-pill-READY" onclick="setProjectFilter('READY')">🚚
+            Dispatched / Ready<span id="prjCnt-READY">0</span></div>
+          <div class="fu-pill fu-today" id="prj-pill-PARTIAL" onclick="setProjectFilter('PARTIAL')">📦
+            Partial<span id="prjCnt-PARTIAL">0</span></div>
+          <div class="fu-pill fu-upcoming" id="prj-pill-ARRIVED" onclick="setProjectFilter('ARRIVED')">✅
+            Arrived<span id="prjCnt-ARRIVED">0</span></div>
         </div>
         <div class="fu-dashboard" id="salesFuDashboard">
           <div class="fu-pill fu-all active" id="pill-ALL" onclick="setFollowupFilter('ALL')">All
@@ -167,6 +179,11 @@
           <div class="stat-grid" id="detStats"></div>
           <div id="amcCountdownBanner" class="amc-banner" style="display:none"></div>
         </div>
+        <div id="projectSectionTabs" class="prj-tabs-bar" style="display:none">
+          <button type="button" class="prj-tab-btn active" id="prjTabBtn-items" onclick="setProjectDetailTab('items')">🏗️ Site Arrival &amp; Items</button>
+          <button type="button" class="prj-tab-btn" id="prjTabBtn-chat" onclick="setProjectDetailTab('chat')">💬 Daily Project Chat &amp; Files (<span id="prjChatTabCnt">0</span>)</button>
+          <button type="button" class="prj-tab-btn" id="prjTabBtn-history" onclick="setProjectDetailTab('history')">📋 Order Remarks &amp; Docs</button>
+        </div>
         <div class="card" id="adminServiceAssignBox" style="display:none">
           <div class="svc-box-head">
             <div>
@@ -215,13 +232,63 @@
         <div class="card" id="purchaseDispatchCard" style="display:none">
           <div class="svc-box-head">
             <div>
-              <h4 style="margin:0">🛒 Purchase Department — Quotation Products &amp; Dispatch</h4>
-              <p class="edit-view-help" style="margin:2px 0 0">Fill Will Dispatch Date, Dispatched Date, and Dispatch Note for each product before pressing Dispatched. Changes after dispatch require Admin edit approval.</p>
+              <h4 id="purCardTitle" style="margin:0">🛒 Purchase Department — Quotation Products &amp; Dispatch</h4>
+              <p id="purCardSubtitle" class="edit-view-help" style="margin:2px 0 0">Fill Will Dispatch Date, Dispatched Date, and Dispatch Note for each product before pressing Dispatched. Changes after dispatch require Admin edit approval.</p>
             </div>
             <span class="svc-status-pill" id="purchaseOrderStatusBadge">PENDING</span>
           </div>
           <div id="purchaseQuotationMeta" class="pur-meta-bar"></div>
           <div id="purchaseItemsList"></div>
+        </div>
+        <div class="card prj-chat-card" id="projectDailyChatCard" style="display:none">
+          <div class="svc-box-head">
+            <div>
+              <h4 style="margin:0">💬 Daily Project Chat &amp; File Updates</h4>
+              <p class="edit-view-help" style="margin:2px 0 0">Post daily site work done, ongoing progress, and attach site photos, drawings, or docs. Multiple messages per day are saved and Admin gets notified.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span class="svc-status-pill" id="prjChatCountPill">0 Updates</span>
+              <button type="button" class="btn-soft btn-soft-slate" onclick="loadProjectDailyChat(SELECTED_LEAD && SELECTED_LEAD.row, true)">↻ Refresh</button>
+            </div>
+          </div>
+          <div id="prjChatMessages" class="prj-chat-thread">
+            <div class="empty-hist">Loading daily project chat...</div>
+          </div>
+          <div class="prj-chat-composer">
+            <div class="grid-2" style="margin-bottom:6px">
+              <div>
+                <label for="prjChatDate">Work Date:</label>
+                <input type="date" id="prjChatDate">
+              </div>
+              <div>
+                <label for="prjChatStage">Ongoing Work Stage:</label>
+                <select id="prjChatStage">
+                  <option value="In Progress">In Progress (Daily Update)</option>
+                  <option value="Site Inspection / Survey">Site Inspection / Survey</option>
+                  <option value="Civil / Framing Work">Civil / Framing Work</option>
+                  <option value="MGPS Piping / Cabling">MGPS Piping / Cabling</option>
+                  <option value="Equipment Installation">Equipment Installation</option>
+                  <option value="Testing &amp; Commissioning">Testing &amp; Commissioning</option>
+                  <option value="Handover / Training">Handover / Training</option>
+                  <option value="Delay / Issue Reported">Delay / Issue Reported</option>
+                  <option value="Work Completed">Work Completed</option>
+                </select>
+              </div>
+            </div>
+            <label for="prjChatNote">Daily Progress / Work Note (what is done &amp; going on):</label>
+            <textarea id="prjChatNote" rows="3" placeholder="Write today's site progress, team update, pending work, or issues... (You can send multiple messages daily)"></textarea>
+            <div class="prj-chat-files-row">
+              <div class="upload-box" style="flex:1;margin:6px 0 0">
+                <label for="prjChatFiles" style="margin-top:0">📎 Upload Site Photos / Drawings / Docs (multiple files up to 25 MB each):</label>
+                <input type="file" id="prjChatFiles" multiple accept="image/*,.pdf,.dwg,.dxf,.step,.stp,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip" onchange="onPrjChatFilesSelected()">
+                <div id="prjChatSelectedFiles" class="prj-selected-files"></div>
+                <div id="prjChatUploadStatus" class="edit-view-help" style="margin-top:4px"></div>
+              </div>
+            </div>
+            <div class="form-action-row" style="margin-top:10px;justify-content:flex-end">
+              <button type="button" class="btn-arrived" id="sendPrjChatBtn" onclick="submitProjectDailyUpdate()">Send Update &amp; Notify Admin</button>
+            </div>
+          </div>
         </div>
         <div class="card" id="salesEditFormCard">
           <div class="edit-lock-notice" id="editLockNotice" style="display:none">
@@ -348,7 +415,7 @@
             Calendar</button>
         </div>
 
-        <div class="card">
+        <div class="card" id="leadHistoryCard">
           <h3>Conversation History & Files</h3>
           <div class="legend" id="histLegend"></div>
           <div class="history-box" id="detHistory"></div>
@@ -555,6 +622,34 @@
         </div>
       </div>
 
+      <div id="projectEditRequestView" style="display:none">
+        <div class="card">
+          <h3>🏗️ Request Project Site Arrival Edit</h3>
+          <p class="edit-view-help">Site arrival entries are locked after confirmation. Submit changes below to request Admin approval before saving to Excel.</p>
+          <div class="pur-meta-bar" style="margin-bottom:10px">
+            <div><b>Product:</b> <span id="prjEditProdTitle">—</span></div>
+            <div><b>Quote:</b> <span id="prjEditQuoteNo">—</span></div>
+          </div>
+          <div class="grid-2">
+            <div><label for="prjEditArrivalDate">Arrival Date *</label><input type="date" id="prjEditArrivalDate"></div>
+            <div><label for="prjEditStatus">Site Arrival Status</label>
+              <select id="prjEditStatus">
+                <option value="ARRIVED">ARRIVED (Confirmed at Site)</option>
+                <option value="WAITING">WAITING (Revert to Pending Arrival)</option>
+              </select>
+            </div>
+          </div>
+          <label for="prjEditNote">Site Receiving Note *</label>
+          <textarea id="prjEditNote" rows="2" placeholder="Receiver name, site condition, GRN / challan reference..."></textarea>
+          <label for="prjEditReason">Reason for Edit * (sent to Admin)</label>
+          <textarea id="prjEditReason" rows="2" placeholder="Why is this site arrival update needed?"></textarea>
+        </div>
+        <div class="form-action-row" style="margin-top:12px">
+          <button type="button" class="btn-secondary" onclick="navigateBack()">← Back to Order</button>
+          <button type="button" class="btn-primary" id="sendPrjEditReqBtn" onclick="submitProjectEditRequest()">Send Edit Request to Admin</button>
+        </div>
+      </div>
+
       <div id="adminEditsView" style="display:none">
         <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back
           to Leads</button>
@@ -648,6 +743,39 @@
         </div>
       </div>
 
+      <div id="adminProjectView" style="display:none">
+        <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back to Leads</button>
+        <div class="card" id="adminPrjNotifFeedCard" style="margin-bottom:12px">
+          <div class="edits-header">
+            <div>
+              <h3 style="margin:0">🔔 Project Daily Site Updates Feed <span id="adminPrjFeedUnseenPill" class="prj-unread-pill" style="display:none">0 New</span></h3>
+              <p class="edit-view-help" style="margin:2px 0 0">Every daily progress note and file upload submitted by Project Managers appears here.</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn-soft btn-soft-blue" id="markPrjUpdatesSeenBtn" onclick="markAllProjectUpdatesSeenClick()" style="display:none">✓ Mark All Seen</button>
+              <button type="button" class="btn-secondary" onclick="reloadLeads()">↻ Refresh</button>
+            </div>
+          </div>
+          <div id="adminProjectUpdatesFeed" class="admin-prj-feed"></div>
+        </div>
+        <div class="card">
+          <div class="edits-header">
+            <h3 style="margin:0">🏗️ Project Site Arrival Tracking Queue</h3>
+            <button type="button" class="btn-secondary" onclick="navigateBack()">← Back</button>
+          </div>
+          <p class="edit-view-help">All CONVERTED orders &amp; dispatched items awaiting or confirmed arrived at project site. Project Managers see all order &amp; chat details with zero pricing.</p>
+          <div style="margin-bottom:10px">
+            <select id="adminProjectFilter" onchange="renderAdminProjectView()" style="max-width:260px">
+              <option value="ALL">All Converted Orders</option>
+              <option value="PENDING">Pending Arrival</option>
+              <option value="READY">Ready at Site (Dispatched by Purchase)</option>
+              <option value="ARRIVED">All Items Arrived</option>
+            </select>
+          </div>
+          <div id="adminProjectList"></div>
+        </div>
+      </div>
+
       <div id="adminUsersView" style="display:none">
         <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back to Leads</button>
         <div class="card">
@@ -663,6 +791,7 @@
             <div><label for="usrEditRole">Role:</label>
               <select id="usrEditRole">
                 <option value="PURCHASE">PURCHASE (Purchase Dept)</option>
+                <option value="PROJECT">PROJECT (Project Manager)</option>
                 <option value="STAFF">STAFF (Sales Exec)</option>
                 <option value="SENIOR">SENIOR (Closer)</option>
                 <option value="SERVICE">SERVICE (Site Worker)</option>

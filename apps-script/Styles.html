@@ -1664,12 +1664,10 @@
 
     /* ===== COMPACT SUMMARY CARD ===== */
     .sticky-sum {
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      position: static;
       padding: 10px 14px;
       margin-bottom: 12px;
-      box-shadow: 0 3px 10px rgba(16, 24, 40, .14)
+      box-shadow: 0 3px 10px rgba(16, 24, 40, .08)
     }
 
     .sum-top {
@@ -2794,7 +2792,7 @@
 
     .pur-qt-table {
       width: 100%;
-      min-width: 820px;
+      min-width: 660px;
       border-collapse: collapse;
       font-size: 11.5px;
     }
@@ -2844,6 +2842,12 @@
     .pur-qt-ctr {
       text-align: center;
       white-space: nowrap;
+    }
+
+    .pur-qt-action-cell {
+      text-align: left;
+      white-space: normal;
+      vertical-align: top;
     }
 
     .pur-qt-sum-row td {
@@ -3072,5 +3076,272 @@
       display: flex;
       gap: 5px;
       flex-wrap: wrap;
+    }
+
+    .prj-arrived-badge {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+    }
+
+    .btn-arrived {
+      width: auto;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 7px;
+      border: none;
+      background: #0d9488;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .btn-arrived:hover:not(:disabled) {
+      background: #0f766e;
+    }
+
+    .btn-arrived:disabled {
+      opacity: .55;
+      cursor: default;
+    }
+
+    .prj-saved-info {
+      margin-top: 5px;
+      padding: 6px 8px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 6px;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #115e59;
+      text-align: left;
+    }
+
+    .prj-awaiting-box {
+      padding: 7px 8px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      font-size: 11px;
+      color: #64748b;
+      text-align: left;
+    }
+
+    .prj-arrival-form {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      min-width: 205px;
+      white-space: normal;
+    }
+
+    .prj-tabs-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding: 6px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, .04);
+    }
+
+    .prj-tab-btn {
+      width: auto;
+      flex: 1 1 180px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all .15s ease;
+    }
+
+    .prj-tab-btn:hover {
+      background: #f0fdfa;
+      border-color: #5eead4;
+      color: #0f766e;
+    }
+
+    .prj-tab-btn.active {
+      background: #0d9488;
+      border-color: #0d9488;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(13, 148, 136, .25);
+    }
+
+    .prj-unread-pill {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 800;
+      vertical-align: middle;
+    }
+
+    .prj-chat-card {
+      border-top: 3px solid #0d9488;
+    }
+
+    .prj-chat-thread {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 430px;
+      overflow-y: auto;
+      padding: 12px;
+      margin-top: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+    }
+
+    .prj-chat-msg {
+      max-width: 92%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #0d9488;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, .05);
+      align-self: flex-start;
+    }
+
+    .prj-chat-msg.admin-msg {
+      align-self: flex-end;
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      border-left-color: #2563eb;
+      border-right: 4px solid #2563eb;
+    }
+
+    .prj-chat-msg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: #475569;
+      margin-bottom: 5px;
+    }
+
+    .prj-chat-stage {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      background: #ccfbf1;
+      color: #115e59;
+    }
+
+    .prj-chat-msg.admin-msg .prj-chat-stage {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .prj-chat-msg-body {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #0f172a;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .prj-chat-attachments {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .prj-chat-composer {
+      margin-top: 12px;
+      padding: 12px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 10px;
+    }
+
+    .prj-selected-files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .prj-file-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      font-size: 11px;
+      color: #1e293b;
+    }
+
+    .prj-spec-details summary {
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0d9488;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .prj-spec-details[open] summary {
+      margin-bottom: 4px;
+    }
+
+    .admin-prj-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+
+    .admin-prj-feed-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #0d9488;
+    }
+
+    .admin-prj-feed-item.unseen {
+      background: #f0fdfa;
+      border-color: #5eead4;
+    }
+
+    @media (max-width: 720px) {
+      .prj-tabs-bar {
+        gap: 5px;
+      }
+      .prj-tab-btn {
+        font-size: 11.5px;
+        padding: 7px 8px;
+      }
+      .pur-qt-table {
+        min-width: 560px;
+      }
     }
   </style>

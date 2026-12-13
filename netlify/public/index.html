@@ -2812,7 +2812,7 @@
 
     .pur-qt-table {
       width: 100%;
-      min-width: 720px;
+      min-width: 820px;
       border-collapse: collapse;
       font-size: 11.5px;
     }
@@ -2927,6 +2927,169 @@
       font-size: 11px;
       color: #991b1b;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .pur-dispatch-form {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      text-align: left;
+      min-width: 215px;
+    }
+
+    .pur-field-lbl {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #334155;
+      margin: 0 0 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+
+    .pur-inp-date,
+    .pur-inp-note {
+      width: 100%;
+      min-height: 28px;
+      padding: 4px 6px;
+      font-size: 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      color: #0f172a;
+    }
+
+    .pur-inp-note {
+      min-height: 44px;
+      resize: vertical;
+    }
+
+    .pur-inp-invalid {
+      border-color: #dc2626 !important;
+      background: #fef2f2 !important;
+    }
+
+    .pur-saved-info {
+      text-align: left;
+      font-size: 11px;
+      color: #166534;
+      background: #ecfdf5;
+      border: 1px solid #bbf7d0;
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-top: 5px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .qt-drag-cell {
+      text-align: center;
+      vertical-align: middle;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .qt-drag-handle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 6px;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 800;
+      font-size: 13px;
+      line-height: 1;
+      cursor: grab;
+      margin-bottom: 3px;
+    }
+
+    .qt-drag-handle:hover {
+      background: #e2e8f0;
+      color: #0f2942;
+    }
+
+    .qt-drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .qt-move-pair {
+      display: flex;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .qt-move-btn {
+      width: auto;
+      min-height: 20px;
+      padding: 1px 5px;
+      font-size: 10px;
+      line-height: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      background: #fff;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .qt-move-btn:hover:not(:disabled) {
+      background: #eff6ff;
+      border-color: #93c5fd;
+    }
+
+    .qt-move-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .qt-sno-input {
+      width: 56px !important;
+      min-height: 28px !important;
+      padding: 3px 4px !important;
+      text-align: center !important;
+      font-weight: 700;
+      font-size: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #fff;
+    }
+
+    .qt-sno-input.manual {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    tr.qt-dragging {
+      opacity: 0.42;
+      background: #dbeafe !important;
+    }
+
+    tr.qt-drag-over-top td {
+      border-top: 3px solid #2563eb !important;
+    }
+
+    tr.qt-drag-over-bottom td {
+      border-bottom: 3px solid #2563eb !important;
+    }
+
+    .qt-sec-row-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .qt-sec-row-wrap input {
+      flex: 1 1 220px;
+      min-width: 160px;
+    }
+
+    .qt-sec-actions {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
     }
   </style>
 
@@ -3138,7 +3301,7 @@
           <div class="svc-box-head">
             <div>
               <h4 style="margin:0">🛒 Purchase Department — Quotation Products &amp; Dispatch</h4>
-              <p class="edit-view-help" style="margin:2px 0 0">Mark each quoted item as Dispatched. Once pressed, Dispatched cannot be reverted.</p>
+              <p class="edit-view-help" style="margin:2px 0 0">Fill Will Dispatch Date, Dispatched Date, and Dispatch Note for each product before pressing Dispatched. Changes after dispatch require Admin edit approval.</p>
             </div>
             <span class="svc-status-pill" id="purchaseOrderStatusBadge">PENDING</span>
           </div>
@@ -3447,6 +3610,36 @@
         </div>
       </div>
 
+      <div id="purchaseEditRequestView" class="card" style="display:none">
+        <div class="edit-view-heading">
+          <h3>🛒 Request Purchase Dispatch Edit</h3>
+          <button type="button" class="btn-secondary desktop-only-back" onclick="navigateBack()">Cancel</button>
+        </div>
+        <p class="edit-view-help">Purchase changes require Admin approval. Your request will appear in Admin Dashboard &rarr; Edits and save to Excel once approved.</p>
+        <div class="pur-meta-bar" style="margin-bottom:12px">
+          <div><b>Product:</b> <span id="purEditProdTitle">—</span></div>
+          <div><b>Quotation:</b> <span id="purEditQuoteNo">—</span></div>
+        </div>
+        <div class="grid-3">
+          <div><label for="purEditPlannedDate">Will Dispatch / Est. Date *:</label><input type="date" id="purEditPlannedDate"></div>
+          <div><label for="purEditDispatchDate">Dispatched Date *:</label><input type="date" id="purEditDispatchDate"></div>
+          <div><label for="purEditStatus">Dispatch Status:</label>
+            <select id="purEditStatus">
+              <option value="DISPATCHED">DISPATCHED (Update Details)</option>
+              <option value="PENDING">PENDING (Revert Dispatch Lock)</option>
+            </select>
+          </div>
+        </div>
+        <label for="purEditNote">Dispatch Note / LR / Tracking Details *:</label>
+        <textarea id="purEditNote" rows="3" placeholder="Updated LR No., courier, transporter details..."></textarea>
+        <label for="purEditReason">Reason for Edit *:</label>
+        <input type="text" id="purEditReason" placeholder="Explain why this change is required for Admin approval">
+        <div class="form-action-row" style="margin-top:12px">
+          <button type="button" class="btn-secondary" onclick="navigateBack()">← Back to Order</button>
+          <button type="button" class="btn-primary" id="sendPurEditReqBtn" onclick="submitPurchaseEditRequest()">Send Edit Request to Admin</button>
+        </div>
+      </div>
+
       <div id="adminEditsView" style="display:none">
         <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back
           to Leads</button>
@@ -3677,6 +3870,7 @@
             <div style="display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap">
               <button type="button" class="btn-soft btn-soft-green" onclick="loadAllCategoryProducts()">Load All</button>
               <button type="button" class="btn-soft btn-soft-slate" onclick="addBlankQuotationRow()">+ Custom Row</button>
+              <button type="button" class="btn-soft btn-soft-blue" onclick="addBlankQuotationSectionRow()">+ Section</button>
               <button type="button" class="btn-soft btn-soft-amber" onclick="removeSelectedQuotationRows()">Remove Selected</button>
               <button type="button" class="btn-soft btn-soft-red" onclick="clearAllQuotationRows()">Remove All</button>
             </div>
@@ -3708,21 +3902,22 @@
             <table class="qt-table">
               <thead>
                 <tr>
+                  <th style="width:54px;text-align:center" title="Drag handle or Up/Down to reorder">Move</th>
                   <th style="width:34px;text-align:center"><input type="checkbox" id="qtSelectAllCb" title="Select all" onchange="toggleSelectAllQuotationRows(this)"></th>
-                  <th style="width:46px;text-align:center">#</th>
+                  <th style="width:68px;text-align:center"># / S.No</th>
                   <th style="min-width:300px">Description (Title &amp; Specs)</th>
                   <th style="width:130px">Make</th>
                   <th style="width:88px">Qty</th>
                   <th style="width:90px">Unit</th>
                   <th style="width:125px">Rate (₹)</th>
                   <th style="width:115px;text-align:right">Amount (₹)</th>
-                  <th style="width:38px"></th>
+                  <th style="width:40px"></th>
                 </tr>
               </thead>
               <tbody id="qtItemsBody"></tbody>
               <tfoot>
                 <tr>
-                  <td colspan="7" style="text-align:right;font-weight:700">Sub Total (₹)</td>
+                  <td colspan="8" style="text-align:right;font-weight:700">Sub Total (₹)</td>
                   <td id="qtGrandTotal" style="text-align:right;font-weight:700">0.00</td>
                   <td></td>
                 </tr>
@@ -3846,7 +4041,7 @@ window.__MEDGENZ_API_ENDPOINT__ = "/.netlify/functions/crm";
 })();
 </script>
   <script>
-    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, IS_PURCHASE = false, PAUSE_SERVICE_FLOW = false, PURCHASE_FILTER = "ALL", PURCHASE_USERS = [], DISPATCHING_ITEM_KEYS = {}, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
+    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, IS_PURCHASE = false, PAUSE_SERVICE_FLOW = false, PURCHASE_FILTER = "ALL", PURCHASE_USERS = [], DISPATCHING_ITEM_KEYS = {}, PUR_DRAFT_INPUTS = {}, PUR_EDIT_TARGET = null, IS_SUBMITTING_PUR_EDIT = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
     var EXTRA_FILTERS = { source: "ALL", scope: "ALL", closingMonth: "ALL", aging: "ALL", datePeriod: "ALL", dateFrom: "", dateTo: "" };
     var HISTORY_GUARD_ARMED = false;
     var LAST_ROOT_BACK_AT = 0;
@@ -4324,7 +4519,7 @@ function pushViewHistory(viewName, leadRow) {
   } catch (ignoreHistoryErr) { }
 }
 function showRightSubView(viewId) {
-  ["emptyView", "detailView", "newLeadView", "editRequestView", "adminEditsView", "adminDashboardView", "adminServiceView", "adminPurchaseView", "adminUsersView", "quotationMakerView"].forEach(function(id) {
+  ["emptyView", "detailView", "newLeadView", "editRequestView", "purchaseEditRequestView", "adminEditsView", "adminDashboardView", "adminServiceView", "adminPurchaseView", "adminUsersView", "quotationMakerView"].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.style.display = (id === viewId) ? "block" : "none";
   });
@@ -4345,6 +4540,10 @@ function navigateBack() {
   }
   if (CURRENT_VIEW === "editRequest") {
     cancelEditRequest();
+    return;
+  }
+  if (CURRENT_VIEW === "purchaseEditRequest") {
+    cancelPurchaseEditRequest();
     return;
   }
   if (CURRENT_VIEW === "list" && SELECTED_LEAD && window.innerWidth > 820) {
@@ -4385,6 +4584,9 @@ window.addEventListener('popstate', function(event) {
     }
   } else if (state.view === "editRequest" && SELECTED_LEAD && !IS_ADMIN) {
     openEditRequestForm(true);
+    return;
+  } else if (state.view === "purchaseEditRequest" && SELECTED_LEAD && PUR_EDIT_TARGET) {
+    openPurchaseEditRequestForm(null, true);
     return;
   } else if (state.view === "newLead") {
     openNewLeadForm(true);
@@ -5618,7 +5820,40 @@ function renderAdminEditRequests(requests) {
   }
 
   var fixScopes = [];
+  var PUR_EDIT_LABELS = {
+    plannedDate: "Will Dispatch / Est. Date",
+    dispatchDate: "Dispatched Date",
+    dispatchNote: "Dispatch Note",
+    dispatchStatus: "Dispatch Status"
+  };
   list.innerHTML = requests.map(function(request, idx) {
+    var isPurchaseReq = request.requestType === "PURCHASE_ITEM_EDIT" || (request.changes && request.changes.__type === "PURCHASE_ITEM_EDIT");
+    if (isPurchaseReq) {
+      var purFields = ["plannedDate", "dispatchDate", "dispatchNote", "dispatchStatus"];
+      var purChangesHtml = purFields.filter(function(f) {
+        return request.changes[f] !== undefined;
+      }).map(function(f) {
+        var lbl = PUR_EDIT_LABELS[f] || f;
+        var prevV = (request.previousValues && request.previousValues[f]) ? esc(request.previousValues[f]) : '<em>(blank)</em>';
+        var nextV = request.changes[f] === "" ? '<em>(blank)</em>' : esc(request.changes[f]);
+        return '<div><b>' + esc(lbl) + ':</b> ' + prevV + ' &rarr; ' + nextV + '</div>';
+      }).join('');
+      return '<div class="edit-request-card" style="border-left:4px solid #2563eb">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+          '<b>🛒 ' + esc(request.leadName || "Lead") + ' <span class="svc-status-pill" style="background:#eff6ff;color:#1d4ed8">Purchase Edit</span></b>' +
+          '<span style="font-size:11px;color:#475569">Quote: <b>' + esc(request.changes.quotationNo || "—") + '</b></span>' +
+        '</div>' +
+        '<div style="font-size:12px;margin:4px 0;color:#0f2942"><b>Product:</b> ' + esc(request.changes.itemTitle || request.changes.itemKey || "Item") + '</div>' +
+        '<div class="edit-request-meta">Requested by ' + esc(request.requestedBy) + ' • ' + esc(request.requestedAt) + '</div>' +
+        '<div class="edit-request-changes">' + purChangesHtml +
+          (request.changes.reason ? ('<div style="margin-top:4px"><b>Reason:</b> ' + esc(request.changes.reason) + '</div>') : '') +
+        '</div>' +
+        '<div class="edit-request-actions">' +
+          '<button type="button" class="btn-approve" onclick="reviewEditRequest(' + idx + ', \'APPROVE\')">Approve &amp; Save to Excel</button>' +
+          '<button type="button" class="btn-reject" onclick="reviewEditRequest(' + idx + ', \'REJECT\')">Reject</button>' +
+        '</div></div>';
+    }
+
     var changesHtml = Object.keys(request.changes).map(function(field) {
       var label = EDIT_REQUEST_LABELS[field] || field;
       var previousValue = request.previousValues[field] === "" ? '<em>(blank)</em>' : esc(request.previousValues[field]);
@@ -6947,13 +7182,33 @@ function renderPurchaseDispatchCard(lead) {
       ? ('<div class="pur-qt-prod-title">' + esc(unifiedLines[0]) + '</div><div class="pur-qt-prod-specs">' + esc(unifiedLines.slice(1).join("\n")) + '</div>')
       : esc(unifiedText);
     var confirmLabel = String(row.title || unifiedText || "this product").substring(0, 90);
-    var isBusy = !!DISPATCHING_ITEM_KEYS[lead.row + "::" + row.itemKey];
+    var busyKey = lead.row + "::" + row.itemKey;
+    var isBusy = !!DISPATCHING_ITEM_KEYS[busyKey];
+    var draft = PUR_DRAFT_INPUTS[busyKey] || { plannedDate: "", dispatchDate: "", dispatchNote: "" };
     var actionHtml = row.dispatched
-      ? '<div><span class="pur-dispatched-badge">✓ Dispatched</span>' +
-        '<div class="pur-dispatched-meta">By ' + esc(row.dispatchedBy || "Purchase") + (row.dispatchedAt ? ('<br>' + esc(row.dispatchedAt)) : '') + '</div></div>'
-      : '<button type="button" class="btn-dispatch" data-lead-row="' + lead.row + '" data-item-key="' + esc(row.itemKey) + '" data-item-title="' + esc(confirmLabel) + '"' +
-        (isBusy ? ' disabled' : '') + ' onclick="dispatchPurchaseItemClick(this)">' +
-        (isBusy ? 'Dispatching...' : 'Dispatched') + '</button>';
+      ? ('<div style="text-align:left">' +
+          '<span class="pur-dispatched-badge">✓ Dispatched (Locked)</span>' +
+          '<div class="pur-saved-info">' +
+            '<div><b>Will Dispatch:</b> ' + esc(row.plannedDate || "—") + '</div>' +
+            '<div><b>Dispatched:</b> ' + esc(row.dispatchDate || "—") + '</div>' +
+            '<div><b>Note:</b> ' + esc(row.dispatchNote || "—") + '</div>' +
+            '<div style="margin-top:3px;font-size:10px;opacity:.85">By ' + esc(row.dispatchedBy || "Purchase") + (row.dispatchedAt ? (' • ' + esc(row.dispatchedAt)) : '') + '</div>' +
+          '</div>' +
+          (!IS_ADMIN
+            ? ('<button type="button" class="btn-soft btn-soft-amber" style="margin-top:6px;width:100%" data-lead-row="' + lead.row + '" data-item-key="' + esc(row.itemKey) + '" onclick="openPurchaseEditRequestForm(this)">📝 Request Edit</button>')
+            : '') +
+        '</div>')
+      : ('<div class="pur-dispatch-form" data-draft-key="' + esc(busyKey) + '">' +
+          '<div><label class="pur-field-lbl">Will Dispatch Date *</label>' +
+            '<input type="date" class="pur-inp-date pur-fld-planned" value="' + esc(draft.plannedDate || "") + '" onchange="updatePurchaseDraftInput(this)"></div>' +
+          '<div><label class="pur-field-lbl">Dispatched Date *</label>' +
+            '<input type="date" class="pur-inp-date pur-fld-dispatched" value="' + esc(draft.dispatchDate || "") + '" onchange="updatePurchaseDraftInput(this)"></div>' +
+          '<div><label class="pur-field-lbl">Dispatch Note *</label>' +
+            '<textarea rows="2" class="pur-inp-note pur-fld-note" placeholder="LR No., courier, dispatch note (required)..." oninput="updatePurchaseDraftInput(this)">' + esc(draft.dispatchNote || "") + '</textarea></div>' +
+          '<button type="button" class="btn-dispatch" style="width:100%" data-lead-row="' + lead.row + '" data-item-key="' + esc(row.itemKey) + '" data-item-title="' + esc(confirmLabel) + '"' +
+            (isBusy ? ' disabled' : '') + ' onclick="dispatchPurchaseItemClick(this)">' +
+            (isBusy ? 'Dispatching...' : 'Dispatched') + '</button>' +
+        '</div>');
 
     return '<tr class="pur-qt-prod-row' + (row.dispatched ? ' dispatched' : '') + '">' +
       '<td class="pur-qt-ctr"><b>' + esc(row.sno || "") + '</b></td>' +
@@ -6963,7 +7218,7 @@ function renderPurchaseDispatchCard(lead) {
       '<td class="pur-qt-ctr">' + esc(row.unit || "—") + '</td>' +
       '<td class="pur-qt-num">' + esc(fmtMoney(row.rate)) + '</td>' +
       '<td class="pur-qt-num"><b>' + esc(fmtMoney(row.amount)) + '</b></td>' +
-      '<td class="pur-qt-ctr">' + actionHtml + '</td>' +
+      '<td class="pur-qt-ctr" style="min-width:230px">' + actionHtml + '</td>' +
     '</tr>';
   }).join('');
 
@@ -7008,7 +7263,7 @@ function renderPurchaseDispatchCard(lead) {
         '<th style="width:64px">Unit</th>' +
         '<th style="width:88px;text-align:right">Rate (₹)</th>' +
         '<th style="width:98px;text-align:right">Amount (₹)</th>' +
-        '<th style="width:128px">Action / Status</th>' +
+        '<th style="min-width:235px">Dispatch Details &amp; Action</th>' +
       '</tr></thead>' +
       '<tbody>' + tbodyHtml + summaryHtml + '</tbody>' +
     '</table></div>' +
@@ -7071,6 +7326,23 @@ function extractPurchaseProductsClick(leadRow, forceExtract, isAuto) {
   });
 }
 
+function updatePurchaseDraftInput(el) {
+  if (!el) return;
+  var form = el.closest ? el.closest('.pur-dispatch-form') : null;
+  if (!form) return;
+  var key = form.getAttribute('data-draft-key');
+  if (!key) return;
+  el.classList.remove('pur-inp-invalid');
+  var plannedEl = form.querySelector('.pur-fld-planned');
+  var dispEl = form.querySelector('.pur-fld-dispatched');
+  var noteEl = form.querySelector('.pur-fld-note');
+  PUR_DRAFT_INPUTS[key] = {
+    plannedDate: plannedEl ? plannedEl.value : "",
+    dispatchDate: dispEl ? dispEl.value : "",
+    dispatchNote: noteEl ? noteEl.value : ""
+  };
+}
+
 function dispatchPurchaseItemClick(btn) {
   if (!btn) return;
   var leadRow = Number(btn.getAttribute('data-lead-row'));
@@ -7078,7 +7350,37 @@ function dispatchPurchaseItemClick(btn) {
   var itemTitle = btn.getAttribute('data-item-title') || "this product";
   if (!leadRow || !itemKey) return;
 
-  if (!confirm('Mark "' + itemTitle + '" as DISPATCHED?\n\n⚠️ Once pressed, this action is permanent and cannot be reverted back.')) {
+  var form = btn.closest ? btn.closest('.pur-dispatch-form') : null;
+  var plannedEl = form ? form.querySelector('.pur-fld-planned') : null;
+  var dispEl = form ? form.querySelector('.pur-fld-dispatched') : null;
+  var noteEl = form ? form.querySelector('.pur-fld-note') : null;
+
+  var plannedDate = plannedEl ? plannedEl.value.trim() : "";
+  var dispatchDate = dispEl ? dispEl.value.trim() : "";
+  var dispatchNote = noteEl ? noteEl.value.trim() : "";
+
+  var missingLabels = [];
+  var firstMissingEl = null;
+  if (!plannedDate) {
+    missingLabels.push("• Will Dispatch / Planned Date");
+    if (plannedEl) { plannedEl.classList.add('pur-inp-invalid'); if (!firstMissingEl) firstMissingEl = plannedEl; }
+  } else if (plannedEl) { plannedEl.classList.remove('pur-inp-invalid'); }
+  if (!dispatchDate) {
+    missingLabels.push("• Dispatched Date");
+    if (dispEl) { dispEl.classList.add('pur-inp-invalid'); if (!firstMissingEl) firstMissingEl = dispEl; }
+  } else if (dispEl) { dispEl.classList.remove('pur-inp-invalid'); }
+  if (!dispatchNote) {
+    missingLabels.push("• Dispatch Note");
+    if (noteEl) { noteEl.classList.add('pur-inp-invalid'); if (!firstMissingEl) firstMissingEl = noteEl; }
+  } else if (noteEl) { noteEl.classList.remove('pur-inp-invalid'); }
+
+  if (missingLabels.length > 0) {
+    if (firstMissingEl && typeof firstMissingEl.focus === "function") firstMissingEl.focus();
+    alert("All fields are mandatory before marking \"" + itemTitle + "\" as Dispatched:\n\n" + missingLabels.join("\n"));
+    return;
+  }
+
+  if (!confirm('Mark "' + itemTitle + '" as DISPATCHED?\n\nWill Dispatch Date: ' + plannedDate + '\nDispatched Date: ' + dispatchDate + '\nNote: ' + dispatchNote + '\n\n⚠️ Once pressed, this product locks. Changes afterwards require Admin approval.')) {
     return;
   }
 
@@ -7094,9 +7396,13 @@ function dispatchPurchaseItemClick(btn) {
     userPin: CURRENT_SESSION_TOKEN,
     leadRow: leadRow,
     itemKey: itemKey,
+    plannedDate: plannedDate,
+    dispatchDate: dispatchDate,
+    dispatchNote: dispatchNote,
     clientRequestId: reqId
   }).then(function(res) {
     delete DISPATCHING_ITEM_KEYS[busyKey];
+    delete PUR_DRAFT_INPUTS[busyKey];
     var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
     if (lead && res) {
       if (res.purchaseOrder) lead.purchaseOrder = res.purchaseOrder;
@@ -7134,6 +7440,101 @@ function dispatchPurchaseItemClick(btn) {
       btn.innerText = "Dispatched";
     }
     alert(buildPurchaseDiagnosticText("Mark Product Dispatched Failed (Item: " + itemKey + ")", lead || SELECTED_LEAD, errMsg, (lead || SELECTED_LEAD) && (lead || SELECTED_LEAD).purchaseOrder));
+  });
+}
+
+function openPurchaseEditRequestForm(btn, skipHistory) {
+  if (!SELECTED_LEAD) return;
+  if (btn) {
+    var leadRow = Number(btn.getAttribute('data-lead-row'));
+    var itemKey = btn.getAttribute('data-item-key') || "";
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; }) || SELECTED_LEAD;
+    var po = lead && lead.purchaseOrder;
+    var item = po && Array.isArray(po.items) ? po.items.find(function(it) { return it.itemKey === itemKey; }) : null;
+    if (!item) {
+      alert(buildPurchaseDiagnosticText("Open Purchase Edit Request", lead, "Quoted product item not found on lead.", po));
+      return;
+    }
+    PUR_EDIT_TARGET = {
+      leadRow: lead.row,
+      leadName: lead.leadName,
+      quotationNo: po.quotationNo || "",
+      itemKey: item.itemKey,
+      itemTitle: item.title || item.fullDescription || "Product",
+      plannedDate: item.plannedDate || "",
+      dispatchDate: item.dispatchDate || "",
+      dispatchNote: item.dispatchNote || ""
+    };
+  }
+  if (!PUR_EDIT_TARGET) return;
+  document.getElementById('purEditProdTitle').innerText = PUR_EDIT_TARGET.itemTitle;
+  document.getElementById('purEditQuoteNo').innerText = PUR_EDIT_TARGET.quotationNo || "—";
+  document.getElementById('purEditPlannedDate').value = PUR_EDIT_TARGET.plannedDate || "";
+  document.getElementById('purEditDispatchDate').value = PUR_EDIT_TARGET.dispatchDate || "";
+  document.getElementById('purEditNote').value = PUR_EDIT_TARGET.dispatchNote || "";
+  document.getElementById('purEditStatus').value = "DISPATCHED";
+  document.getElementById('purEditReason').value = "";
+  showRightSubView('purchaseEditRequestView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('purchaseEditRequest', SELECTED_LEAD.row);
+}
+
+function cancelPurchaseEditRequest() {
+  if (SELECTED_LEAD) {
+    showRightSubView('detailView');
+    CURRENT_VIEW = 'detail';
+    updateMobileBackLabel('detail');
+    showPane('right', true);
+  } else {
+    returnToLeadListView(true);
+  }
+}
+
+function submitPurchaseEditRequest() {
+  if (IS_SUBMITTING_PUR_EDIT || !PUR_EDIT_TARGET) return;
+  var plannedDate = document.getElementById('purEditPlannedDate').value.trim();
+  var dispatchDate = document.getElementById('purEditDispatchDate').value.trim();
+  var dispatchNote = document.getElementById('purEditNote').value.trim();
+  var dispatchStatus = document.getElementById('purEditStatus').value;
+  var reason = document.getElementById('purEditReason').value.trim();
+
+  if (!reason) {
+    alert("Reason for Edit is mandatory when sending a permission request to Admin.");
+    document.getElementById('purEditReason').focus();
+    return;
+  }
+  if (dispatchStatus === "DISPATCHED" && (!plannedDate || !dispatchDate || !dispatchNote)) {
+    alert("Will Dispatch Date, Dispatched Date, and Dispatch Note are mandatory for DISPATCHED items.");
+    return;
+  }
+
+  var btn = document.getElementById('sendPurEditReqBtn');
+  IS_SUBMITTING_PUR_EDIT = true;
+  btn.disabled = true;
+  btn.innerText = "Sending Request...";
+
+  runAppsScriptAsync('createPurchaseEditRequestCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: PUR_EDIT_TARGET.leadRow,
+    itemKey: PUR_EDIT_TARGET.itemKey,
+    plannedDate: plannedDate,
+    dispatchDate: dispatchDate,
+    dispatchNote: dispatchNote,
+    dispatchStatus: dispatchStatus,
+    reason: reason
+  }).then(function() {
+    IS_SUBMITTING_PUR_EDIT = false;
+    btn.disabled = false;
+    btn.innerText = "Send Edit Request to Admin";
+    navigateBack();
+    toast("✅ Edit request sent to Admin (Edits panel)");
+  }).catch(function(err) {
+    IS_SUBMITTING_PUR_EDIT = false;
+    btn.disabled = false;
+    btn.innerText = "Send Edit Request to Admin";
+    var errMsg = err && err.message ? err.message : String(err);
+    alert(buildPurchaseDiagnosticText("Purchase Edit Request Failed", SELECTED_LEAD, errMsg, SELECTED_LEAD && SELECTED_LEAD.purchaseOrder));
   });
 }
 
@@ -7564,12 +7965,63 @@ function refreshQuotationProductPicker() {
   syncEnterpriseSelect('qtProductPicker');
 }
 
+var QT_DRAG_SRC_IDX = null;
+var QT_DRAG_OVER_IDX = null;
+var QT_DRAG_OVER_AFTER = false;
+
+function isDotSubSno(sno) {
+  return /^\d+\.\d+/.test(String(sno || "").trim());
+}
+
+function computeExpectedAutoSnos(list) {
+  var major = 0, sub = 0, inSection = false;
+  return (list || []).map(function(it) {
+    if (it.isSection) {
+      major++;
+      sub = 0;
+      inSection = true;
+      return String(major);
+    }
+    if (inSection && it.isSubItem) {
+      sub++;
+      return major + "." + sub;
+    }
+    major++;
+    sub = 0;
+    inSection = false;
+    return String(major);
+  });
+}
+
+function renumberQuotationItems(forceAuto) {
+  var autoSnos = computeExpectedAutoSnos(QT_ITEMS);
+  for (var i = 0; i < QT_ITEMS.length; i++) {
+    if (forceAuto) QT_ITEMS[i].manualSno = false;
+    if (!QT_ITEMS[i].manualSno) {
+      QT_ITEMS[i].sno = autoSnos[i];
+    }
+  }
+}
+
 function loadAllCategoryProducts() {
   QT_SUBMIT_REQ_ID = "";
   var cat = document.getElementById('qtCategory').value;
   QT_ITEMS = QT_CATALOG.filter(function(p) { return p.active && p.category === cat; }).map(function(p) {
-    return { selected: false, sno: p.sno || "", isSection: !!p.isSection, title: p.title, description: p.description, make: p.make, qty: p.qty, unit: p.unit, rate: p.rate };
+    return {
+      selected: false,
+      sno: p.sno || "",
+      isSection: !!p.isSection,
+      isSubItem: !p.isSection && isDotSubSno(p.sno),
+      manualSno: false,
+      title: p.title,
+      description: p.description,
+      make: p.make,
+      qty: p.qty,
+      unit: p.unit,
+      rate: p.rate
+    };
   });
+  renumberQuotationItems(true);
   var selAll = document.getElementById('qtSelectAllCb');
   if (selAll) selAll.checked = false;
   renderQuotationItems();
@@ -7580,13 +8032,90 @@ function addPickedProductRow() {
   var p = QT_CATALOG.find(function(x) { return x.id === pid; });
   if (!p) { toast("Select a product first"); return; }
   QT_SUBMIT_REQ_ID = "";
-  QT_ITEMS.push({ selected: false, sno: p.sno || "", isSection: !!p.isSection, title: p.title, description: p.description, make: p.make, qty: p.qty, unit: p.unit, rate: p.rate });
+  QT_ITEMS.push({
+    selected: false,
+    sno: p.sno || "",
+    isSection: !!p.isSection,
+    isSubItem: false,
+    manualSno: false,
+    title: p.title,
+    description: p.description,
+    make: p.make,
+    qty: p.qty,
+    unit: p.unit,
+    rate: p.rate
+  });
+  renumberQuotationItems();
   renderQuotationItems();
+}
+
+function findSectionInsertEndIndex(secIdx) {
+  var insertAt = secIdx + 1;
+  while (insertAt < QT_ITEMS.length && !QT_ITEMS[insertAt].isSection && QT_ITEMS[insertAt].isSubItem) {
+    insertAt++;
+  }
+  return insertAt;
+}
+
+function addQuotationItemInSection(secIdx) {
+  if (!QT_ITEMS[secIdx]) return;
+  QT_SUBMIT_REQ_ID = "";
+  var insertAt = findSectionInsertEndIndex(secIdx);
+  var cat = (document.getElementById('qtCategory') || {}).value || "";
+  QT_ITEMS.splice(insertAt, 0, {
+    selected: false,
+    sno: "",
+    isSection: false,
+    isSubItem: true,
+    manualSno: false,
+    title: "",
+    description: "",
+    make: cat === "MGPS" || cat === "Hospital Furniture" ? "MedGenz" : "",
+    qty: 1,
+    unit: "Nos.",
+    rate: 0
+  });
+  renumberQuotationItems();
+  renderQuotationItems();
+  toast("Added new row inside section " + (QT_ITEMS[secIdx].sno || "") + " (" + (QT_ITEMS[insertAt].sno || "") + ")");
+}
+
+function addPickedProductToSection(secIdx) {
+  if (!QT_ITEMS[secIdx]) return;
+  var pid = document.getElementById('qtProductPicker').value;
+  var p = QT_CATALOG.find(function(x) { return x.id === pid; });
+  if (!p) { toast("Select a product from the top picker first"); return; }
+  QT_SUBMIT_REQ_ID = "";
+  var insertAt = findSectionInsertEndIndex(secIdx);
+  QT_ITEMS.splice(insertAt, 0, {
+    selected: false,
+    sno: "",
+    isSection: false,
+    isSubItem: true,
+    manualSno: false,
+    title: p.title,
+    description: p.description,
+    make: p.make,
+    qty: p.qty,
+    unit: p.unit,
+    rate: p.rate
+  });
+  renumberQuotationItems();
+  renderQuotationItems();
+  toast("Inserted picked item inside section " + (QT_ITEMS[secIdx].sno || "") + " (" + (QT_ITEMS[insertAt].sno || "") + ")");
 }
 
 function addBlankQuotationRow() {
   QT_SUBMIT_REQ_ID = "";
-  QT_ITEMS.push({ selected: false, sno: "", isSection: false, title: "", description: "", make: "", qty: 1, unit: "Nos.", rate: 0 });
+  QT_ITEMS.push({ selected: false, sno: "", isSection: false, isSubItem: false, manualSno: false, title: "", description: "", make: "", qty: 1, unit: "Nos.", rate: 0 });
+  renumberQuotationItems();
+  renderQuotationItems();
+}
+
+function addBlankQuotationSectionRow() {
+  QT_SUBMIT_REQ_ID = "";
+  QT_ITEMS.push({ selected: false, sno: "", isSection: true, isSubItem: false, manualSno: false, title: "NEW CATEGORY / SECTION", description: "", make: "", qty: 0, unit: "", rate: 0 });
+  renumberQuotationItems();
   renderQuotationItems();
 }
 
@@ -7606,9 +8135,10 @@ function removeSelectedQuotationRows() {
   var selAll = document.getElementById('qtSelectAllCb');
   if (selAll) selAll.checked = false;
   QT_SUBMIT_REQ_ID = "";
+  renumberQuotationItems();
   renderQuotationItems();
   var removed = before - QT_ITEMS.length;
-  toast(removed > 0 ? ("Removed " + removed + " selected item(s)") : "Select checkboxes first to bulk remove.");
+  toast(removed > 0 ? ("Removed " + removed + " selected item(s) & renumbered cleanly") : "Select checkboxes first to bulk remove.");
 }
 
 function clearAllQuotationRows() {
@@ -7624,7 +8154,144 @@ function clearAllQuotationRows() {
 function removeQuotationRow(idx) {
   QT_SUBMIT_REQ_ID = "";
   QT_ITEMS.splice(idx, 1);
+  renumberQuotationItems();
   renderQuotationItems();
+}
+
+function moveQuotationRow(fromIdx, toIdx, dropAfter) {
+  if (fromIdx === null || fromIdx === undefined || fromIdx < 0 || fromIdx >= QT_ITEMS.length) return;
+  if (toIdx === null || toIdx === undefined || toIdx < 0 || toIdx >= QT_ITEMS.length) return;
+  var targetSlot = toIdx + (dropAfter ? 1 : 0);
+  if (targetSlot === fromIdx || targetSlot === fromIdx + 1) return;
+
+  QT_SUBMIT_REQ_ID = "";
+  var moved = QT_ITEMS.splice(fromIdx, 1)[0];
+  var finalIdx = targetSlot > fromIdx ? (targetSlot - 1) : targetSlot;
+  if (finalIdx < 0) finalIdx = 0;
+  if (finalIdx > QT_ITEMS.length) finalIdx = QT_ITEMS.length;
+  QT_ITEMS.splice(finalIdx, 0, moved);
+
+  // Adapt hierarchy for product rows when dragged into/out of a numbered section
+  if (!moved.isSection) {
+    if (finalIdx === 0) {
+      moved.isSubItem = false;
+    } else {
+      var prevRow = QT_ITEMS[finalIdx - 1];
+      moved.isSubItem = !!(prevRow && (prevRow.isSection || prevRow.isSubItem));
+    }
+  }
+
+  renumberQuotationItems();
+  renderQuotationItems();
+}
+
+function moveQuotationRowByOffset(idx, delta) {
+  var target = idx + delta;
+  if (target < 0 || target >= QT_ITEMS.length) return;
+  moveQuotationRow(idx, target, delta > 0);
+}
+
+function onQuotationSnoInput(idx, el) {
+  if (!QT_ITEMS[idx]) return;
+  QT_SUBMIT_REQ_ID = "";
+  var raw = String(el.value || "");
+  if (raw.trim() === "") {
+    QT_ITEMS[idx].manualSno = false;
+    QT_ITEMS[idx].sno = "";
+    el.classList.remove("manual");
+  } else {
+    QT_ITEMS[idx].manualSno = true;
+    QT_ITEMS[idx].sno = raw;
+    el.classList.add("manual");
+  }
+}
+
+function onQuotationSnoBlur(idx) {
+  if (!QT_ITEMS[idx]) return;
+  if (!QT_ITEMS[idx].manualSno) {
+    renumberQuotationItems();
+    renderQuotationItems();
+  }
+}
+
+function armQuotationRowDrag(handleEl) {
+  var tr = handleEl && handleEl.closest ? handleEl.closest('tr') : null;
+  if (tr) tr.setAttribute('draggable', 'true');
+}
+
+function onQtRowDragStart(e, idx) {
+  var tr = e && e.currentTarget;
+  if (!tr || tr.getAttribute('draggable') !== 'true') {
+    if (e && e.preventDefault) e.preventDefault();
+    return;
+  }
+  QT_DRAG_SRC_IDX = idx;
+  QT_DRAG_OVER_IDX = null;
+  QT_DRAG_OVER_AFTER = false;
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = "move";
+    try { e.dataTransfer.setData("text/plain", String(idx)); } catch (ignoreDt) { }
+  }
+  setTimeout(function() {
+    if (tr && tr.classList) tr.classList.add("qt-dragging");
+  }, 0);
+}
+
+function clearQtDragClasses() {
+  var rows = document.querySelectorAll('#qtItemsBody tr');
+  Array.prototype.forEach.call(rows, function(r) {
+    r.classList.remove('qt-dragging', 'qt-drag-over-top', 'qt-drag-over-bottom');
+  });
+}
+
+function onQtRowDragOver(e, idx, tr) {
+  if (QT_DRAG_SRC_IDX === null || QT_DRAG_SRC_IDX === idx) return;
+  if (e && e.preventDefault) e.preventDefault();
+  if (e && e.dataTransfer) e.dataTransfer.dropEffect = "move";
+  if (!tr || !tr.getBoundingClientRect) return;
+  var rect = tr.getBoundingClientRect();
+  var after = (e.clientY - rect.top) > (rect.height / 2);
+  if (QT_DRAG_OVER_IDX !== idx || QT_DRAG_OVER_AFTER !== after) {
+    var rows = document.querySelectorAll('#qtItemsBody tr');
+    Array.prototype.forEach.call(rows, function(r) {
+      r.classList.remove('qt-drag-over-top', 'qt-drag-over-bottom');
+    });
+    QT_DRAG_OVER_IDX = idx;
+    QT_DRAG_OVER_AFTER = after;
+    tr.classList.add(after ? 'qt-drag-over-bottom' : 'qt-drag-over-top');
+  }
+}
+
+function onQtRowDragLeave(tr) {
+  if (tr && tr.classList) {
+    tr.classList.remove('qt-drag-over-top', 'qt-drag-over-bottom');
+  }
+}
+
+function onQtRowDrop(e, idx, tr) {
+  if (e && e.preventDefault) e.preventDefault();
+  var fromIdx = QT_DRAG_SRC_IDX;
+  var after = QT_DRAG_OVER_AFTER;
+  if (tr && tr.getBoundingClientRect && e && typeof e.clientY === "number") {
+    var rect = tr.getBoundingClientRect();
+    after = (e.clientY - rect.top) > (rect.height / 2);
+  }
+  QT_DRAG_SRC_IDX = null;
+  QT_DRAG_OVER_IDX = null;
+  clearQtDragClasses();
+  if (fromIdx !== null && fromIdx !== undefined && fromIdx !== idx) {
+    moveQuotationRow(fromIdx, idx, after);
+  }
+}
+
+function onQtRowDragEnd() {
+  QT_DRAG_SRC_IDX = null;
+  QT_DRAG_OVER_IDX = null;
+  clearQtDragClasses();
+  var rows = document.querySelectorAll('#qtItemsBody tr');
+  Array.prototype.forEach.call(rows, function(r) {
+    r.setAttribute('draggable', 'false');
+  });
 }
 
 function onQuotationFieldInput(idx, field, el) {
@@ -7684,27 +8351,49 @@ function updateQuotationGrandTotal() {
 function renderQuotationItems() {
   var body = document.getElementById('qtItemsBody');
   if (QT_ITEMS.length === 0) {
-    body.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#5f6368;padding:16px">No items added. Choose a category, add a product, or click + Custom Row.</td></tr>';
+    body.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#5f6368;padding:16px">No items added. Choose a category, add a product, or click + Custom Row.</td></tr>';
     updateQuotationGrandTotal();
     return;
   }
+  renumberQuotationItems();
+  var totalRows = QT_ITEMS.length;
   body.innerHTML = QT_ITEMS.map(function(it, idx) {
-    var snoLabel = it.sno || (idx + 1);
+    var snoLabel = it.sno !== undefined && it.sno !== "" ? it.sno : String(idx + 1);
     var chk = it.selected ? " checked" : "";
+    var snoCls = "qt-sno-input" + (it.manualSno ? " manual" : "");
+    var moveCell = '<td class="qt-drag-cell">' +
+      '<span class="qt-drag-handle" title="Drag row to reorder anywhere" onmousedown="armQuotationRowDrag(this)">⋮⋮</span>' +
+      '<div class="qt-move-pair">' +
+        '<button type="button" class="qt-move-btn" title="Move Up" ' + (idx === 0 ? 'disabled' : '') + ' onclick="moveQuotationRowByOffset(' + idx + ',-1)">▲</button>' +
+        '<button type="button" class="qt-move-btn" title="Move Down" ' + (idx === totalRows - 1 ? 'disabled' : '') + ' onclick="moveQuotationRowByOffset(' + idx + ',1)">▼</button>' +
+      '</div></td>';
+    var snoCell = '<td style="text-align:center;vertical-align:middle">' +
+      '<input type="text" class="' + snoCls + '" value="' + esc(snoLabel) + '" title="Auto-ordered (type to override, clear to reset auto)" oninput="onQuotationSnoInput(' + idx + ',this)" onblur="onQuotationSnoBlur(' + idx + ')">' +
+      '</td>';
+    var dragAttrs = ' draggable="false" ondragstart="onQtRowDragStart(event,' + idx + ')" ondragover="onQtRowDragOver(event,' + idx + ',this)" ondragleave="onQtRowDragLeave(this)" ondrop="onQtRowDrop(event,' + idx + ',this)" ondragend="onQtRowDragEnd()"';
+
     if (it.isSection) {
-      return '<tr style="background:#f1f3f5">' +
-        '<td style="text-align:center"><input type="checkbox" onchange="toggleQuotationRowSelect(' + idx + ',this)"' + chk + '></td>' +
-        '<td style="text-align:center;font-weight:700">' + esc(snoLabel) + '</td>' +
-        '<td colspan="6"><input type="text" value="' + esc(it.title || it.description) + '" oninput="onQuotationFieldInput(' + idx + ',\'title\',this)" style="font-weight:700"></td>' +
-        '<td style="text-align:center"><button type="button" class="btn-clear-file" style="padding:2px 6px" onclick="removeQuotationRow(' + idx + ')">✕</button></td>' +
+      return '<tr data-qt-idx="' + idx + '" style="background:#f1f3f5"' + dragAttrs + '>' +
+        moveCell +
+        '<td style="text-align:center;vertical-align:middle"><input type="checkbox" onchange="toggleQuotationRowSelect(' + idx + ',this)"' + chk + '></td>' +
+        snoCell +
+        '<td colspan="6"><div class="qt-sec-row-wrap">' +
+          '<input type="text" value="' + esc(it.title || it.description) + '" oninput="onQuotationFieldInput(' + idx + ',\'title\',this)" style="font-weight:700" placeholder="Category / Section Heading...">' +
+          '<div class="qt-sec-actions">' +
+            '<button type="button" class="btn-soft btn-soft-blue" style="padding:3px 8px;font-size:11px" onclick="addQuotationItemInSection(' + idx + ')" title="Add custom product inside this category">+ Item Here</button>' +
+            '<button type="button" class="btn-soft btn-soft-green" style="padding:3px 8px;font-size:11px" onclick="addPickedProductToSection(' + idx + ')" title="Insert top selected product inside this category">+ Picked</button>' +
+          '</div>' +
+        '</div></td>' +
+        '<td style="text-align:center;vertical-align:middle"><button type="button" class="btn-clear-file" style="padding:2px 6px" onclick="removeQuotationRow(' + idx + ')">✕</button></td>' +
       '</tr>';
     }
     var amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
     var descLines = String(it.description || "").split(/\r?\n/).length;
     var descRows = Math.min(8, Math.max(3, descLines));
-    return '<tr>' +
+    return '<tr data-qt-idx="' + idx + '"' + dragAttrs + '>' +
+      moveCell +
       '<td style="text-align:center;vertical-align:middle"><input type="checkbox" onchange="toggleQuotationRowSelect(' + idx + ',this)"' + chk + '></td>' +
-      '<td style="text-align:center;font-weight:700;vertical-align:middle">' + esc(snoLabel) + '</td>' +
+      snoCell +
       '<td><input type="text" placeholder="Item heading..." value="' + esc(it.title) + '" oninput="onQuotationFieldInput(' + idx + ',\'title\',this)" style="font-weight:700;margin-bottom:4px">' +
       '<textarea rows="' + descRows + '" placeholder="Specification..." oninput="onQuotationFieldInput(' + idx + ',\'description\',this);autoSizeTextarea(this)">' + esc(it.description) + '</textarea></td>' +
       '<td><input type="text" value="' + esc(it.make) + '" oninput="onQuotationFieldInput(' + idx + ',\'make\',this)"></td>' +
@@ -8032,11 +8721,13 @@ function editSavedQuotation(idx) {
   document.getElementById('qtGstPctInput').value = (q.gstPct !== undefined && q.gstPct !== null && q.gstPct !== 0) ? String(q.gstPct) : "";
   document.getElementById('qtRoundOffInput').value = q.roundOff ? String(q.roundOff) : "";
 
-  QT_ITEMS = Array.isArray(q.items) ? q.items.map(function(it) {
+  var mappedItems = Array.isArray(q.items) ? q.items.map(function(it) {
     return {
       selected: false,
       sno: it.sno || "",
       isSection: !!it.isSection,
+      isSubItem: !it.isSection && isDotSubSno(it.sno),
+      manualSno: false,
       title: it.title || "",
       description: it.description || "",
       make: it.make || "",
@@ -8045,6 +8736,13 @@ function editSavedQuotation(idx) {
       rate: Number(it.rate || 0)
     };
   }) : [];
+  var expectedAuto = computeExpectedAutoSnos(mappedItems);
+  mappedItems.forEach(function(it, i) {
+    if (it.sno && String(it.sno).trim() !== expectedAuto[i]) {
+      it.manualSno = true;
+    }
+  });
+  QT_ITEMS = mappedItems;
   renderQuotationItems();
 
   document.getElementById('qtNoDisplay').innerText = QT_REVISING_NEXT_NO || QT_REVISING_FROM;

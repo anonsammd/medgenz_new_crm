@@ -216,7 +216,7 @@
           <div class="svc-box-head">
             <div>
               <h4 style="margin:0">🛒 Purchase Department — Quotation Products &amp; Dispatch</h4>
-              <p class="edit-view-help" style="margin:2px 0 0">Mark each quoted item as Dispatched. Once pressed, Dispatched cannot be reverted.</p>
+              <p class="edit-view-help" style="margin:2px 0 0">Fill Will Dispatch Date, Dispatched Date, and Dispatch Note for each product before pressing Dispatched. Changes after dispatch require Admin edit approval.</p>
             </div>
             <span class="svc-status-pill" id="purchaseOrderStatusBadge">PENDING</span>
           </div>
@@ -525,6 +525,36 @@
         </div>
       </div>
 
+      <div id="purchaseEditRequestView" class="card" style="display:none">
+        <div class="edit-view-heading">
+          <h3>🛒 Request Purchase Dispatch Edit</h3>
+          <button type="button" class="btn-secondary desktop-only-back" onclick="navigateBack()">Cancel</button>
+        </div>
+        <p class="edit-view-help">Purchase changes require Admin approval. Your request will appear in Admin Dashboard &rarr; Edits and save to Excel once approved.</p>
+        <div class="pur-meta-bar" style="margin-bottom:12px">
+          <div><b>Product:</b> <span id="purEditProdTitle">—</span></div>
+          <div><b>Quotation:</b> <span id="purEditQuoteNo">—</span></div>
+        </div>
+        <div class="grid-3">
+          <div><label for="purEditPlannedDate">Will Dispatch / Est. Date *:</label><input type="date" id="purEditPlannedDate"></div>
+          <div><label for="purEditDispatchDate">Dispatched Date *:</label><input type="date" id="purEditDispatchDate"></div>
+          <div><label for="purEditStatus">Dispatch Status:</label>
+            <select id="purEditStatus">
+              <option value="DISPATCHED">DISPATCHED (Update Details)</option>
+              <option value="PENDING">PENDING (Revert Dispatch Lock)</option>
+            </select>
+          </div>
+        </div>
+        <label for="purEditNote">Dispatch Note / LR / Tracking Details *:</label>
+        <textarea id="purEditNote" rows="3" placeholder="Updated LR No., courier, transporter details..."></textarea>
+        <label for="purEditReason">Reason for Edit *:</label>
+        <input type="text" id="purEditReason" placeholder="Explain why this change is required for Admin approval">
+        <div class="form-action-row" style="margin-top:12px">
+          <button type="button" class="btn-secondary" onclick="navigateBack()">← Back to Order</button>
+          <button type="button" class="btn-primary" id="sendPurEditReqBtn" onclick="submitPurchaseEditRequest()">Send Edit Request to Admin</button>
+        </div>
+      </div>
+
       <div id="adminEditsView" style="display:none">
         <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back
           to Leads</button>
@@ -755,6 +785,7 @@
             <div style="display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap">
               <button type="button" class="btn-soft btn-soft-green" onclick="loadAllCategoryProducts()">Load All</button>
               <button type="button" class="btn-soft btn-soft-slate" onclick="addBlankQuotationRow()">+ Custom Row</button>
+              <button type="button" class="btn-soft btn-soft-blue" onclick="addBlankQuotationSectionRow()">+ Section</button>
               <button type="button" class="btn-soft btn-soft-amber" onclick="removeSelectedQuotationRows()">Remove Selected</button>
               <button type="button" class="btn-soft btn-soft-red" onclick="clearAllQuotationRows()">Remove All</button>
             </div>
@@ -786,21 +817,22 @@
             <table class="qt-table">
               <thead>
                 <tr>
+                  <th style="width:54px;text-align:center" title="Drag handle or Up/Down to reorder">Move</th>
                   <th style="width:34px;text-align:center"><input type="checkbox" id="qtSelectAllCb" title="Select all" onchange="toggleSelectAllQuotationRows(this)"></th>
-                  <th style="width:46px;text-align:center">#</th>
+                  <th style="width:68px;text-align:center"># / S.No</th>
                   <th style="min-width:300px">Description (Title &amp; Specs)</th>
                   <th style="width:130px">Make</th>
                   <th style="width:88px">Qty</th>
                   <th style="width:90px">Unit</th>
                   <th style="width:125px">Rate (₹)</th>
                   <th style="width:115px;text-align:right">Amount (₹)</th>
-                  <th style="width:38px"></th>
+                  <th style="width:40px"></th>
                 </tr>
               </thead>
               <tbody id="qtItemsBody"></tbody>
               <tfoot>
                 <tr>
-                  <td colspan="7" style="text-align:right;font-weight:700">Sub Total (₹)</td>
+                  <td colspan="8" style="text-align:right;font-weight:700">Sub Total (₹)</td>
                   <td id="qtGrandTotal" style="text-align:right;font-weight:700">0.00</td>
                   <td></td>
                 </tr>

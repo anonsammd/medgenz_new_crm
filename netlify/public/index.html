@@ -4643,6 +4643,8 @@
                   <option value="MGPS">MGPS</option>
                   <option value="CSSD">CSSD</option>
                   <option value="Hospital Furniture">Hospital Furniture</option>
+                  <option value="OT Table">OT Table</option>
+                  <option value="OT Light">OT Light</option>
                 </select>
               </div>
               <div><label for="catProdTitle">Item Title:</label><input type="text" id="catProdTitle" placeholder="e.g. Modular Wall Panelling"></div>
@@ -4695,6 +4697,8 @@
                 <option value="MGPS">MGPS</option>
                 <option value="CSSD">CSSD</option>
                 <option value="Hospital Furniture">Hospital Furniture</option>
+                <option value="OT Table">OT Table</option>
+                <option value="OT Light">OT Light</option>
               </select>
             </div>
             <div style="min-width:0">
@@ -10387,6 +10391,8 @@ function getDefaultQuotationTitle(cat) {
   if (cat === "MGPS") return "Quotation - Medical Gas Pipeline System";
   if (cat === "CSSD") return "Quotation - CSSD Equipment";
   if (cat === "Hospital Furniture") return "Quotation - Hospital Furniture";
+  if (cat === "OT Table") return "Quotation - OT Table";
+  if (cat === "OT Light") return "Quotation - OT Light";
   return "Quotation - " + (cat || "Modular OT") + " Unit Price";
 }
 
@@ -10826,7 +10832,7 @@ function addQuotationItemInSection(secIdx) {
     manualSno: false,
     title: "",
     description: "",
-    make: cat === "MGPS" || cat === "Hospital Furniture" ? "MedGenz" : "",
+    make: cat === "MGPS" || cat === "Hospital Furniture" || cat === "OT Table" || cat === "OT Light" ? "MedGenz" : "",
     qty: 1,
     unit: "Nos.",
     rate: 0

@@ -5507,6 +5507,8 @@ function getDefaultQuotationTitle(cat) {
   if (cat === "MGPS") return "Quotation - Medical Gas Pipeline System";
   if (cat === "CSSD") return "Quotation - CSSD Equipment";
   if (cat === "Hospital Furniture") return "Quotation - Hospital Furniture";
+  if (cat === "OT Table") return "Quotation - OT Table";
+  if (cat === "OT Light") return "Quotation - OT Light";
   return "Quotation - " + (cat || "Modular OT") + " Unit Price";
 }
 
@@ -5946,7 +5948,7 @@ function addQuotationItemInSection(secIdx) {
     manualSno: false,
     title: "",
     description: "",
-    make: cat === "MGPS" || cat === "Hospital Furniture" ? "MedGenz" : "",
+    make: cat === "MGPS" || cat === "Hospital Furniture" || cat === "OT Table" || cat === "OT Light" ? "MedGenz" : "",
     qty: 1,
     unit: "Nos.",
     rate: 0

@@ -69,6 +69,7 @@
           <button type="button" class="btn-add" onclick="openAdminEditsView()">Edits (<span
               id="pendingEditCount">0</span>)</button>
           <button type="button" class="btn-analytics" onclick="openAdminDashboard()">📊 Dashboard</button>
+          <button type="button" class="btn-secondary" id="adminSlaNavBtn" onclick="openAdminSlaAlertsView()">🚨 SLA Alerts (<span id="slaAlertsCount">0</span>)</button>
           <button type="button" class="btn-secondary" id="adminPurchaseNavBtn" onclick="openAdminPurchaseView()">🛒 Purchase (<span
               id="pendingPurchaseCount">0</span>)</button>
           <button type="button" class="btn-secondary" id="adminProjectNavBtn" onclick="openAdminProjectView()">🏗️ Project (<span
@@ -76,6 +77,10 @@
           <button type="button" class="btn-secondary" id="adminServiceNavBtn" onclick="openAdminServiceView()">🛠 Service (<span
               id="unassignedServiceCount">0</span>)</button>
           <button type="button" class="btn-secondary" id="adminUsersNavBtn" onclick="openAdminUsersView()">👥 Users</button>
+        </div>
+        <div class="toolbar-row" id="roleDashboardToolbar" style="display:none;flex-wrap:wrap">
+          <button type="button" class="btn-analytics" id="roleDashboardBtn" onclick="openRoleDashboardView()">📊 My Dashboard</button>
+          <button type="button" class="btn-secondary sla-alert-nav-btn" id="deptUnreadQueryBtn" onclick="jumpToUnreadAdminQuery()" style="display:none">🚨 Admin Queries (<span id="deptUnreadQueryCount">0</span>)</button>
         </div>
         <div class="fu-dashboard" id="purchaseDashboard" style="display:none">
           <div class="fu-pill fu-all active" id="pur-pill-ALL" onclick="setPurchaseFilter('ALL')">All
@@ -179,6 +184,9 @@
           <div class="stat-grid" id="detStats"></div>
           <div id="amcCountdownBanner" class="amc-banner" style="display:none"></div>
         </div>
+        <div id="deptAlertBanner" class="sla-admin-query-alert" style="display:none"></div>
+        <div id="orderSlaBanner" class="sla-banner-wrap" style="display:none"></div>
+        <div id="projectHandoverBar" class="handover-bar" style="display:none"></div>
         <div id="projectSectionTabs" class="prj-tabs-bar" style="display:none">
           <button type="button" class="prj-tab-btn active" id="prjTabBtn-items" onclick="setProjectDetailTab('items')">🏗️ Site Arrival &amp; Items</button>
           <button type="button" class="prj-tab-btn" id="prjTabBtn-chat" onclick="setProjectDetailTab('chat')">💬 Daily Project Chat &amp; Files (<span id="prjChatTabCnt">0</span>)</button>
@@ -200,8 +208,8 @@
         <div class="card" id="serviceWorkCard" style="display:none">
           <div class="svc-box-head">
             <div>
-              <h4 style="margin:0">👷 Daily Site Work & Photos</h4>
-              <p class="edit-view-help" style="margin:2px 0 0">Log daily progress (tiles, piping, framing, etc.) and attach site photos.</p>
+              <h4 style="margin:0">👷 Site Work & Photos</h4>
+              <p class="edit-view-help" style="margin:2px 0 0">Log progress (tiles, piping, framing, etc.) and attach site photos.</p>
             </div>
             <span class="svc-status-pill" id="svcWorkProgressBadge">0%</span>
           </div>
@@ -239,6 +247,36 @@
           </div>
           <div id="purchaseQuotationMeta" class="pur-meta-bar"></div>
           <div id="purchaseItemsList"></div>
+        </div>
+        <div class="card prj-chat-card" id="deptChatCard" style="display:none">
+          <div class="svc-box-head">
+            <div>
+              <h4 id="deptChatTitle" style="margin:0">💬 Department ↔ Admin Query Chat</h4>
+              <p id="deptChatSubtitle" class="edit-view-help" style="margin:2px 0 0">Direct updates, delay explanations, and Admin queries for this order.</p>
+            </div>
+            <button type="button" class="btn-soft btn-soft-slate" onclick="loadDepartmentChat(SELECTED_LEAD && SELECTED_LEAD.row, DEPT_CHAT_CURRENT_DEPT, true)">↻ Refresh</button>
+          </div>
+          <div id="deptChatMessages" class="prj-chat-thread">
+            <div class="empty-hist">No messages yet.</div>
+          </div>
+          <div class="prj-chat-composer">
+            <div class="grid-2" style="margin-bottom:6px">
+              <div>
+                <label for="deptChatDate">Date:</label>
+                <input type="date" id="deptChatDate">
+              </div>
+              <div>
+                <label for="deptChatFiles">📎 Attach Photos / Docs (optional):</label>
+                <input type="file" id="deptChatFiles" multiple accept="image/*,.pdf,.dwg,.dxf,.doc,.docx,.xls,.xlsx">
+              </div>
+            </div>
+            <label for="deptChatNote">Message / Reply:</label>
+            <textarea id="deptChatNote" rows="2" placeholder="Write update, answer Admin query, or ask department..."></textarea>
+            <div id="deptChatUploadStatus" class="edit-view-help" style="margin-top:4px"></div>
+            <div class="form-action-row" style="margin-top:8px;justify-content:flex-end">
+              <button type="button" class="btn-primary" id="sendDeptChatBtn" onclick="submitDepartmentChat()">Send Message</button>
+            </div>
+          </div>
         </div>
         <div class="card prj-chat-card" id="projectDailyChatCard" style="display:none">
           <div class="svc-box-head">
@@ -696,6 +734,35 @@
         <div class="dash-filter-bar" id="dashActiveFilterBar" style="display:none"></div>
         <div class="dash-kpis" id="dashKpis"></div>
         <div class="dash-grid" id="dashCharts"></div>
+      </div>
+
+      <div id="adminSlaAlertsView" style="display:none">
+        <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back to Leads</button>
+        <div class="card">
+          <div class="edit-view-heading">
+            <div>
+              <h3>🚨 SLA Deadline Alerts (Purchase 10d &amp; Project 45d)</h3>
+              <p class="edit-view-help">Purchase orders within 2 days of 10-day deadline (or overdue) and Project sites within 5 days of 45-day deadline (or overdue). Extend deadlines or send direct red-alert queries.</p>
+            </div>
+            <button type="button" class="btn-secondary" onclick="reloadLeads()">↻ Refresh</button>
+          </div>
+          <div id="adminSlaAlertsList"></div>
+        </div>
+      </div>
+
+      <div id="roleDashboardView" style="display:none">
+        <div class="dash-header card">
+          <div>
+            <h3 id="roleDashTitle" style="margin:0">📊 My Department Dashboard</h3>
+            <p id="roleDashSubtitle" class="edit-view-help" style="margin:2px 0 0">Scoped strictly to your department tasks and permissions.</p>
+          </div>
+          <div class="dash-controls">
+            <button type="button" class="btn-secondary" onclick="reloadLeads()">↻ Refresh</button>
+            <button type="button" class="btn-secondary desktop-only-back" onclick="navigateBack()">← Back to Orders</button>
+          </div>
+        </div>
+        <div class="dash-kpis" id="roleDashKpis"></div>
+        <div id="roleDashBody"></div>
       </div>
 
       <div id="adminServiceView" style="display:none">

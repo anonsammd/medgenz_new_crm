@@ -3344,4 +3344,157 @@
         min-width: 560px;
       }
     }
+
+    @keyframes slaPulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .45); }
+      50% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); }
+    }
+
+    .sla-alert-nav-btn {
+      background: #dc2626 !important;
+      color: #fff !important;
+      border-color: #b91c1c !important;
+      animation: slaPulseRed 1.6s infinite;
+    }
+
+    .sla-admin-query-alert {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 2px solid #dc2626;
+      color: #991b1b;
+      font-size: 12.5px;
+      animation: slaPulseRed 1.6s infinite;
+    }
+
+    .sla-banner-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sla-banner {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #fca5a5;
+      background: #fef2f2;
+      color: #991b1b;
+      font-size: 12.5px;
+    }
+
+    .sla-banner.ok {
+      border-color: #f87171;
+      background: #fff5f5;
+      color: #b91c1c;
+    }
+
+    .sla-banner.due-soon {
+      border-color: #dc2626;
+      background: #fee2e2;
+      color: #7f1d1d;
+    }
+
+    .sla-banner.exceeded {
+      border-color: #991b1b;
+      background: #fee2e2;
+      color: #7f1d1d;
+      box-shadow: 0 2px 8px rgba(185, 28, 28, .15);
+    }
+
+    .sla-banner.completed {
+      border-color: #86efac;
+      background: #f0fdf4;
+      color: #166534;
+    }
+
+    .sla-banner-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-weight: 700;
+    }
+
+    .sla-timer-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #dc2626;
+      color: #fff;
+    }
+
+    .sla-banner.completed .sla-timer-pill {
+      background: #16a34a;
+    }
+
+    .sla-reason-box {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #f87171;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sla-extend-row {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .handover-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 2px solid #f59e0b;
+      color: #78350f;
+    }
+
+    .handover-bar.done {
+      background: linear-gradient(135deg, #ecfdf5 0%, #dcfce7 100%);
+      border-color: #22c55e;
+      color: #14532d;
+    }
+
+    .btn-handover {
+      width: auto;
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: none;
+      background: linear-gradient(135deg, #ea580c 0%, #d97706 100%);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(217, 119, 6, .35);
+    }
+
+    .btn-handover:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .btn-handover:disabled {
+      opacity: .6;
+      cursor: default;
+    }
   </style>

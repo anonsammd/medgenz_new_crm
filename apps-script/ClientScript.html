@@ -1,5 +1,5 @@
   <script>
-    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, IS_PURCHASE = false, IS_PROJECT = false, ADMIN_PROJECT_MODE = false, PAUSE_SERVICE_FLOW = false, PURCHASE_FILTER = "ALL", PROJECT_FILTER = "ALL", PROJECT_DETAIL_TAB = "items", ADMIN_PRJ_UPDATES_FEED = [], ADMIN_PRJ_UNSEEN_COUNT = 0, PRJ_CHAT_CACHE = {}, PURCHASE_USERS = [], PROJECT_USERS = [], DISPATCHING_ITEM_KEYS = {}, ARRIVING_ITEM_KEYS = {}, PUR_DRAFT_INPUTS = {}, PRJ_DRAFT_INPUTS = {}, PUR_EDIT_TARGET = null, PRJ_EDIT_TARGET = null, IS_SUBMITTING_PUR_EDIT = false, IS_SUBMITTING_PRJ_EDIT = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
+    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, IS_PURCHASE = false, IS_PROJECT = false, ADMIN_PROJECT_MODE = false, PAUSE_SERVICE_FLOW = false, PURCHASE_FILTER = "ALL", PROJECT_FILTER = "ALL", PROJECT_DETAIL_TAB = "items", ADMIN_PRJ_UPDATES_FEED = [], ADMIN_PRJ_UNSEEN_COUNT = 0, PRJ_CHAT_CACHE = {}, DEPT_CHAT_CURRENT_DEPT = "PURCHASE", DEPT_UNREAD_ALERTS = 0, DEPT_CHAT_CACHE = {}, PURCHASE_USERS = [], PROJECT_USERS = [], DISPATCHING_ITEM_KEYS = {}, ARRIVING_ITEM_KEYS = {}, PUR_DRAFT_INPUTS = {}, PRJ_DRAFT_INPUTS = {}, PUR_EDIT_TARGET = null, PRJ_EDIT_TARGET = null, IS_SUBMITTING_PUR_EDIT = false, IS_SUBMITTING_PRJ_EDIT = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
     var EXTRA_FILTERS = { source: "ALL", scope: "ALL", closingMonth: "ALL", aging: "ALL", datePeriod: "ALL", dateFrom: "", dateTo: "" };
     var HISTORY_GUARD_ARMED = false;
     var LAST_ROOT_BACK_AT = 0;
@@ -477,7 +477,7 @@ function pushViewHistory(viewName, leadRow) {
   } catch (ignoreHistoryErr) { }
 }
 function showRightSubView(viewId) {
-  ["emptyView", "detailView", "newLeadView", "editRequestView", "purchaseEditRequestView", "projectEditRequestView", "adminEditsView", "adminDashboardView", "adminServiceView", "adminPurchaseView", "adminProjectView", "adminUsersView", "quotationMakerView"].forEach(function(id) {
+  ["emptyView", "detailView", "newLeadView", "editRequestView", "purchaseEditRequestView", "projectEditRequestView", "adminEditsView", "adminDashboardView", "adminSlaAlertsView", "roleDashboardView", "adminServiceView", "adminPurchaseView", "adminProjectView", "adminUsersView", "quotationMakerView"].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.style.display = (id === viewId) ? "block" : "none";
   });
@@ -561,6 +561,12 @@ window.addEventListener('popstate', function(event) {
     return;
   } else if (state.view === "adminDashboard" && IS_ADMIN) {
     openAdminDashboard(true);
+    return;
+  } else if (state.view === "adminSlaAlerts" && IS_ADMIN) {
+    openAdminSlaAlertsView(true);
+    return;
+  } else if (state.view === "roleDashboard" && (IS_PURCHASE || IS_PROJECT || IS_SERVICE)) {
+    openRoleDashboardView(true);
     return;
   } else if (state.view === "adminService" && IS_ADMIN) {
     openAdminServiceView(true);
@@ -978,8 +984,15 @@ function applyCRMData(res, keepRow, opts) {
   TEAM_PHONE_NUMBERS = IS_ADMIN ? (res.teamPhoneNumbers || {}) : {};
   document.getElementById('userBadge').innerText = res.displayName + " (" + ALL_LEADS.length + ") • " + res.role;
   document.getElementById('adminEditsToolbar').style.display = IS_ADMIN ? "flex" : "none";
+  var roleDashBar = document.getElementById('roleDashboardToolbar');
+  if (roleDashBar) roleDashBar.style.display = (IS_PURCHASE || IS_PROJECT || IS_SERVICE) ? "flex" : "none";
+  DEPT_UNREAD_ALERTS = Number(res.deptUnreadAlertCount || 0) || 0;
+  var deptAlertBtn = document.getElementById('deptUnreadQueryBtn');
+  var deptAlertCnt = document.getElementById('deptUnreadQueryCount');
+  if (deptAlertCnt) deptAlertCnt.innerText = DEPT_UNREAD_ALERTS;
+  if (deptAlertBtn) deptAlertBtn.style.display = (!IS_ADMIN && DEPT_UNREAD_ALERTS > 0) ? "inline-block" : "none";
   var svcNavBtn = document.getElementById('adminServiceNavBtn');
-  if (svcNavBtn) svcNavBtn.style.display = PAUSE_SERVICE_FLOW ? "none" : "inline-block";
+  if (svcNavBtn) svcNavBtn.style.display = IS_ADMIN ? "inline-block" : "none";
   document.getElementById('newLeadBtn').style.display = hideSalesWorkspace ? "none" : "inline-block";
   var openQtBtn = document.getElementById('openQuotationBtn');
   if (openQtBtn) openQtBtn.style.display = hideSalesWorkspace ? "none" : "inline-block";
@@ -1002,7 +1015,7 @@ function applyCRMData(res, keepRow, opts) {
     document.getElementById('adminNewExecBox').style.display = "block";
     populateAssigneeFilter();
     var unassignedCnt = ALL_LEADS.filter(function(l) {
-      return (l.status || "").toUpperCase() === "CONVERTED" && (!l.serviceAssignedEmailList || l.serviceAssignedEmailList.length === 0);
+      return (l.status || "").toUpperCase() === "CONVERTED" && !!l.projectHandedOver && (!l.serviceAssignedEmailList || l.serviceAssignedEmailList.length === 0);
     }).length;
     var unEl = document.getElementById('unassignedServiceCount');
     if (unEl) unEl.innerText = unassignedCnt;
@@ -1019,6 +1032,17 @@ function applyCRMData(res, keepRow, opts) {
     ADMIN_PRJ_UPDATES_FEED = Array.isArray(res.recentProjectUpdates) ? res.recentProjectUpdates : [];
     ADMIN_PRJ_UNSEEN_COUNT = Number(res.unseenProjectUpdatesCount || 0) || 0;
     updateAdminPrjUnreadBadge();
+    var slaAlertTotal = ALL_LEADS.filter(function(l) {
+      var s = l.sla || {};
+      return (l.status || "").toUpperCase() === "CONVERTED" && ((s.purchase && s.purchase.isAlertDue) || (s.project && s.project.isAlertDue));
+    }).length;
+    var slaCntEl = document.getElementById('slaAlertsCount');
+    if (slaCntEl) slaCntEl.innerText = slaAlertTotal;
+    var slaNavBtn = document.getElementById('adminSlaNavBtn');
+    if (slaNavBtn) {
+      if (slaAlertTotal > 0) slaNavBtn.classList.add('sla-alert-nav-btn');
+      else slaNavBtn.classList.remove('sla-alert-nav-btn');
+    }
     if (Array.isArray(res.editRequests)) {
       renderAdminEditRequests(res.editRequests);
     } else {
@@ -1029,8 +1053,14 @@ function applyCRMData(res, keepRow, opts) {
   if (IS_ADMIN && document.getElementById('adminDashboardView').style.display === 'block') {
     renderAdminDashboard();
   }
-  if (IS_ADMIN && !PAUSE_SERVICE_FLOW && document.getElementById('adminServiceView').style.display === 'block') {
+  if (IS_ADMIN && document.getElementById('adminServiceView').style.display === 'block') {
     renderAdminServiceView();
+  }
+  if (IS_ADMIN && document.getElementById('adminSlaAlertsView') && document.getElementById('adminSlaAlertsView').style.display === 'block') {
+    renderAdminSlaAlertsView();
+  }
+  if (document.getElementById('roleDashboardView') && document.getElementById('roleDashboardView').style.display === 'block') {
+    renderRoleDashboardView();
   }
   if (IS_ADMIN && document.getElementById('adminPurchaseView') && document.getElementById('adminPurchaseView').style.display === 'block') {
     renderAdminPurchaseView();
@@ -1363,8 +1393,9 @@ function renderLeads() {
     });
   }
 
+  var hideCardPrices = IS_PROJECT || IS_SERVICE;
   var totalAmt = 0;
-  if (!IS_PROJECT) {
+  if (!hideCardPrices) {
     filtered.forEach(function(l) {
       var num = parseFloat((l.amount || "0").toString().replace(/[^0-9.]/g, ""));
       if (!isNaN(num)) totalAmt += num;
@@ -1373,8 +1404,8 @@ function renderLeads() {
   document.getElementById('filteredCountText').innerText = "Showing: " + filtered.length + (IS_PROJECT ? " Orders" : " Leads");
   var filtAmtEl = document.getElementById('filteredAmountText');
   if (filtAmtEl) {
-    filtAmtEl.style.display = IS_PROJECT ? "none" : "";
-    filtAmtEl.innerText = IS_PROJECT ? "" : ("Total: ₹" + totalAmt.toLocaleString('en-IN'));
+    filtAmtEl.style.display = hideCardPrices ? "none" : "";
+    filtAmtEl.innerText = hideCardPrices ? "" : ("Total: ₹" + totalAmt.toLocaleString('en-IN'));
   }
   updateActiveFilterBars(filtered.length);
 
@@ -1386,7 +1417,7 @@ function renderLeads() {
   listEl.innerHTML = filtered.map(function(l) {
     var isAct = SELECTED_LEAD && SELECTED_LEAD.row === l.row ? ' active' : '';
     var stClass = 'st-' + (l.status || 'WARM').replace(/[^A-Za-z0-9_-]/g, '');
-    var amtHtml = (!IS_PROJECT && l.amount && l.amount !== "0") ? ' • <span class="amt-tag">₹' + esc(l.amount) + '</span>' : '';
+    var amtHtml = (!hideCardPrices && l.amount && l.amount !== "0") ? ' • <span class="amt-tag">₹' + esc(l.amount) + '</span>' : '';
     var c = personColor(l.salesExec);
     var fuHtml = "";
     if (l.nextFollowup) {
@@ -1400,37 +1431,54 @@ function renderLeads() {
     var scopeHtml = scopeParts ? '<div class="lead-scope">🛠 ' + esc(scopeParts) + '</div>' : '';
     var svcBadgeHtml = '';
     if ((l.status || "").toUpperCase() === "CONVERTED") {
+      var slaObj = l.sla || {};
+      var qAlertChip = l.deptQueryAlert ? ' • <span style="color:#dc2626;font-weight:800">🚨 Admin Query</span>' : '';
       if (IS_PROJECT) {
         var poPrj = l.purchaseOrder;
         var chatCntTxt = l.projectDailyCount ? (' • 💬 ' + l.projectDailyCount) : '';
+        var prjSlaTxt = (slaObj.project && slaObj.project.active && !slaObj.project.isCompleted)
+          ? (slaObj.project.isExceeded ? (' • 🚨 Delayed ' + Math.abs(slaObj.project.daysRemaining) + 'd') : (' • ⏳ ' + slaObj.project.daysRemaining + 'd left'))
+          : (l.projectHandedOver ? ' • 🤝 Handed Over' : '');
         if (poPrj && poPrj.allArrived) {
-          svcBadgeHtml = '<div class="lead-scope" style="color:#0f766e">✅ All Site Arrivals Confirmed (' + poPrj.arrivedCount + '/' + poPrj.totalItems + ')' + chatCntTxt + '</div>';
+          svcBadgeHtml = '<div class="lead-scope" style="color:#0f766e">✅ All Site Arrivals Confirmed (' + poPrj.arrivedCount + '/' + poPrj.totalItems + ')' + chatCntTxt + prjSlaTxt + qAlertChip + '</div>';
         } else if (poPrj && poPrj.hasQuotation) {
-          svcBadgeHtml = '<div class="lead-scope" style="color:#0369a1">🏗️ ' + esc(poPrj.quotationNo || "Order") + ' • ' + (poPrj.dispatchedCount || 0) + '/' + poPrj.totalItems + ' Dispatched • ' + (poPrj.arrivedCount || 0) + '/' + poPrj.totalItems + ' Arrived' + chatCntTxt + '</div>';
+          svcBadgeHtml = '<div class="lead-scope" style="color:#0369a1">🏗️ ' + esc(poPrj.quotationNo || "Order") + ' • ' + (poPrj.dispatchedCount || 0) + '/' + poPrj.totalItems + ' Dispatched • ' + (poPrj.arrivedCount || 0) + '/' + poPrj.totalItems + ' Arrived' + chatCntTxt + prjSlaTxt + qAlertChip + '</div>';
         } else {
-          svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🏗️ Project Order • Pending CRM Quotation Items' + chatCntTxt + '</div>';
+          svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🏗️ Project Order • Pending CRM Quotation Items' + chatCntTxt + qAlertChip + '</div>';
         }
-      } else if (IS_PURCHASE || PAUSE_SERVICE_FLOW) {
+      } else if (IS_SERVICE) {
+        var svcStatusTxt = l.serviceStatus || "ASSIGNED";
+        var amcTxtSvc = "";
+        if (l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined) {
+          amcTxtSvc = l.amcDaysRemaining <= 0
+            ? (" • ⚠️ AMC Yr " + (l.amcCycleYear || 1) + " Renewing")
+            : (" • 🛡️ AMC Yr " + (l.amcCycleYear || 1) + ": " + l.amcDaysRemaining + "d left");
+        }
+        svcBadgeHtml = '<div class="lead-scope" style="color:' + (l.amcDaysRemaining !== null && l.amcDaysRemaining <= 7 ? '#b02a37' : '#1b5e20') + '">🛠 ' + esc(svcStatusTxt + amcTxtSvc) + qAlertChip + '</div>';
+      } else if (IS_PURCHASE || (PAUSE_SERVICE_FLOW && !l.projectHandedOver)) {
         var po = l.purchaseOrder;
         var arrSuffix = (po && po.hasQuotation) ? (' • 🏗️ ' + (po.arrivedCount || 0) + '/' + po.totalItems + ' Arrived') : '';
+        var purSlaTxt = (slaObj.purchase && slaObj.purchase.active && !slaObj.purchase.isCompleted)
+          ? (slaObj.purchase.isExceeded ? (' • 🚨 SLA +' + Math.abs(slaObj.purchase.daysRemaining) + 'd overdue') : (' • ⏳ ' + slaObj.purchase.daysRemaining + 'd SLA left'))
+          : '';
         if (po && po.allArrived) {
-          svcBadgeHtml = '<div class="lead-scope" style="color:#0f766e">✅ Dispatched &amp; Arrived at Site (' + po.arrivedCount + '/' + po.totalItems + ')</div>';
+          svcBadgeHtml = '<div class="lead-scope" style="color:#0f766e">✅ Dispatched &amp; Arrived at Site (' + po.arrivedCount + '/' + po.totalItems + ')' + qAlertChip + '</div>';
         } else if (po && po.allDispatched) {
-          svcBadgeHtml = '<div class="lead-scope" style="color:#166534">✅ Purchase Dispatched (' + po.dispatchedCount + '/' + po.totalItems + ') • Ready for Project' + arrSuffix + '</div>';
+          svcBadgeHtml = '<div class="lead-scope" style="color:#166534">✅ Purchase Dispatched (' + po.dispatchedCount + '/' + po.totalItems + ') • Ready for Project' + arrSuffix + qAlertChip + '</div>';
         } else if (po && po.hasQuotation) {
-          svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🛒 ' + esc(po.quotationNo || "Quote") + ' • ' + po.dispatchedCount + '/' + po.totalItems + ' Dispatched' + arrSuffix + '</div>';
+          svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🛒 ' + esc(po.quotationNo || "Quote") + ' • ' + po.dispatchedCount + '/' + po.totalItems + ' Dispatched' + purSlaTxt + arrSuffix + qAlertChip + '</div>';
         } else {
-          svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🛒 Purchase Queue • Pending Quotation Items</div>';
+          svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🛒 Purchase Queue • Pending Quotation Items' + qAlertChip + '</div>';
         }
       } else {
         var svcTxt = l.serviceAssignedNames ? ("👷 " + l.serviceAssignedNames) : "👷 Service Unassigned";
         var amcTxt = "";
         if (l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined) {
           amcTxt = l.amcDaysRemaining <= 0
-            ? " • ⚠️ AMC Expired"
-            : (l.amcDaysRemaining <= 7 ? (" • 🔔 AMC " + l.amcDaysRemaining + "d left") : (" • AMC " + l.amcDaysRemaining + "d"));
+            ? " • ⚠️ AMC Renewing"
+            : (l.amcDaysRemaining <= 7 ? (" • 🔔 AMC Yr " + (l.amcCycleYear || 1) + ": " + l.amcDaysRemaining + "d left") : (" • 🛡️ AMC Yr " + (l.amcCycleYear || 1) + ": " + l.amcDaysRemaining + "d"));
         }
-        svcBadgeHtml = '<div class="lead-scope" style="color:' + (l.amcDaysRemaining !== null && l.amcDaysRemaining <= 7 ? '#b02a37' : '#1b5e20') + '">' + esc(svcTxt + amcTxt) + '</div>';
+        svcBadgeHtml = '<div class="lead-scope" style="color:' + (l.amcDaysRemaining !== null && l.amcDaysRemaining <= 7 ? '#b02a37' : '#1b5e20') + '">' + esc(svcTxt + amcTxt) + qAlertChip + '</div>';
       }
     }
     return '<div class="lead-item' + isAct + '" data-lead-row="' + l.row + '" style="border-left-color:' + c.bd + '" onclick="selectLeadByRow(' + l.row + ')">' +
@@ -1465,9 +1513,13 @@ function isEffectiveProjectMode() {
   return IS_PROJECT || (IS_ADMIN && ADMIN_PROJECT_MODE);
 }
 
+function isHidePriceRole() {
+  return isEffectiveProjectMode() || IS_SERVICE;
+}
+
 function scrubProjectPrices(str) {
   var src = String(str || "");
-  if (!isEffectiveProjectMode() || !src) return src;
+  if (!isHidePriceRole() || !src) return src;
   return src
     .replace(/\[File:\s*([^\]]*?(?:MIPL[-_\/]QT|QUOTATION|QUOTE|\bQ[-_ ]\d+|PROFORMA|ESTIMATE|COMMERCIAL|PRICE|RATE|BOQ)[^\]]*?)\s*(?:->|\|)\s*https?:\/\/[^\]\s]+\s*\]/ig, "[Commercial/Quotation Document hidden for Project role]")
     .replace(/(?:₹|Rs\.?|INR)\s*[0-9,]+(?:\.[0-9]+)?(?:\s*(?:Lakh|Lakhs|Cr|Crore|Crores))?/ig, "[Price Hidden]")
@@ -1478,7 +1530,7 @@ function scrubProjectPrices(str) {
 // History ko entries mein todna aur har person ke colour mein dikhana
 function buildHistory(text) {
   var legend = document.getElementById('histLegend');
-  if (isEffectiveProjectMode()) text = scrubProjectPrices(text);
+  if (isHidePriceRole()) text = scrubProjectPrices(text);
   if (!text) { legend.innerHTML = ""; return '<div class="empty-hist">Abhi tak koi conversation nahi hai.</div>'; }
   var entries = [];
   text.split("\n").forEach(function(line) {
@@ -1547,22 +1599,32 @@ function selectLead(lead, keepScroll, skipHistory) {
   setBadge('detExecBadge', "Exec: ", lead.salesExec);
   setBadge('detSeniorBadge', "Senior: ", lead.assignedTo);
   var effPrj = isEffectiveProjectMode();
+  var hideAllPrices = isHidePriceRole();
   var detQtBtn = document.getElementById('detMakeQuoteBtn');
   if (detQtBtn) detQtBtn.style.display = (IS_SERVICE || IS_PURCHASE || effPrj) ? "none" : "inline-block";
   var qtyUnitDisplay = [lead.qty, lead.unit].filter(Boolean).join(" ") || "—";
-  if (effPrj) {
+  if (hideAllPrices) {
     var poStat = lead.purchaseOrder || {};
     var prjQRef = scrubProjectPrices(poStat.quotationNo || lead.quotation || "—");
     var prjDispTxt = poStat.hasQuotation ? ((poStat.dispatchedCount || 0) + " / " + poStat.totalItems + " Dispatched") : "Pending Quotation";
     var prjArrTxt = poStat.hasQuotation ? ((poStat.arrivedCount || 0) + " / " + poStat.totalItems + " Arrived") : "0 / 0";
-    document.getElementById('detStats').innerHTML =
-      '<div class="stat"><small>📅 Order Date</small><b>' + esc(lead.leadDate || "—") + '</b></div>' +
-      '<div class="stat"><small>📦 Qty / Unit</small><b>' + esc(qtyUnitDisplay) + '</b></div>' +
-      '<div class="stat wide"><small>🛠 Scope of Work</small><b>' + esc(lead.scopeOfWork || "—") + '</b></div>' +
-      '<div class="stat"><small>📄 Order Ref</small><b>' + esc(prjQRef) + '</b></div>' +
-      '<div class="stat"><small>🛒 Purchase Status</small><b>' + esc(prjDispTxt) + '</b></div>' +
-      '<div class="stat"><small>🏗️ Site Arrival</small><b>' + esc(prjArrTxt) + '</b></div>' +
-      '<div class="stat"><small>💬 Daily Updates</small><b>' + esc(String(lead.projectDailyCount || 0)) + ' Messages</b></div>';
+    if (IS_SERVICE) {
+      document.getElementById('detStats').innerHTML =
+        '<div class="stat"><small>📅 Handover / Order Date</small><b>' + esc(lead.handoverDate || lead.convertedDate || lead.leadDate || "—") + '</b></div>' +
+        '<div class="stat"><small>📦 Qty / Unit</small><b>' + esc(qtyUnitDisplay) + '</b></div>' +
+        '<div class="stat wide"><small>🛠 Scope of Work</small><b>' + esc(lead.scopeOfWork || "—") + '</b></div>' +
+        '<div class="stat"><small>🛡️ AMC Cycle</small><b>Year ' + esc(String(lead.amcCycleYear || 1)) + ' (' + esc(String(lead.amcDaysRemaining != null ? lead.amcDaysRemaining + "d left" : "365d")) + ')</b></div>' +
+        '<div class="stat"><small>🔧 Service Status</small><b>' + esc(lead.serviceStatus || "ASSIGNED") + '</b></div>';
+    } else {
+      document.getElementById('detStats').innerHTML =
+        '<div class="stat"><small>📅 Order Date</small><b>' + esc(lead.leadDate || "—") + '</b></div>' +
+        '<div class="stat"><small>📦 Qty / Unit</small><b>' + esc(qtyUnitDisplay) + '</b></div>' +
+        '<div class="stat wide"><small>🛠 Scope of Work</small><b>' + esc(lead.scopeOfWork || "—") + '</b></div>' +
+        '<div class="stat"><small>📄 Order Ref</small><b>' + esc(prjQRef) + '</b></div>' +
+        '<div class="stat"><small>🛒 Purchase Status</small><b>' + esc(prjDispTxt) + '</b></div>' +
+        '<div class="stat"><small>🏗️ Site Arrival</small><b>' + esc(prjArrTxt) + '</b></div>' +
+        '<div class="stat"><small>💬 Daily Updates</small><b>' + esc(String(lead.projectDailyCount || 0)) + ' Messages</b></div>';
+    }
   } else {
     var extraStats = "";
     if (lead.quotation && lead.quotation.toUpperCase() !== "NA") {
@@ -1586,7 +1648,7 @@ function selectLead(lead, keepScroll, skipHistory) {
   }
   document.getElementById('detPhone').value = lead.phone || "";
   document.getElementById('detEmail').value = lead.clientEmail || "";
-  document.getElementById('detAmount').value = isEffectiveProjectMode() ? "" : (lead.amount || "");
+  document.getElementById('detAmount').value = isHidePriceRole() ? "" : (lead.amount || "");
   document.getElementById('detCity').value = lead.city || "";
   document.getElementById('detMapLocation').value = HAS_MAP_COL ? (lead.mapLocation || "") : "";
   document.getElementById('detStatus').value = lead.status;
@@ -1610,26 +1672,26 @@ function selectLead(lead, keepScroll, skipHistory) {
 
   // AMC / CMC Banner + Service Assignment + Purchase Dispatch
   var isConverted = (lead.status || "").toUpperCase() === "CONVERTED";
-  var serviceSectionVisible = !PAUSE_SERVICE_FLOW || IS_SERVICE;
+  var serviceSectionVisible = !PAUSE_SERVICE_FLOW || IS_SERVICE || !!lead.projectHandedOver || (Array.isArray(lead.serviceAssignedEmailList) && lead.serviceAssignedEmailList.length > 0);
   var amcBanner = document.getElementById('amcCountdownBanner');
   if (amcBanner) {
-    if (serviceSectionVisible && isConverted && lead.amcExpiryDate) {
+    if ((serviceSectionVisible || IS_PROJECT) && isConverted && lead.amcExpiryDate) {
       var daysLeft = lead.amcDaysRemaining;
       var cls = "amc-banner";
       var msg = "";
       if (daysLeft !== null && daysLeft <= 0) {
         cls += " expired";
-        msg = "⚠️ AMC / CMC Expired (" + Math.abs(daysLeft) + "d overdue) • Call & pitch for AMC/CMC renewal!";
+        msg = "⚠️ AMC / CMC Year " + (lead.amcCycleYear || 1) + " Completed — Auto-renewing 365-day cycle!";
       } else if (daysLeft !== null && daysLeft <= 7) {
         cls += " warn";
-        msg = "🔔 AMC / CMC Expiring in " + daysLeft + " day(s)! Call & pitch for AMC/CMC renewal.";
+        msg = "🔔 AMC / CMC Year " + (lead.amcCycleYear || 1) + " Expiring in " + daysLeft + " day(s)!";
       } else {
-        msg = "🛡️ AMC / CMC Active: " + (daysLeft !== null ? daysLeft + " days remaining" : "365-day plan");
+        msg = "🛡️ AMC / CMC Year " + (lead.amcCycleYear || 1) + " Active: " + (daysLeft !== null ? daysLeft + " days remaining" : "365-day plan");
       }
       amcBanner.className = cls;
       amcBanner.style.display = "flex";
-      amcBanner.innerHTML = '<div><b>' + esc(msg) + '</b><div style="font-size:11px;opacity:.9">Converted: ' +
-        esc(lead.convertedDate || "—") + ' • Expires: ' + esc(lead.amcExpiryDate) + '</div></div>' +
+      amcBanner.innerHTML = '<div><b>' + esc(msg) + '</b><div style="font-size:11px;opacity:.9">Cycle Start: ' +
+        esc(lead.amcCycleStartDate || lead.convertedDate || "—") + ' • Next Renewal: ' + esc(lead.amcExpiryDate) + '</div></div>' +
         (IS_ADMIN ? '<button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px" onclick="editAmcDatesInline()">Edit Dates</button>' : '');
     } else {
       amcBanner.style.display = "none";
@@ -1637,9 +1699,11 @@ function selectLead(lead, keepScroll, skipHistory) {
     }
   }
 
+  renderOrderSlaAndAlerts(lead);
+
   var purCard = document.getElementById('purchaseDispatchCard');
   if (purCard) {
-    if ((IS_PURCHASE || IS_PROJECT || IS_ADMIN) && isConverted) {
+    if ((IS_PURCHASE || isEffectiveProjectMode() || IS_ADMIN) && !IS_SERVICE && isConverted) {
       purCard.style.display = "block";
       renderPurchaseDispatchCard(lead);
     } else {
@@ -1676,6 +1740,26 @@ function selectLead(lead, keepScroll, skipHistory) {
     } else {
       prjTabsEl.style.display = "none";
       if (histCard) histCard.style.display = "block";
+    }
+  }
+
+  var deptChatCard = document.getElementById('deptChatCard');
+  if (deptChatCard) {
+    var showDeptChat = isConverted && (IS_PURCHASE || IS_SERVICE || (IS_ADMIN && !isEffectiveProjectMode()));
+    if (showDeptChat) {
+      DEPT_CHAT_CURRENT_DEPT = IS_SERVICE ? "SERVICE" : (IS_PURCHASE ? "PURCHASE" : (lead.projectHandedOver ? "SERVICE" : "PURCHASE"));
+      deptChatCard.style.display = "block";
+      var dTitle = document.getElementById('deptChatTitle');
+      if (dTitle) {
+        dTitle.innerText = DEPT_CHAT_CURRENT_DEPT === "SERVICE"
+          ? "💬 Service Team ↔ Admin Chat"
+          : "💬 Purchase Department ↔ Admin Query Chat";
+      }
+      var dcDate = document.getElementById('deptChatDate');
+      if (dcDate && !dcDate.value) dcDate.value = getTodayIso();
+      loadDepartmentChat(lead.row, DEPT_CHAT_CURRENT_DEPT);
+    } else {
+      deptChatCard.style.display = "none";
     }
   }
 
@@ -2947,7 +3031,7 @@ function renderAdminServiceView() {
   if (!listEl) return;
   var filter = (document.getElementById('adminSvcFilter') || {}).value || "ALL";
   var converted = ALL_LEADS.filter(function(l) {
-    return (l.status || "").toUpperCase() === "CONVERTED";
+    return (l.status || "").toUpperCase() === "CONVERTED" && !!l.projectHandedOver;
   }).filter(function(l) {
     if (filter === "UNASSIGNED") return !l.serviceAssignedEmailList || l.serviceAssignedEmailList.length === 0;
     if (filter === "ASSIGNED") return l.serviceAssignedEmailList && l.serviceAssignedEmailList.length > 0 && l.serviceStatus !== "COMPLETED";
@@ -2957,7 +3041,7 @@ function renderAdminServiceView() {
   });
 
   if (converted.length === 0) {
-    listEl.innerHTML = '<div class="empty-hist">No converted leads match this filter.</div>';
+    listEl.innerHTML = '<div class="empty-hist">No handed-over projects match this Service filter yet. Projects appear here after Project Handover.</div>';
     return;
   }
 
@@ -3451,7 +3535,7 @@ function renderPurchaseDispatchCard(lead) {
             (!IS_ADMIN
               ? ('<button type="button" class="btn-soft btn-soft-amber" style="margin-top:6px;width:100%" data-lead-row="' + lead.row + '" data-item-key="' + esc(row.itemKey) + '" onclick="openPurchaseEditRequestForm(this)">📝 Request Edit</button>')
               : '') +
-            (!IS_ADMIN && row.arrived
+            (row.arrived
               ? ('<div class="prj-saved-info" style="margin-top:6px"><b>🏗️ Site Arrival:</b> ' + esc(row.arrivalDate || "Arrived") + (row.arrivalNote ? (' • ' + esc(row.arrivalNote)) : '') + '</div>')
               : '') +
           '</div>')
@@ -3466,13 +3550,6 @@ function renderPurchaseDispatchCard(lead) {
               (isBusy ? ' disabled' : '') + ' onclick="dispatchPurchaseItemClick(this)">' +
               (isBusy ? 'Dispatching...' : 'Dispatched') + '</button>' +
           '</div>');
-
-      if (IS_ADMIN) {
-        actionHtml += '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1">' +
-          '<div style="font-size:10.5px;font-weight:700;color:#0f766e;margin-bottom:4px;text-align:left">🏗️ Project Site Arrival</div>' +
-          buildProjectArrivalCell(row, confirmLabel, busyKey) +
-        '</div>';
-      }
 
       return '<tr class="pur-qt-prod-row' + (row.dispatched ? ' dispatched' : '') + '">' +
         '<td class="pur-qt-ctr"><b>' + esc(row.sno || "") + '</b></td>' +
@@ -4368,6 +4445,516 @@ function renderAdminProjectView() {
       '</div>' +
     '</div>';
   }).join("");
+}
+
+// ==========================================
+// SLA TIMERS, HANDOVER, ADMIN ALERTS & ROLE DASHBOARDS
+// ==========================================
+function buildSlaBannerBlockHtml(lead, dept, slaData) {
+  if (!slaData || !slaData.active) return "";
+  var isPur = dept === "PURCHASE";
+  var label = isPur ? "🛒 Purchase 10-Day Dispatch SLA" : "🏗️ Project 45-Day Site Completion SLA";
+  var cls = "sla-banner ";
+  var timerText = "";
+  if (slaData.isCompleted) {
+    cls += "completed";
+    timerText = isPur ? "✅ All Items Dispatched" : ("🤝 Handed Over (" + (slaData.handoverDate || "Done") + ")");
+  } else if (slaData.isExceeded) {
+    cls += "exceeded";
+    timerText = "🚨 EXCEEDED BY " + Math.abs(slaData.daysRemaining) + " DAY(S)!";
+  } else if (slaData.isAlertDue) {
+    cls += "due-soon";
+    timerText = "⚠️ " + slaData.daysRemaining + " DAY(S) LEFT (DUE SOON)";
+  } else {
+    cls += "ok";
+    timerText = "⏳ " + slaData.daysRemaining + " DAYS LEFT (of " + slaData.totalDays + "d)";
+  }
+
+  var reasonHtml = "";
+  if (slaData.delayReason) {
+    reasonHtml = '<div class="sla-reason-box"><div><b>Delay Reason Submitted:</b> ' + esc(slaData.delayReason) +
+      ' <span style="opacity:.75">(' + esc(slaData.delayBy || "") + (slaData.delayAt ? (' • ' + esc(slaData.delayAt)) : '') + ')</span></div></div>';
+  } else if (slaData.isExceeded && (IS_ADMIN || (isPur && IS_PURCHASE) || (!isPur && IS_PROJECT))) {
+    reasonHtml = '<div class="sla-reason-box">' +
+      '<label class="pur-field-lbl" style="color:#991b1b">⚠️ Deadline Exceeded — Mandatory Delay Reason for Admin *</label>' +
+      '<textarea id="slaReasonInput-' + dept + '" rows="2" class="pur-inp-note" placeholder="Explain strictly why this delay happened..."></textarea>' +
+      '<button type="button" class="btn-dispatch" style="align-self:flex-start;background:#b91c1c" onclick="submitSlaDelayReasonClick(' + lead.row + ', \'' + dept + '\')">Submit Delay Reason to Admin</button>' +
+    '</div>';
+  }
+
+  var extendHtml = "";
+  if (IS_ADMIN && !slaData.isCompleted) {
+    extendHtml = '<div class="sla-extend-row">' +
+      '<span style="font-size:11px;font-weight:700">Admin Extend Timer:</span>' +
+      '<input type="number" id="slaExtendDays-' + dept + '" min="1" max="365" value="5" style="width:68px;min-height:28px;padding:3px 6px">' +
+      '<input type="text" id="slaExtendNote-' + dept + '" placeholder="Reason (optional)" style="flex:1;min-width:120px;min-height:28px;padding:3px 8px">' +
+      '<button type="button" class="btn-soft btn-soft-blue" onclick="extendSlaDeadlineClick(' + lead.row + ', \'' + dept + '\')">+ Extend Days</button>' +
+    '</div>';
+  }
+
+  return '<div class="' + cls + '">' +
+    '<div class="sla-banner-head">' +
+      '<span>' + label + ' • Started: ' + esc(slaData.startDate || "—") + ' • Due: ' + esc(slaData.dueDate || "—") +
+      (slaData.extraDays > 0 ? (' (+' + slaData.extraDays + 'd extended)') : '') + '</span>' +
+      '<span class="sla-timer-pill">' + esc(timerText) + '</span>' +
+    '</div>' +
+    reasonHtml +
+    extendHtml +
+  '</div>';
+}
+
+function renderOrderSlaAndAlerts(lead) {
+  var qBanner = document.getElementById('deptAlertBanner');
+  var slaWrap = document.getElementById('orderSlaBanner');
+  var hoBar = document.getElementById('projectHandoverBar');
+  var isConverted = lead && (lead.status || "").toUpperCase() === "CONVERTED";
+
+  if (qBanner) {
+    if (isConverted && !IS_ADMIN && lead.deptQueryAlert && lead.deptQueryAlert.unread) {
+      qBanner.style.display = "flex";
+      qBanner.innerHTML = '<div><b>🚨 ADMIN ALERT / QUERY (' + esc(lead.deptQueryAlert.senderName || "Admin") + ' • ' + esc(lead.deptQueryAlert.loggedAt || "") + '):</b> ' +
+        esc(lead.deptQueryAlert.note || "Please provide an immediate status update.") + '</div>' +
+        '<button type="button" class="btn-primary" style="background:#dc2626;white-space:nowrap" onclick="replyToAdminQueryBanner(' + lead.row + ')">💬 Reply Now</button>';
+    } else {
+      qBanner.style.display = "none";
+      qBanner.innerHTML = "";
+    }
+  }
+
+  if (slaWrap) {
+    var sla = lead && lead.sla ? lead.sla : null;
+    var blocks = [];
+    if (isConverted && sla) {
+      if ((IS_PURCHASE || (IS_ADMIN && !isEffectiveProjectMode())) && sla.purchase && sla.purchase.active) {
+        blocks.push(buildSlaBannerBlockHtml(lead, "PURCHASE", sla.purchase));
+      }
+      if ((isEffectiveProjectMode() || IS_ADMIN) && sla.project && sla.project.active) {
+        blocks.push(buildSlaBannerBlockHtml(lead, "PROJECT", sla.project));
+      }
+    }
+    if (blocks.length) {
+      slaWrap.style.display = "flex";
+      slaWrap.innerHTML = blocks.join("");
+    } else {
+      slaWrap.style.display = "none";
+      slaWrap.innerHTML = "";
+    }
+  }
+
+  if (hoBar) {
+    if (isConverted && isEffectiveProjectMode()) {
+      hoBar.style.display = "flex";
+      if (lead.projectHandedOver) {
+        hoBar.className = "handover-bar done";
+        hoBar.innerHTML = '<div><b>✅ Project Handed Over to Service Team</b>' +
+          '<div class="edit-view-help" style="color:#166534">Handover Date: ' + esc(lead.handoverDate || lead.convertedDate || "—") +
+          (lead.handoverBy ? (' • By ' + esc(lead.handoverBy)) : '') +
+          ' • 🛡️ 365-Day AMC/CMC Year ' + esc(String(lead.amcCycleYear || 1)) + ' (' + esc(String(lead.amcDaysRemaining != null ? lead.amcDaysRemaining + "d remaining" : "Active")) + ')</div></div>' +
+          '<span class="prj-arrived-badge">TRANSFERRED TO SERVICE</span>';
+      } else {
+        hoBar.className = "handover-bar";
+        hoBar.innerHTML = '<div><b>🤝 Ready for Project Handover?</b>' +
+          '<div class="edit-view-help" style="color:#78350f">Pressing Project Handover transfers this site to the Service team and starts the auto-renewing 365-day AMC/CMC counter from today.</div></div>' +
+          '<button type="button" class="btn-handover" id="projectHandoverBtn" onclick="handoverProjectToServiceClick(' + lead.row + ')">🤝 Project Handover</button>';
+      }
+    } else {
+      hoBar.style.display = "none";
+      hoBar.innerHTML = "";
+    }
+  }
+}
+
+function submitSlaDelayReasonClick(leadRow, dept) {
+  var inp = document.getElementById('slaReasonInput-' + dept);
+  var reason = inp ? inp.value.trim() : "";
+  if (!reason) {
+    alert("Please enter the reason why this delay happened.");
+    if (inp) inp.focus();
+    return;
+  }
+  runAppsScriptAsync('submitSlaDelayReasonCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: leadRow,
+    department: dept,
+    reason: reason
+  }).then(function(res) {
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
+    if (lead && res) {
+      if (res.sla) lead.sla = res.sla;
+      if (res.updatedRemarks !== undefined) lead.remarks = res.updatedRemarks;
+      if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+        SELECTED_LEAD = lead;
+        document.getElementById('detHistory').innerHTML = buildHistory(lead.remarks);
+        renderOrderSlaAndAlerts(lead);
+      }
+    }
+    toast("✅ Delay reason submitted to Admin");
+  }).catch(function(err) {
+    alert("Error: " + (err && err.message ? err.message : err));
+  });
+}
+
+function extendSlaDeadlineClick(leadRow, dept) {
+  if (!IS_ADMIN) return;
+  var daysEl = document.getElementById('slaExtendDays-' + dept);
+  var noteEl = document.getElementById('slaExtendNote-' + dept);
+  var extraDays = parseInt(daysEl ? daysEl.value : "0", 10);
+  if (!extraDays || extraDays < 1) {
+    alert("Enter valid number of days to extend.");
+    return;
+  }
+  runAppsScriptAsync('extendSlaDeadlineCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: leadRow,
+    department: dept,
+    extraDays: extraDays,
+    note: noteEl ? noteEl.value.trim() : ""
+  }).then(function(res) {
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
+    if (lead && res) {
+      if (res.sla) lead.sla = res.sla;
+      if (res.updatedRemarks !== undefined) lead.remarks = res.updatedRemarks;
+      if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+        SELECTED_LEAD = lead;
+        document.getElementById('detHistory').innerHTML = buildHistory(lead.remarks);
+        renderOrderSlaAndAlerts(lead);
+      }
+    }
+    renderLeads();
+    toast("✅ SLA extended by +" + extraDays + " day(s)");
+  }).catch(function(err) {
+    alert("Error: " + (err && err.message ? err.message : err));
+  });
+}
+
+function handoverProjectToServiceClick(leadRow) {
+  if (!leadRow) return;
+  var note = prompt("Enter Project Handover Note (optional, e.g. Site commissioned & keys handed over):", "");
+  if (note === null) return;
+  var btn = document.getElementById('projectHandoverBtn');
+  if (btn) { btn.disabled = true; btn.innerText = "Handing Over..."; }
+
+  runAppsScriptAsync('handoverProjectToServiceCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: leadRow,
+    handoverNote: note
+  }).then(function(res) {
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
+    if (lead && res) {
+      lead.projectHandedOver = true;
+      if (res.sla) lead.sla = res.sla;
+      if (res.serviceProject) {
+        lead.handoverDate = res.serviceProject.convertedDate;
+        lead.amcCycleStartDate = res.serviceProject.amcCycleStartDate;
+        lead.amcCycleYear = res.serviceProject.amcCycleYear;
+        lead.amcExpiryDate = res.serviceProject.amcExpiryDate;
+        lead.amcDaysRemaining = res.serviceProject.amcDaysRemaining;
+        lead.serviceAssignedEmails = res.serviceProject.serviceAssignedEmails;
+        lead.serviceAssignedEmailList = res.serviceProject.serviceAssignedEmailList;
+        lead.serviceAssignedNames = res.serviceProject.serviceAssignedNames;
+        lead.serviceStatus = res.serviceProject.serviceStatus;
+      }
+      if (res.updatedRemarks !== undefined) lead.remarks = res.updatedRemarks;
+      if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+        selectLead(lead, true, true);
+      }
+    }
+    renderLeads();
+    toast("🤝 Project Handover complete! 365-day AMC/CMC started & Service team alerted.");
+  }).catch(function(err) {
+    if (btn) { btn.disabled = false; btn.innerText = "🤝 Project Handover"; }
+    alert("Handover Error: " + (err && err.message ? err.message : err));
+  });
+}
+
+function loadDepartmentChat(leadRow, dept, showToast) {
+  if (!leadRow || !dept) return;
+  var box = document.getElementById('deptChatMessages');
+  var cacheKey = dept + "::" + leadRow;
+  if (DEPT_CHAT_CACHE[cacheKey]) {
+    renderDeptChatMessages(DEPT_CHAT_CACHE[cacheKey]);
+  } else if (box) {
+    box.innerHTML = '<div class="empty-hist">Loading messages...</div>';
+  }
+  runAppsScriptAsync('getDepartmentChatCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: leadRow,
+    department: dept
+  }).then(function(res) {
+    var msgs = (res && Array.isArray(res.messages)) ? res.messages : [];
+    DEPT_CHAT_CACHE[cacheKey] = msgs;
+    if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+      renderDeptChatMessages(msgs);
+    }
+    if (showToast) toast("Chat refreshed");
+  }).catch(function(err) {
+    if (box) box.innerHTML = '<div class="empty-hist" style="color:#c5221f">Error loading chat: ' + esc(err && err.message ? err.message : err) + '</div>';
+  });
+}
+
+function renderDeptChatMessages(messages) {
+  var box = document.getElementById('deptChatMessages');
+  if (!box) return;
+  if (!messages || !messages.length) {
+    box.innerHTML = '<div class="empty-hist">No messages yet. Start a conversation below.</div>';
+    return;
+  }
+  box.innerHTML = messages.map(function(m) {
+    var isAdminMsg = m.isAdminQuery || (m.senderRole || "").toUpperCase() === "ADMIN";
+    var noteText = isHidePriceRole() ? scrubProjectPrices(m.note || "") : (m.note || "");
+    var atts = Array.isArray(m.attachments) ? m.attachments : [];
+    var attsHtml = atts.length
+      ? '<div class="prj-chat-attachments">' + atts.map(function(f, idx) {
+          return '<a class="chip" href="' + esc(f.fileUrl) + '" target="_blank" rel="noopener noreferrer">📎 ' + esc(f.fileName || ("File " + (idx + 1))) + '</a>';
+        }).join("") + '</div>'
+      : '';
+    return '<div class="prj-chat-msg' + (isAdminMsg ? ' admin-msg' : '') + '">' +
+      '<div class="prj-chat-msg-head">' +
+        '<span><b>' + esc(m.senderName || m.senderRole) + '</b> • ' + esc(m.workDate || "—") + ' (' + esc(m.loggedAt || "") + ')</span>' +
+        '<span class="prj-chat-stage">' + (isAdminMsg ? '🚨 Admin Query' : esc(m.department)) + '</span>' +
+      '</div>' +
+      (noteText ? '<div class="prj-chat-msg-body">' + esc(noteText) + '</div>' : '') +
+      attsHtml +
+    '</div>';
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+async function submitDepartmentChat() {
+  if (!SELECTED_LEAD) return;
+  var leadRow = SELECTED_LEAD.row;
+  var dept = DEPT_CHAT_CURRENT_DEPT || "PURCHASE";
+  var noteEl = document.getElementById('deptChatNote');
+  var dateEl = document.getElementById('deptChatDate');
+  var filesEl = document.getElementById('deptChatFiles');
+  var statusEl = document.getElementById('deptChatUploadStatus');
+  var btn = document.getElementById('sendDeptChatBtn');
+  var note = noteEl ? noteEl.value.trim() : "";
+  var files = filesEl && filesEl.files ? Array.prototype.slice.call(filesEl.files) : [];
+  if (!note && files.length === 0) {
+    alert("Write a message or attach a file.");
+    return;
+  }
+  btn.disabled = true;
+  btn.innerText = "Sending...";
+  try {
+    var uploadedFiles = [];
+    for (var i = 0; i < files.length; i++) {
+      if (statusEl) statusEl.innerText = "Uploading file " + (i + 1) + " of " + files.length + "...";
+      var up = await uploadSelectedAttachment(leadRow, files[i]);
+      if (up && up.fileId) uploadedFiles.push({ fileId: up.fileId, fileName: up.fileName, fileUrl: up.fileUrl });
+    }
+    var res = await runAppsScriptAsync('sendDepartmentChatCRM', {
+      userEmail: CURRENT_USER_EMAIL,
+      userPin: CURRENT_SESSION_TOKEN,
+      leadRow: leadRow,
+      department: dept,
+      workDate: (dateEl && dateEl.value) ? dateEl.value : getTodayIso(),
+      note: note,
+      uploadedFiles: uploadedFiles
+    });
+    if (noteEl) noteEl.value = "";
+    if (filesEl) filesEl.value = "";
+    if (statusEl) statusEl.innerText = "";
+    var msgs = (res && Array.isArray(res.messages)) ? res.messages : [];
+    DEPT_CHAT_CACHE[dept + "::" + leadRow] = msgs;
+    renderDeptChatMessages(msgs);
+    var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
+    if (lead && !IS_ADMIN) {
+      lead.deptQueryAlert = null;
+      DEPT_UNREAD_ALERTS = ALL_LEADS.filter(function(x) { return x.deptQueryAlert && x.deptQueryAlert.unread; }).length;
+      var uBtn = document.getElementById('deptUnreadQueryBtn');
+      var uCnt = document.getElementById('deptUnreadQueryCount');
+      if (uCnt) uCnt.innerText = DEPT_UNREAD_ALERTS;
+      if (uBtn) uBtn.style.display = DEPT_UNREAD_ALERTS > 0 ? "inline-block" : "none";
+      renderOrderSlaAndAlerts(lead);
+      renderLeads();
+    }
+    toast(res && res.warning ? ("Sent (" + res.warning + ")") : "✅ Message sent!");
+  } catch (err) {
+    if (statusEl) statusEl.innerText = "";
+    alert("Error: " + (err && err.message ? err.message : err));
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "Send Message";
+  }
+}
+
+function jumpToUnreadAdminQuery() {
+  var target = ALL_LEADS.find(function(l) { return l.deptQueryAlert && l.deptQueryAlert.unread; });
+  if (!target) {
+    toast("No unread Admin queries");
+    return;
+  }
+  replyToAdminQueryBanner(target.row);
+}
+
+function replyToAdminQueryBanner(leadRow) {
+  if (IS_PROJECT) PROJECT_DETAIL_TAB = "chat";
+  selectLeadByRow(leadRow);
+  setTimeout(function() {
+    var targetId = IS_PROJECT ? "prjChatNote" : "deptChatNote";
+    var el = document.getElementById(targetId);
+    if (el) {
+      if (typeof el.scrollIntoView === "function") el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.focus();
+    }
+  }, 120);
+}
+
+function openAdminSlaAlertsView(skipHistory) {
+  if (!IS_ADMIN) return;
+  if (CURRENT_VIEW === "list") captureListScroll();
+  showRightSubView('adminSlaAlertsView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('adminSlaAlerts');
+  renderAdminSlaAlertsView();
+}
+
+function renderAdminSlaAlertsView() {
+  var listEl = document.getElementById('adminSlaAlertsList');
+  if (!listEl) return;
+  var alerted = [];
+  ALL_LEADS.forEach(function(l) {
+    if ((l.status || "").toUpperCase() !== "CONVERTED") return;
+    var s = l.sla || {};
+    if (s.purchase && s.purchase.isAlertDue) alerted.push({ lead: l, dept: "PURCHASE", sla: s.purchase });
+    if (s.project && s.project.isAlertDue) alerted.push({ lead: l, dept: "PROJECT", sla: s.project });
+  });
+  if (!alerted.length) {
+    listEl.innerHTML = '<div class="empty-hist">✅ No Purchase or Project orders are currently near or past their SLA deadlines.</div>';
+    return;
+  }
+  listEl.innerHTML = alerted.map(function(entry) {
+    var l = entry.lead;
+    var s = entry.sla;
+    var isPur = entry.dept === "PURCHASE";
+    var badgeTxt = s.isExceeded ? ("🚨 EXCEEDED +" + Math.abs(s.daysRemaining) + "d") : ("⚠️ " + s.daysRemaining + "d LEFT");
+    var qId = "adminQuickQuery_" + entry.dept + "_" + l.row;
+    return '<div class="admin-svc-card" style="border-left:4px solid #dc2626">' +
+      '<div class="svc-box-head">' +
+        '<div><b>' + (isPur ? '🛒 PURCHASE 10d SLA' : '🏗️ PROJECT 45d SLA') + ' — ' + esc(l.leadName) + '</b> (' + esc(l.hospital || "NA") + ')' +
+        '<div class="edit-view-help">Started: ' + esc(s.startDate || "—") + ' • Due: ' + esc(s.dueDate || "—") + ' • Delay Reason: <b>' + esc(s.delayReason || "Not submitted yet") + '</b></div></div>' +
+        '<span class="svc-status-pill" style="background:#fee2e2;color:#991b1b">' + esc(badgeTxt) + '</span>' +
+      '</div>' +
+      '<div class="sla-extend-row">' +
+        '<input type="text" id="' + qId + '" placeholder="Ask ' + entry.dept + ' why delayed / request update..." style="flex:1;min-width:180px">' +
+        '<button type="button" class="btn-primary" style="background:#dc2626" onclick="sendAdminQuickQuery(' + l.row + ', \'' + entry.dept + '\', \'' + qId + '\')">🚨 Send Red Alert Query</button>' +
+        '<button type="button" class="btn-secondary" onclick="' + (isPur ? ('selectLeadByRow(' + l.row + ')') : ('selectLeadFromProjectPanel(' + l.row + ', \'items\')')) + '">Open Order / Extend SLA</button>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+
+function sendAdminQuickQuery(leadRow, dept, inputId) {
+  var inp = document.getElementById(inputId);
+  var msg = inp ? inp.value.trim() : "";
+  if (!msg) {
+    alert("Enter a query message for " + dept + ".");
+    if (inp) inp.focus();
+    return;
+  }
+  runAppsScriptAsync('sendDepartmentChatCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    leadRow: leadRow,
+    department: dept,
+    workDate: getTodayIso(),
+    note: msg
+  }).then(function() {
+    if (inp) inp.value = "";
+    toast("🚨 Red alert query sent to " + dept + "!");
+  }).catch(function(err) {
+    alert("Error: " + (err && err.message ? err.message : err));
+  });
+}
+
+function openRoleDashboardView(skipHistory) {
+  if (!IS_PURCHASE && !IS_PROJECT && !IS_SERVICE) return;
+  if (CURRENT_VIEW === "list") captureListScroll();
+  showRightSubView('roleDashboardView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('roleDashboard');
+  renderRoleDashboardView();
+}
+
+function renderRoleDashboardView() {
+  var titleEl = document.getElementById('roleDashTitle');
+  var subEl = document.getElementById('roleDashSubtitle');
+  var kpiEl = document.getElementById('roleDashKpis');
+  var bodyEl = document.getElementById('roleDashBody');
+  if (!kpiEl || !bodyEl) return;
+
+  var kpis = [];
+  var rowsHtml = "";
+  if (IS_PURCHASE) {
+    if (titleEl) titleEl.innerText = "🛒 Purchase Department Dashboard";
+    if (subEl) subEl.innerText = "Converted orders, 10-day dispatch SLA countdowns, and pending Admin queries.";
+    var totalPur = ALL_LEADS.length;
+    var dispDone = ALL_LEADS.filter(function(l) { return l.purchaseOrder && l.purchaseOrder.allDispatched; }).length;
+    var slaDue = ALL_LEADS.filter(function(l) { return l.sla && l.sla.purchase && l.sla.purchase.isAlertDue; }).length;
+    var slaOver = ALL_LEADS.filter(function(l) { return l.sla && l.sla.purchase && l.sla.purchase.isExceeded; }).length;
+    kpis = [
+      { label: "Total Orders", val: totalPur, cls: "" },
+      { label: "All Dispatched", val: dispDone, cls: "green" },
+      { label: "Pending Dispatch", val: totalPur - dispDone, cls: "amber" },
+      { label: "10d SLA Due/Overdue", val: slaDue + " (" + slaOver + " overdue)", cls: "red" },
+      { label: "Admin Queries", val: DEPT_UNREAD_ALERTS, cls: DEPT_UNREAD_ALERTS > 0 ? "red" : "" }
+    ];
+    rowsHtml = ALL_LEADS.map(function(l) {
+      var po = l.purchaseOrder || {};
+      var s = (l.sla && l.sla.purchase) || {};
+      var status = po.allDispatched ? "Dispatched ✅" : (s.active ? (s.isExceeded ? ("🚨 Overdue +" + Math.abs(s.daysRemaining) + "d") : ("⏳ " + s.daysRemaining + "d left")) : "Pending Quote");
+      return '<div class="admin-svc-card"><div class="svc-box-head"><div><b>' + esc(l.leadName) + '</b> • ' + esc(l.hospital || "NA") + '</div><span class="svc-status-pill">' + esc(status) + '</span></div>' +
+        '<button type="button" class="btn-soft btn-soft-blue" style="margin-top:6px" onclick="selectLeadByRow(' + l.row + ')">Open Order</button></div>';
+    }).join("");
+  } else if (IS_PROJECT) {
+    if (titleEl) titleEl.innerText = "🏗️ Project Department Dashboard (No Pricing)";
+    if (subEl) subEl.innerText = "Site arrivals, 45-day project SLA timers, handovers, and daily site updates.";
+    var totalPrj = ALL_LEADS.length;
+    var active45 = ALL_LEADS.filter(function(l) { return l.sla && l.sla.project && l.sla.project.active && !l.sla.project.isCompleted; }).length;
+    var over45 = ALL_LEADS.filter(function(l) { return l.sla && l.sla.project && l.sla.project.isExceeded; }).length;
+    var handed = ALL_LEADS.filter(function(l) { return l.projectHandedOver; }).length;
+    kpis = [
+      { label: "Assigned Orders", val: totalPrj, cls: "" },
+      { label: "Active 45d Sites", val: active45, cls: "amber" },
+      { label: "45d SLA Overdue", val: over45, cls: "red" },
+      { label: "Handed Over", val: handed, cls: "green" },
+      { label: "Admin Queries", val: DEPT_UNREAD_ALERTS, cls: DEPT_UNREAD_ALERTS > 0 ? "red" : "" }
+    ];
+    rowsHtml = ALL_LEADS.map(function(l) {
+      var s = (l.sla && l.sla.project) || {};
+      var status = l.projectHandedOver ? "Handed Over 🤝" : (s.active ? (s.isExceeded ? ("🚨 Overdue +" + Math.abs(s.daysRemaining) + "d") : ("⏳ " + s.daysRemaining + "d left")) : "Awaiting Arrival");
+      return '<div class="admin-svc-card"><div class="svc-box-head"><div><b>' + esc(l.leadName) + '</b> • ' + esc(l.hospital || "NA") + '</div><span class="svc-status-pill">' + esc(status) + '</span></div>' +
+        '<button type="button" class="btn-soft btn-soft-blue" style="margin-top:6px" onclick="selectLeadByRow(' + l.row + ')">Open Site</button></div>';
+    }).join("");
+  } else if (IS_SERVICE) {
+    if (titleEl) titleEl.innerText = "🛠 Service Department Dashboard (No Pricing)";
+    if (subEl) subEl.innerText = "Handed-over & assigned service sites, 365-day AMC/CMC cycles, and daily site logs.";
+    var totalSvc = ALL_LEADS.length;
+    var expSoon = ALL_LEADS.filter(function(l) { return l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined && l.amcDaysRemaining <= 15; }).length;
+    var completedSvc = ALL_LEADS.filter(function(l) { return (l.serviceStatus || "").toUpperCase() === "COMPLETED"; }).length;
+    kpis = [
+      { label: "Active Service Sites", val: totalSvc, cls: "" },
+      { label: "AMC Expiring ≤15d", val: expSoon, cls: expSoon > 0 ? "red" : "" },
+      { label: "Completed Sites", val: completedSvc, cls: "green" },
+      { label: "Admin Queries", val: DEPT_UNREAD_ALERTS, cls: DEPT_UNREAD_ALERTS > 0 ? "red" : "" }
+    ];
+    rowsHtml = ALL_LEADS.map(function(l) {
+      var status = "AMC Yr " + (l.amcCycleYear || 1) + " • " + (l.amcDaysRemaining != null ? (l.amcDaysRemaining + "d left") : "365d");
+      return '<div class="admin-svc-card"><div class="svc-box-head"><div><b>' + esc(l.leadName) + '</b> • ' + esc(l.hospital || "NA") + '</div><span class="svc-status-pill">' + esc(status) + '</span></div>' +
+        '<button type="button" class="btn-soft btn-soft-blue" style="margin-top:6px" onclick="selectLeadByRow(' + l.row + ')">Open Service Site</button></div>';
+    }).join("");
+  }
+
+  kpiEl.innerHTML = kpis.map(function(k) {
+    return '<div class="kpi-card ' + (k.cls || '') + '"><div class="kpi-val">' + esc(String(k.val)) + '</div><div class="kpi-lbl">' + esc(k.label) + '</div></div>';
+  }).join("");
+  bodyEl.innerHTML = '<div class="card">' + (rowsHtml || '<div class="empty-hist">No items in your queue yet.</div>') + '</div>';
 }
 
 // ==========================================

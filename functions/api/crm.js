@@ -32,6 +32,12 @@ const ALLOWED_METHODS = new Set([
   "addProjectDailyUpdateCRM",
   "getProjectDailyUpdatesCRM",
   "markProjectDailyUpdatesSeenCRM",
+  "submitSlaDelayReasonCRM",
+  "extendSlaDeadlineCRM",
+  "handoverProjectToServiceCRM",
+  "sendDepartmentChatCRM",
+  "getDepartmentChatCRM",
+  "markDepartmentChatSeenCRM",
 ]);
 
 const POSITIONAL_AUTH_METHODS = new Set([
@@ -63,6 +69,12 @@ const OBJECT_AUTH_METHODS = new Set([
   "addProjectDailyUpdateCRM",
   "getProjectDailyUpdatesCRM",
   "markProjectDailyUpdatesSeenCRM",
+  "submitSlaDelayReasonCRM",
+  "extendSlaDeadlineCRM",
+  "handoverProjectToServiceCRM",
+  "sendDepartmentChatCRM",
+  "getDepartmentChatCRM",
+  "markDepartmentChatSeenCRM",
 ]);
 
 const COOKIE_NAME = "medgenz_crm_session";

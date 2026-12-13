@@ -1,5 +1,62 @@
   <script>
-    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, IS_PURCHASE = false, IS_PROJECT = false, ADMIN_PROJECT_MODE = false, PAUSE_SERVICE_FLOW = false, PURCHASE_FILTER = "ALL", PROJECT_FILTER = "ALL", PROJECT_DETAIL_TAB = "items", ADMIN_PRJ_UPDATES_FEED = [], ADMIN_PRJ_UNSEEN_COUNT = 0, PRJ_CHAT_CACHE = {}, DEPT_CHAT_CURRENT_DEPT = "PURCHASE", DEPT_UNREAD_ALERTS = 0, DEPT_CHAT_CACHE = {}, PURCHASE_USERS = [], PROJECT_USERS = [], DISPATCHING_ITEM_KEYS = {}, ARRIVING_ITEM_KEYS = {}, PUR_DRAFT_INPUTS = {}, PUR_DRAFT_FILES = {}, PRJ_DRAFT_INPUTS = {}, PUR_EDIT_TARGET = null, PRJ_EDIT_TARGET = null, IS_SUBMITTING_PUR_EDIT = false, IS_SUBMITTING_PRJ_EDIT = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
+    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SERVICE = false, IS_PURCHASE = false, IS_PROJECT = false, ADMIN_PROJECT_MODE = false, PAUSE_SERVICE_FLOW = false, ALLOWED_TABS = [], SIDEBAR_QUEUE_MODE = "PURCHASE", ROLE_DASH_TAB = "", PURCHASE_FILTER = "ALL", PROJECT_FILTER = "ALL", PROJECT_DETAIL_TAB = "items", ADMIN_PRJ_UPDATES_FEED = [], ADMIN_PRJ_UNSEEN_COUNT = 0, PRJ_CHAT_CACHE = {}, DEPT_CHAT_CURRENT_DEPT = "PURCHASE", DEPT_UNREAD_ALERTS = 0, DEPT_CHAT_CACHE = {}, PURCHASE_USERS = [], PROJECT_USERS = [], DISPATCHING_ITEM_KEYS = {}, ARRIVING_ITEM_KEYS = {}, PUR_DRAFT_INPUTS = {}, PUR_DRAFT_FILES = {}, PRJ_DRAFT_INPUTS = {}, PUR_EDIT_TARGET = null, PRJ_EDIT_TARGET = null, IS_SUBMITTING_PUR_EDIT = false, IS_SUBMITTING_PRJ_EDIT = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {};
+    var ALL_PERMISSION_TAB_KEYS = ["sla_alerts", "purchase", "projects", "service", "users", "dashboard", "edits", "sales_person"];
+    var PERMISSION_TAB_LABELS = {
+      sla_alerts: "SLA Alerts",
+      purchase: "Purchase",
+      projects: "Projects",
+      service: "Service",
+      users: "Users",
+      dashboard: "Dashboard",
+      edits: "Edits",
+      sales_person: "Sales Person"
+    };
+
+    function hasTabPermission(tabKey) {
+      if (Array.isArray(ALLOWED_TABS) && ALLOWED_TABS.length > 0) {
+        return ALLOWED_TABS.indexOf(tabKey) !== -1;
+      }
+      if (Array.isArray(ALLOWED_TABS) && CURRENT_USER_EMAIL) {
+        return ALLOWED_TABS.indexOf(tabKey) !== -1;
+      }
+      return !!IS_ADMIN;
+    }
+
+    function canAccessQuotationMaker() {
+      return !!(IS_ADMIN || IS_PURCHASE || hasTabPermission('sales_person') || hasTabPermission('purchase'));
+    }
+
+    function applyTabPermissionsToUI() {
+      var topTabMap = {
+        edits: "adminEditsNavBtn",
+        dashboard: "adminDashboardNavBtn",
+        sla_alerts: "adminSlaNavBtn",
+        purchase: "adminPurchaseNavBtn",
+        projects: "adminProjectNavBtn",
+        service: "adminServiceNavBtn",
+        users: "adminUsersNavBtn"
+      };
+      var anyTopTab = false;
+      Object.keys(topTabMap).forEach(function(tabKey) {
+        var btn = document.getElementById(topTabMap[tabKey]);
+        var allowed = hasTabPermission(tabKey);
+        if (allowed) anyTopTab = true;
+        if (btn) btn.hidden = !allowed;
+      });
+      var adminBar = document.getElementById('adminEditsToolbar');
+      if (adminBar) adminBar.hidden = !anyTopTab;
+
+      var canSales = hasTabPermission('sales_person');
+      ['salesFuDashboard', 'newLeadBtn', 'salesFiltersRow1', 'salesFiltersRow2'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.hidden = !canSales;
+      });
+      var canQuote = canAccessQuotationMaker();
+      ['openQuotationBtn', 'detMakeQuoteBtn'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.hidden = !canQuote;
+      });
+    }
     var EXTRA_FILTERS = { source: "ALL", scope: "ALL", closingMonth: "ALL", aging: "ALL", datePeriod: "ALL", dateFrom: "", dateTo: "" };
     var HISTORY_GUARD_ARMED = false;
     var LAST_ROOT_BACK_AT = 0;
@@ -417,22 +474,14 @@ function debouncedRenderLeads() {
   }, 150);
 }
 function captureListScroll() {
-  if (window.innerWidth <= 820) {
-    LAST_LIST_SCROLL_Y = window.scrollY || window.pageYOffset || 0;
-  } else {
-    var listEl = document.getElementById('leadList');
-    if (listEl) LAST_LIST_SCROLL_Y = listEl.scrollTop || 0;
-  }
+  var listEl = document.getElementById('leadList');
+  if (listEl) LAST_LIST_SCROLL_Y = listEl.scrollTop || 0;
 }
 function restoreListScroll() {
   var targetY = LAST_LIST_SCROLL_Y || 0;
   requestAnimationFrame(function() {
-    if (window.innerWidth <= 820) {
-      window.scrollTo(0, targetY);
-    } else {
-      var listEl = document.getElementById('leadList');
-      if (listEl) listEl.scrollTop = targetY;
-    }
+    var listEl = document.getElementById('leadList');
+    if (listEl) listEl.scrollTop = targetY;
   });
 }
 function setActiveLeadHighlight(rowNum) {
@@ -556,31 +605,31 @@ window.addEventListener('popstate', function(event) {
   } else if (state.view === "newLead") {
     openNewLeadForm(true);
     return;
-  } else if (state.view === "adminEdits" && IS_ADMIN) {
+  } else if (state.view === "adminEdits" && hasTabPermission('edits')) {
     openAdminEditsView(true);
     return;
-  } else if (state.view === "adminDashboard" && IS_ADMIN) {
+  } else if (state.view === "adminDashboard" && hasTabPermission('dashboard')) {
     openAdminDashboard(true);
     return;
-  } else if (state.view === "adminSlaAlerts" && IS_ADMIN) {
+  } else if (state.view === "adminSlaAlerts" && hasTabPermission('sla_alerts')) {
     openAdminSlaAlertsView(true);
     return;
   } else if (state.view === "roleDashboard" && (IS_PURCHASE || IS_PROJECT || IS_SERVICE)) {
     openRoleDashboardView(true);
     return;
-  } else if (state.view === "adminService" && IS_ADMIN) {
+  } else if (state.view === "adminService" && hasTabPermission('service')) {
     openAdminServiceView(true);
     return;
-  } else if (state.view === "adminPurchase" && IS_ADMIN) {
+  } else if (state.view === "adminPurchase" && hasTabPermission('purchase')) {
     openAdminPurchaseView(true);
     return;
-  } else if (state.view === "adminProject" && IS_ADMIN) {
+  } else if (state.view === "adminProject" && hasTabPermission('projects')) {
     openAdminProjectView(true);
     return;
-  } else if (state.view === "adminUsers" && IS_ADMIN) {
+  } else if (state.view === "adminUsers" && hasTabPermission('users')) {
     openAdminUsersView(true);
     return;
-  } else if (state.view === "quotationMaker" && !IS_SERVICE && !IS_PURCHASE && !IS_PROJECT) {
+  } else if (state.view === "quotationMaker" && canAccessQuotationMaker()) {
     openQuotationMaker(null, true);
     return;
   }
@@ -968,11 +1017,14 @@ function applyCRMData(res, keepRow, opts) {
   setSearchableOptions('detScope', SCOPE_OPTIONS);
   setSearchableOptions('editReqScopeOfWork', SCOPE_OPTIONS);
   IS_ADMIN = res.isAdmin;
-  IS_SERVICE = !!res.isService || res.role === "SERVICE";
-  IS_PURCHASE = !!res.isPurchase || res.role === "PURCHASE";
-  IS_PROJECT = !!res.isProject || res.role === "PROJECT";
   PAUSE_SERVICE_FLOW = !!res.pauseServiceFlow;
-  var hideSalesWorkspace = IS_SERVICE || IS_PURCHASE || IS_PROJECT;
+  ALLOWED_TABS = Array.isArray(res.allowedTabs)
+    ? res.allowedTabs
+    : (IS_ADMIN ? ALL_PERMISSION_TAB_KEYS.slice() : (res.role === "PURCHASE" ? ["purchase"] : (res.role === "PROJECT" ? ["projects"] : (res.role === "SERVICE" ? ["service"] : ["sales_person"]))));
+  IS_SERVICE = !!res.isService || res.role === "SERVICE" || (!IS_ADMIN && hasTabPermission('service'));
+  IS_PURCHASE = !!res.isPurchase || res.role === "PURCHASE" || (!IS_ADMIN && hasTabPermission('purchase'));
+  IS_PROJECT = !!res.isProject || res.role === "PROJECT" || (!IS_ADMIN && hasTabPermission('projects'));
+  var hideSalesWorkspace = !hasTabPermission('sales_person');
   SERVICE_WORK_CATEGORIES = Array.isArray(res.serviceWorkCategories) ? res.serviceWorkCategories : [];
   SERVICE_STATUS_OPTIONS = Array.isArray(res.serviceStatusOptions) ? res.serviceStatusOptions : ["ASSIGNED", "IN PROGRESS", "ON HOLD", "COMPLETED"];
   SERVICE_USERS = Array.isArray(res.serviceUsers) ? res.serviceUsers : [];
@@ -982,31 +1034,26 @@ function applyCRMData(res, keepRow, opts) {
   CURRENT_USER_NAME = res.displayName;
   if (res.userEmail) CURRENT_USER_EMAIL = res.userEmail;
   TEAM_PHONE_NUMBERS = IS_ADMIN ? (res.teamPhoneNumbers || {}) : {};
-  document.getElementById('userBadge').innerText = res.displayName + " (" + ALL_LEADS.length + ") • " + res.role;
-  document.getElementById('adminEditsToolbar').style.display = IS_ADMIN ? "flex" : "none";
+  var badgeRoleTxt = IS_ADMIN
+    ? "ADMIN"
+    : (ALLOWED_TABS.length
+        ? ALLOWED_TABS.map(function(k) { return PERMISSION_TAB_LABELS[k] || k; }).join(", ")
+        : res.role);
+  document.getElementById('userBadge').innerText = res.displayName + " (" + ALL_LEADS.length + ") • " + badgeRoleTxt;
+  applyTabPermissionsToUI();
   var roleDashBar = document.getElementById('roleDashboardToolbar');
-  if (roleDashBar) roleDashBar.style.display = (IS_PURCHASE || IS_PROJECT || IS_SERVICE) ? "flex" : "none";
+  if (roleDashBar) roleDashBar.hidden = IS_ADMIN || !(IS_PURCHASE || IS_PROJECT || IS_SERVICE);
   DEPT_UNREAD_ALERTS = Number(res.deptUnreadAlertCount || 0) || 0;
   var deptAlertBtn = document.getElementById('deptUnreadQueryBtn');
   var deptAlertCnt = document.getElementById('deptUnreadQueryCount');
   if (deptAlertCnt) deptAlertCnt.innerText = DEPT_UNREAD_ALERTS;
   if (deptAlertBtn) deptAlertBtn.style.display = (!IS_ADMIN && DEPT_UNREAD_ALERTS > 0) ? "inline-block" : "none";
-  var svcNavBtn = document.getElementById('adminServiceNavBtn');
-  if (svcNavBtn) svcNavBtn.style.display = IS_ADMIN ? "inline-block" : "none";
-  document.getElementById('newLeadBtn').style.display = hideSalesWorkspace ? "none" : "inline-block";
-  var openQtBtn = document.getElementById('openQuotationBtn');
-  if (openQtBtn) openQtBtn.style.display = hideSalesWorkspace ? "none" : "inline-block";
-  var detQtBtn = document.getElementById('detMakeQuoteBtn');
-  if (detQtBtn) detQtBtn.style.display = hideSalesWorkspace ? "none" : "inline-block";
   var qtCatBtn = document.getElementById('qtManageCatalogBtn');
   if (qtCatBtn) qtCatBtn.style.display = IS_ADMIN ? "inline-block" : "none";
-  document.getElementById('salesFuDashboard').style.display = hideSalesWorkspace ? "none" : "grid";
-  var purDash = document.getElementById('purchaseDashboard');
-  if (purDash) purDash.style.display = IS_PURCHASE ? "grid" : "none";
-  var prjDash = document.getElementById('projectDashboard');
-  if (prjDash) prjDash.style.display = IS_PROJECT ? "grid" : "none";
-  document.getElementById('salesFiltersRow1').style.display = hideSalesWorkspace ? "none" : "flex";
-  document.getElementById('salesFiltersRow2').style.display = hideSalesWorkspace ? "none" : "flex";
+  if (IS_PURCHASE && !IS_PROJECT) SIDEBAR_QUEUE_MODE = "PURCHASE";
+  else if (IS_PROJECT && !IS_PURCHASE) SIDEBAR_QUEUE_MODE = "PROJECT";
+  else if (SIDEBAR_QUEUE_MODE !== "PURCHASE" && SIDEBAR_QUEUE_MODE !== "PROJECT") SIDEBAR_QUEUE_MODE = "PURCHASE";
+  syncSidebarQueueDashboardUI();
   fillSelect('svcWorkCategory', SERVICE_WORK_CATEGORIES, SERVICE_WORK_CATEGORIES[0] || "Other");
   fillSelect('svcWorkStatus', SERVICE_STATUS_OPTIONS, "IN PROGRESS");
   if (IS_ADMIN) {
@@ -1014,16 +1061,22 @@ function applyCRMData(res, keepRow, opts) {
     document.getElementById('adminReassignBox').style.display = "grid";
     document.getElementById('adminNewExecBox').style.display = "block";
     populateAssigneeFilter();
+  }
+  if (IS_ADMIN || hasTabPermission('service')) {
     var unassignedCnt = ALL_LEADS.filter(function(l) {
       return (l.status || "").toUpperCase() === "CONVERTED" && !!l.projectHandedOver && (!l.serviceAssignedEmailList || l.serviceAssignedEmailList.length === 0);
     }).length;
     var unEl = document.getElementById('unassignedServiceCount');
     if (unEl) unEl.innerText = unassignedCnt;
+  }
+  if (IS_ADMIN || hasTabPermission('purchase')) {
     var pendingPurchaseCnt = ALL_LEADS.filter(function(l) {
       return (l.status || "").toUpperCase() === "CONVERTED" && (!l.purchaseOrder || !l.purchaseOrder.allDispatched);
     }).length;
     var purCntBadge = document.getElementById('pendingPurchaseCount');
     if (purCntBadge) purCntBadge.innerText = pendingPurchaseCnt;
+  }
+  if (IS_ADMIN || hasTabPermission('projects')) {
     var pendingProjectCnt = ALL_LEADS.filter(function(l) {
       return (l.status || "").toUpperCase() === "CONVERTED" && (!l.purchaseOrder || !l.purchaseOrder.allArrived);
     }).length;
@@ -1032,6 +1085,8 @@ function applyCRMData(res, keepRow, opts) {
     ADMIN_PRJ_UPDATES_FEED = Array.isArray(res.recentProjectUpdates) ? res.recentProjectUpdates : [];
     ADMIN_PRJ_UNSEEN_COUNT = Number(res.unseenProjectUpdatesCount || 0) || 0;
     updateAdminPrjUnreadBadge();
+  }
+  if (IS_ADMIN || hasTabPermission('sla_alerts')) {
     var slaAlertTotal = ALL_LEADS.filter(function(l) {
       var s = l.sla || {};
       return (l.status || "").toUpperCase() === "CONVERTED" && ((s.purchase && s.purchase.isAlertDue) || (s.project && s.project.isAlertDue));
@@ -1043,6 +1098,8 @@ function applyCRMData(res, keepRow, opts) {
       if (slaAlertTotal > 0) slaNavBtn.classList.add('sla-alert-nav-btn');
       else slaNavBtn.classList.remove('sla-alert-nav-btn');
     }
+  }
+  if (IS_ADMIN || hasTabPermission('edits')) {
     if (Array.isArray(res.editRequests)) {
       renderAdminEditRequests(res.editRequests);
     } else {
@@ -1050,25 +1107,25 @@ function applyCRMData(res, keepRow, opts) {
     }
   }
   renderLeads();
-  if (IS_ADMIN && document.getElementById('adminDashboardView').style.display === 'block') {
+  if ((IS_ADMIN || hasTabPermission('dashboard')) && document.getElementById('adminDashboardView').style.display === 'block') {
     renderAdminDashboard();
   }
-  if (IS_ADMIN && document.getElementById('adminServiceView').style.display === 'block') {
+  if ((IS_ADMIN || hasTabPermission('service')) && document.getElementById('adminServiceView').style.display === 'block') {
     renderAdminServiceView();
   }
-  if (IS_ADMIN && document.getElementById('adminSlaAlertsView') && document.getElementById('adminSlaAlertsView').style.display === 'block') {
+  if ((IS_ADMIN || hasTabPermission('sla_alerts')) && document.getElementById('adminSlaAlertsView') && document.getElementById('adminSlaAlertsView').style.display === 'block') {
     renderAdminSlaAlertsView();
   }
   if (document.getElementById('roleDashboardView') && document.getElementById('roleDashboardView').style.display === 'block') {
     renderRoleDashboardView();
   }
-  if (IS_ADMIN && document.getElementById('adminPurchaseView') && document.getElementById('adminPurchaseView').style.display === 'block') {
+  if ((IS_ADMIN || hasTabPermission('purchase')) && document.getElementById('adminPurchaseView') && document.getElementById('adminPurchaseView').style.display === 'block') {
     renderAdminPurchaseView();
   }
-  if (IS_ADMIN && document.getElementById('adminProjectView') && document.getElementById('adminProjectView').style.display === 'block') {
+  if ((IS_ADMIN || hasTabPermission('projects')) && document.getElementById('adminProjectView') && document.getElementById('adminProjectView').style.display === 'block') {
     renderAdminProjectView();
   }
-  if (IS_ADMIN && document.getElementById('adminUsersView').style.display === 'block') {
+  if ((IS_ADMIN || hasTabPermission('users')) && document.getElementById('adminUsersView').style.display === 'block') {
     renderAdminUsersList();
   }
   if (keepRow) {
@@ -1352,15 +1409,9 @@ function renderLeads() {
     setPurTxt('purCnt-PENDING', pPending);
     setPurTxt('purCnt-PARTIAL', pPartial);
     setPurTxt('purCnt-DISPATCHED', pDisp);
-    filtered = baseLeads.filter(function(l) {
-      var po = l.purchaseOrder || {};
-      if (PURCHASE_FILTER === "ALL") return true;
-      if (PURCHASE_FILTER === "DISPATCHED") return !!po.allDispatched;
-      if (PURCHASE_FILTER === "PARTIAL") return !po.allDispatched && (po.dispatchedCount || 0) > 0;
-      if (PURCHASE_FILTER === "PENDING") return !po.allDispatched && (po.dispatchedCount || 0) === 0;
-      return true;
-    });
-  } else if (IS_PROJECT) {
+    setPurTxt('sqCnt-PURCHASE', baseLeads.length);
+  }
+  if (IS_PROJECT) {
     var prReady = 0, prPartial = 0, prArrived = 0;
     baseLeads.forEach(function(l) {
       var po = l.purchaseOrder || {};
@@ -1373,6 +1424,23 @@ function renderLeads() {
     setPrjTxt('prjCnt-READY', prReady);
     setPrjTxt('prjCnt-PARTIAL', prPartial);
     setPrjTxt('prjCnt-ARRIVED', prArrived);
+    setPrjTxt('sqCnt-PROJECT', baseLeads.length);
+  }
+
+  var useSalesSidebar = hasTabPermission('sales_person');
+  var useProjectSidebar = !useSalesSidebar && IS_PROJECT && (!IS_PURCHASE || SIDEBAR_QUEUE_MODE === "PROJECT");
+  var usePurchaseSidebar = !useSalesSidebar && IS_PURCHASE && (!IS_PROJECT || SIDEBAR_QUEUE_MODE === "PURCHASE");
+
+  if (usePurchaseSidebar) {
+    filtered = baseLeads.filter(function(l) {
+      var po = l.purchaseOrder || {};
+      if (PURCHASE_FILTER === "ALL") return true;
+      if (PURCHASE_FILTER === "DISPATCHED") return !!po.allDispatched;
+      if (PURCHASE_FILTER === "PARTIAL") return !po.allDispatched && (po.dispatchedCount || 0) > 0;
+      if (PURCHASE_FILTER === "PENDING") return !po.allDispatched && (po.dispatchedCount || 0) === 0;
+      return true;
+    });
+  } else if (useProjectSidebar) {
     filtered = baseLeads.filter(function(l) {
       var po = l.purchaseOrder || {};
       if (PROJECT_FILTER === "ALL") return true;
@@ -1393,7 +1461,7 @@ function renderLeads() {
     });
   }
 
-  var hideCardPrices = IS_PROJECT || IS_SERVICE;
+  var hideCardPrices = isHidePriceRole();
   var totalAmt = 0;
   if (!hideCardPrices) {
     filtered.forEach(function(l) {
@@ -1401,7 +1469,7 @@ function renderLeads() {
       if (!isNaN(num)) totalAmt += num;
     });
   }
-  document.getElementById('filteredCountText').innerText = "Showing: " + filtered.length + (IS_PROJECT ? " Orders" : " Leads");
+  document.getElementById('filteredCountText').innerText = "Showing: " + filtered.length + (useProjectSidebar ? " Orders" : " Leads");
   var filtAmtEl = document.getElementById('filteredAmountText');
   if (filtAmtEl) {
     filtAmtEl.style.display = hideCardPrices ? "none" : "";
@@ -1433,7 +1501,7 @@ function renderLeads() {
     if ((l.status || "").toUpperCase() === "CONVERTED") {
       var slaObj = l.sla || {};
       var qAlertChip = l.deptQueryAlert ? ' • <span style="color:#dc2626;font-weight:800">🚨 Admin Query</span>' : '';
-      if (IS_PROJECT) {
+      if (useProjectSidebar || (IS_PROJECT && !IS_PURCHASE && !useSalesSidebar)) {
         var poPrj = l.purchaseOrder;
         var chatCntTxt = l.projectDailyCount ? (' • 💬 ' + l.projectDailyCount) : '';
         var prjSlaTxt = (slaObj.project && slaObj.project.active && !slaObj.project.isCompleted)
@@ -1446,7 +1514,7 @@ function renderLeads() {
         } else {
           svcBadgeHtml = '<div class="lead-scope" style="color:#b45309">🏗️ Project Order • Pending CRM Quotation Items' + chatCntTxt + qAlertChip + '</div>';
         }
-      } else if (IS_SERVICE) {
+      } else if (IS_SERVICE && !IS_PURCHASE && !IS_PROJECT && !useSalesSidebar) {
         var svcStatusTxt = l.serviceStatus || "ASSIGNED";
         var amcTxtSvc = "";
         if (l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined) {
@@ -1503,17 +1571,26 @@ function selectLeadFromProjectPanel(row, targetTab) {
   if (lead) selectLead(lead);
 }
 
+function enterAdminProjectMode() {
+  if ((!IS_ADMIN && !(IS_PURCHASE && IS_PROJECT)) || !SELECTED_LEAD) return;
+  ADMIN_PROJECT_MODE = true;
+  selectLead(SELECTED_LEAD, true, true);
+}
+
 function exitAdminProjectMode() {
-  if (!IS_ADMIN || !SELECTED_LEAD) return;
+  if ((!IS_ADMIN && !IS_PURCHASE) || !SELECTED_LEAD) return;
   ADMIN_PROJECT_MODE = false;
   selectLead(SELECTED_LEAD, true, true);
 }
 
 function isEffectiveProjectMode() {
-  return IS_PROJECT || (IS_ADMIN && ADMIN_PROJECT_MODE);
+  if (IS_ADMIN || IS_PURCHASE) return !!ADMIN_PROJECT_MODE;
+  return IS_PROJECT;
 }
 
 function isHidePriceRole() {
+  if (IS_ADMIN) return ADMIN_PROJECT_MODE;
+  if (hasTabPermission('purchase') || hasTabPermission('dashboard') || hasTabPermission('sales_person')) return false;
   return isEffectiveProjectMode() || IS_SERVICE;
 }
 
@@ -1601,7 +1678,11 @@ function selectLead(lead, keepScroll, skipHistory) {
   var effPrj = isEffectiveProjectMode();
   var hideAllPrices = isHidePriceRole();
   var detQtBtn = document.getElementById('detMakeQuoteBtn');
-  if (detQtBtn) detQtBtn.style.display = (IS_SERVICE || IS_PURCHASE || effPrj) ? "none" : "inline-block";
+  if (detQtBtn) {
+    var canQuoteDet = canAccessQuotationMaker();
+    detQtBtn.hidden = !canQuoteDet;
+    detQtBtn.style.display = canQuoteDet ? "inline-block" : "";
+  }
   var qtyUnitDisplay = [lead.qty, lead.unit].filter(Boolean).join(" ") || "—";
   if (hideAllPrices) {
     var poStat = lead.purchaseOrder || {};
@@ -1692,7 +1773,7 @@ function selectLead(lead, keepScroll, skipHistory) {
       amcBanner.style.display = "flex";
       amcBanner.innerHTML = '<div><b>' + esc(msg) + '</b><div style="font-size:11px;opacity:.9">Cycle Start: ' +
         esc(lead.amcCycleStartDate || lead.convertedDate || "—") + ' • Next Renewal: ' + esc(lead.amcExpiryDate) + '</div></div>' +
-        (IS_ADMIN ? '<button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px" onclick="editAmcDatesInline()">Edit Dates</button>' : '');
+        ((IS_ADMIN || hasTabPermission('service')) ? '<button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px" onclick="editAmcDatesInline()">Edit Dates</button>' : '');
     } else {
       amcBanner.style.display = "none";
       amcBanner.innerHTML = "";
@@ -1703,7 +1784,7 @@ function selectLead(lead, keepScroll, skipHistory) {
 
   var purCard = document.getElementById('purchaseDispatchCard');
   if (purCard) {
-    if ((IS_PURCHASE || isEffectiveProjectMode() || IS_ADMIN) && !IS_SERVICE && isConverted) {
+    if ((IS_PURCHASE || isEffectiveProjectMode() || IS_ADMIN) && isConverted) {
       purCard.style.display = "block";
       renderPurchaseDispatchCard(lead);
     } else {
@@ -1712,7 +1793,7 @@ function selectLead(lead, keepScroll, skipHistory) {
   }
   var purCustBox = document.getElementById('purCustomItemBox');
   if (purCustBox) {
-    purCustBox.style.display = (isConverted && (IS_PURCHASE || (IS_ADMIN && !isEffectiveProjectMode()))) ? "block" : "none";
+    purCustBox.style.display = (isConverted && (IS_PURCHASE || IS_ADMIN) && !isEffectiveProjectMode()) ? "block" : "none";
   }
 
   var prjChatCard = document.getElementById('projectDailyChatCard');
@@ -1762,11 +1843,11 @@ function selectLead(lead, keepScroll, skipHistory) {
   }
 
   var salesFormCard = document.getElementById('salesEditFormCard');
-  if (salesFormCard) salesFormCard.style.display = (IS_SERVICE || IS_PURCHASE || isEffectiveProjectMode()) ? "none" : "block";
+  if (salesFormCard) salesFormCard.style.display = (hasTabPermission('sales_person') || IS_ADMIN) ? "block" : "none";
 
   var svcAssignBox = document.getElementById('adminServiceAssignBox');
   if (svcAssignBox) {
-    if (serviceSectionVisible && IS_ADMIN && isConverted) {
+    if (serviceSectionVisible && (IS_ADMIN || hasTabPermission('service')) && isConverted) {
       svcAssignBox.style.display = "block";
       document.getElementById('detServiceStatusBadge').innerText = lead.serviceStatus || "UNASSIGNED";
       var assignedSet = {};
@@ -1785,7 +1866,7 @@ function selectLead(lead, keepScroll, skipHistory) {
 
   var svcWorkCard = document.getElementById('serviceWorkCard');
   if (svcWorkCard) {
-    if (serviceSectionVisible && (IS_SERVICE || (IS_ADMIN && isConverted))) {
+    if (serviceSectionVisible && (IS_SERVICE || hasTabPermission('service') || (IS_ADMIN && isConverted))) {
       svcWorkCard.style.display = "block";
       document.getElementById('svcWorkDate').value = getTodayIso();
       document.getElementById('svcProgressPct').value = lead.progressPct || 0;
@@ -1960,7 +2041,7 @@ function submitEditRequest() {
 }
 
 function openAdminEditsView(skipHistory) {
-  if (!IS_ADMIN) return;
+  if (!hasTabPermission('edits')) return;
   if (CURRENT_VIEW === "list") captureListScroll();
   SELECTED_LEAD = null;
   setActiveLeadHighlight(null);
@@ -1975,7 +2056,7 @@ function closeAdminEditsView() {
 }
 
 function loadAdminEditRequests() {
-  if (!IS_ADMIN) return;
+  if (!hasTabPermission('edits')) return;
   google.script.run
     .withSuccessHandler(renderAdminEditRequests)
     .withFailureHandler(function(err) {
@@ -2168,7 +2249,7 @@ function reviewEditRequest(idx, action) {
 
 // ===== ADMIN ANALYTICS DASHBOARD (LIGHTWEIGHT PURE SVG + IN-MEMORY) =====
 function openAdminDashboard(skipHistory) {
-  if (!IS_ADMIN) return;
+  if (!hasTabPermission('dashboard')) return;
   if (CURRENT_VIEW === "list") captureListScroll();
   SELECTED_LEAD = null;
   setActiveLeadHighlight(null);
@@ -2344,7 +2425,7 @@ function buildColumnChartSvg(bars, emptyMsg) {
 }
 
 function renderAdminDashboard() {
-  if (!IS_ADMIN) return;
+  if (!IS_ADMIN && !hasTabPermission('dashboard')) return;
   var period = (document.getElementById('dashPeriod') || {}).value || "ALL";
   var fromIso = (document.getElementById('dashDateFrom') || {}).value || "";
   var toIso = (document.getElementById('dashDateTo') || {}).value || "";
@@ -3179,7 +3260,7 @@ if (savedE && legacyPin) {
 // SERVICE BRANCH, AMC/CMC & ADMIN USERS UI
 // ==========================================
 function openAdminServiceView(skipHistory) {
-  if (!IS_ADMIN) return;
+  if (!hasTabPermission('service')) return;
   if (CURRENT_VIEW === "list") captureListScroll();
   showRightSubView('adminServiceView');
   showPane('right');
@@ -3230,14 +3311,14 @@ function renderAdminServiceView() {
 }
 
 function saveLeadServiceAssignment() {
-  if (!SELECTED_LEAD || !IS_ADMIN) return;
+  if (!SELECTED_LEAD || (!IS_ADMIN && !hasTabPermission('service'))) return;
   var cbs = document.querySelectorAll('.det-svc-cb:checked');
   var emails = Array.prototype.map.call(cbs, function(el) { return el.value; });
   runServiceAssignment(SELECTED_LEAD.row, emails, document.getElementById('assignServiceBtn'));
 }
 
 function saveCardServiceAssignment(rowNum) {
-  if (!IS_ADMIN) return;
+  if (!IS_ADMIN && !hasTabPermission('service')) return;
   var cbs = document.querySelectorAll('.adm-svc-cb-' + rowNum + ':checked');
   var emails = Array.prototype.map.call(cbs, function(el) { return el.value; });
   runServiceAssignment(rowNum, emails, null);
@@ -3360,8 +3441,72 @@ function editAmcDatesInline() {
   });
 }
 
+function toggleUsrTabDropdown(e) {
+  if (e) e.stopPropagation();
+  var menu = document.getElementById('usrTabDropdownMenu');
+  var btn = document.getElementById('usrTabDropdownBtn');
+  if (!menu) return;
+  var willOpen = menu.hidden;
+  menu.hidden = !willOpen;
+  if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+}
+
+function getSelectedUsrTabs() {
+  var boxes = document.querySelectorAll('.usr-tab-checkbox');
+  var selected = [];
+  for (var i = 0; i < boxes.length; i++) {
+    if (boxes[i].checked) selected.push(boxes[i].value);
+  }
+  return selected;
+}
+
+function setSelectedUsrTabs(tabs) {
+  var list = Array.isArray(tabs) ? tabs : [];
+  var boxes = document.querySelectorAll('.usr-tab-checkbox');
+  for (var i = 0; i < boxes.length; i++) {
+    boxes[i].checked = list.indexOf(boxes[i].value) !== -1;
+  }
+  updateUsrTabSummary();
+}
+
+function setAllUsrTabCheckboxes(checked) {
+  var boxes = document.querySelectorAll('.usr-tab-checkbox');
+  for (var i = 0; i < boxes.length; i++) {
+    boxes[i].checked = !!checked;
+  }
+  updateUsrTabSummary();
+}
+
+function updateUsrTabSummary() {
+  var summaryEl = document.getElementById('usrTabDropdownSummary');
+  if (!summaryEl) return;
+  var selected = getSelectedUsrTabs();
+  if (!selected.length) {
+    summaryEl.innerText = "No tabs selected (all hidden)";
+    return;
+  }
+  if (selected.length === ALL_PERMISSION_TAB_KEYS.length) {
+    summaryEl.innerText = "All Tabs (" + selected.length + ")";
+    return;
+  }
+  summaryEl.innerText = selected.map(function(k) {
+    return PERMISSION_TAB_LABELS[k] || k;
+  }).join(", ");
+}
+
+document.addEventListener('click', function(e) {
+  var wrap = document.getElementById('usrTabDropdown');
+  var menu = document.getElementById('usrTabDropdownMenu');
+  var btn = document.getElementById('usrTabDropdownBtn');
+  if (!wrap || !menu || menu.hidden) return;
+  if (!wrap.contains(e.target)) {
+    menu.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+});
+
 function openAdminUsersView(skipHistory) {
-  if (!IS_ADMIN) return;
+  if (!hasTabPermission('users')) return;
   if (CURRENT_VIEW === "list") captureListScroll();
   showRightSubView('adminUsersView');
   showPane('right');
@@ -3377,10 +3522,17 @@ function renderAdminUsersList() {
     return;
   }
   el.innerHTML = ALL_USERS.map(function(u) {
+    var tabs = Array.isArray(u.allowedTabs) ? u.allowedTabs : [];
+    var tabBadges = tabs.length
+      ? tabs.map(function(t) {
+          return '<span class="svc-status-pill" style="background:#eef4ff;color:#1d4ed8">' + esc(PERMISSION_TAB_LABELS[t] || t) + '</span>';
+        }).join(" ")
+      : '<span class="svc-status-pill" style="background:#f3f4f6;color:#6b7280">No tabs</span>';
     return '<div class="admin-svc-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">' +
       '<div><b>' + esc(u.displayName) + '</b> <span class="svc-status-pill">' + esc(u.role) + '</span> ' +
       (u.active === false ? '<span class="svc-status-pill" style="background:#fdecea;color:#b02a37">DISABLED</span>' : '') +
-      '<div class="edit-view-help">' + esc(u.email) + (u.phone ? (' • ' + esc(u.phone)) : '') + '</div></div>' +
+      '<div class="edit-view-help">' + esc(u.email) + (u.phone ? (' • ' + esc(u.phone)) : '') + '</div>' +
+      '<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px">' + tabBadges + '</div></div>' +
       '<button type="button" class="btn-secondary" onclick="fillAdminUserForm(\'' + esc(u.email) + '\')">Edit / Change PIN</button>' +
       '</div>';
   }).join("");
@@ -3391,38 +3543,50 @@ function fillAdminUserForm(email) {
   if (!u) return;
   document.getElementById('usrEditEmail').value = u.email;
   document.getElementById('usrEditName').value = u.displayName || "";
-  document.getElementById('usrEditRole').value = u.role || "SERVICE";
+  var roleEl = document.getElementById('usrEditRole');
+  if (roleEl) roleEl.value = u.role || "SERVICE";
+  setSelectedUsrTabs(Array.isArray(u.allowedTabs) ? u.allowedTabs : []);
   document.getElementById('usrEditPhone').value = u.phone || "";
   document.getElementById('usrEditActive').value = u.active === false ? "false" : "true";
   document.getElementById('usrEditPin').value = "";
 }
 
 function saveAdminUser() {
-  if (!IS_ADMIN) return;
+  if (!hasTabPermission('users')) return;
   var targetEmail = document.getElementById('usrEditEmail').value.trim();
   if (!targetEmail) { alert("Enter user Email ID."); return; }
-  var btn = document.getElementById('saveUserBtn');
-  btn.disabled = true;
-  btn.innerText = "Saving...";
-  runAppsScriptAsync('adminUpdateUserCRM', {
+  var selectedTabs = getSelectedUsrTabs();
+  var roleEl = document.getElementById('usrEditRole');
+  var payload = {
     userEmail: CURRENT_USER_EMAIL,
     userPin: CURRENT_SESSION_TOKEN,
     targetEmail: targetEmail,
     displayName: document.getElementById('usrEditName').value.trim(),
-    role: document.getElementById('usrEditRole').value,
+    allowedTabs: selectedTabs,
     newPin: document.getElementById('usrEditPin').value.trim(),
     phone: document.getElementById('usrEditPhone').value.trim(),
     active: document.getElementById('usrEditActive').value === "true"
-  }).then(function(res) {
+  };
+  if (roleEl && roleEl.value) {
+    payload.role = roleEl.value;
+  }
+  var btn = document.getElementById('saveUserBtn');
+  btn.disabled = true;
+  btn.innerText = "Saving...";
+  runAppsScriptAsync('adminUpdateUserCRM', payload).then(function(res) {
     btn.disabled = false;
     btn.innerText = "Save User / Update PIN";
     if (res && Array.isArray(res.users)) {
       ALL_USERS = res.users;
-      SERVICE_USERS = ALL_USERS.filter(function(u) { return u.active && u.role === "SERVICE"; });
-      PURCHASE_USERS = ALL_USERS.filter(function(u) { return u.active && u.role === "PURCHASE"; });
-      PROJECT_USERS = ALL_USERS.filter(function(u) { return u.active && u.role === "PROJECT"; });
+      SERVICE_USERS = ALL_USERS.filter(function(u) { return u.active && (u.role === "SERVICE" || (Array.isArray(u.allowedTabs) && u.allowedTabs.indexOf("service") !== -1)); });
+      PURCHASE_USERS = ALL_USERS.filter(function(u) { return u.active && (u.role === "PURCHASE" || (Array.isArray(u.allowedTabs) && u.allowedTabs.indexOf("purchase") !== -1)); });
+      PROJECT_USERS = ALL_USERS.filter(function(u) { return u.active && (u.role === "PROJECT" || (Array.isArray(u.allowedTabs) && u.allowedTabs.indexOf("projects") !== -1)); });
     }
     document.getElementById('usrEditPin').value = "";
+    var menu = document.getElementById('usrTabDropdownMenu');
+    var ddBtn = document.getElementById('usrTabDropdownBtn');
+    if (menu) menu.hidden = true;
+    if (ddBtn) ddBtn.setAttribute('aria-expanded', 'false');
     renderAdminUsersList();
     toast("User saved! If PIN changed, their old session was logged out.");
   }).catch(function(err) {
@@ -3435,7 +3599,35 @@ function saveAdminUser() {
 // ==========================================
 // PURCHASE DEPARTMENT DISPATCH WORKFLOW
 // ==========================================
+function syncSidebarQueueDashboardUI() {
+  var showSales = hasTabPermission('sales_person');
+  var sw = document.getElementById('sidebarQueueSwitch');
+  var purDash = document.getElementById('purchaseDashboard');
+  var prjDash = document.getElementById('projectDashboard');
+  var btnPur = document.getElementById('sqBtn-PURCHASE');
+  var btnPrj = document.getElementById('sqBtn-PROJECT');
+  if (showSales) {
+    if (sw) sw.hidden = true;
+    if (purDash) purDash.hidden = true;
+    if (prjDash) prjDash.hidden = true;
+    return;
+  }
+  var hasBoth = IS_PURCHASE && IS_PROJECT;
+  if (sw) sw.hidden = !hasBoth;
+  if (btnPur) btnPur.classList.toggle('active', SIDEBAR_QUEUE_MODE === "PURCHASE");
+  if (btnPrj) btnPrj.classList.toggle('active', SIDEBAR_QUEUE_MODE === "PROJECT");
+  if (purDash) purDash.hidden = !(IS_PURCHASE && (!IS_PROJECT || SIDEBAR_QUEUE_MODE === "PURCHASE"));
+  if (prjDash) prjDash.hidden = !(IS_PROJECT && (!IS_PURCHASE || SIDEBAR_QUEUE_MODE === "PROJECT"));
+}
+
+function setSidebarQueueMode(mode) {
+  SIDEBAR_QUEUE_MODE = (mode === "PROJECT") ? "PROJECT" : "PURCHASE";
+  syncSidebarQueueDashboardUI();
+  renderLeads();
+}
+
 function setPurchaseFilter(mode) {
+  SIDEBAR_QUEUE_MODE = "PURCHASE";
   PURCHASE_FILTER = mode || "ALL";
   ["ALL", "PENDING", "PARTIAL", "DISPATCHED"].forEach(function(m) {
     var el = document.getElementById("pur-pill-" + m);
@@ -3443,10 +3635,12 @@ function setPurchaseFilter(mode) {
   });
   var activeEl = document.getElementById("pur-pill-" + PURCHASE_FILTER);
   if (activeEl) activeEl.classList.add("active");
+  syncSidebarQueueDashboardUI();
   renderLeads();
 }
 
 function setProjectFilter(mode) {
+  SIDEBAR_QUEUE_MODE = "PROJECT";
   PROJECT_FILTER = mode || "ALL";
   ["ALL", "READY", "PARTIAL", "ARRIVED"].forEach(function(m) {
     var el = document.getElementById("prj-pill-" + m);
@@ -3454,6 +3648,7 @@ function setProjectFilter(mode) {
   });
   var activeEl = document.getElementById("prj-pill-" + PROJECT_FILTER);
   if (activeEl) activeEl.classList.add("active");
+  syncSidebarQueueDashboardUI();
   renderLeads();
 }
 
@@ -3495,20 +3690,23 @@ function renderPurchaseDispatchCard(lead) {
   if (!badge || !metaEl || !listEl || !lead) return;
 
   var isProjectView = isEffectiveProjectMode();
+  var canManagePurchase = IS_ADMIN || IS_PURCHASE;
+  var canManageProject = IS_ADMIN || IS_PROJECT;
   var po = lead.purchaseOrder;
-  var hidePrices = isProjectView || !!(po && po.pricesHidden);
+  var hidePrices = isProjectView || (!canManagePurchase && !!(po && po.pricesHidden));
 
   if (cardTitleEl) {
     cardTitleEl.innerText = isProjectView
       ? "🏗️ Project Department — Site Arrival Tracking (No Pricing)"
-      : (IS_ADMIN ? "🛒 Purchase Dispatch & 🏗️ Project Site Arrival" : "🛒 Purchase Department — Quotation Products & Dispatch");
+      : (canManageProject ? "🛒 Purchase Dispatch & 🏗️ Project Site Arrival" : "🛒 Purchase Department — Quotation Products & Dispatch");
   }
   if (cardSubEl) {
     cardSubEl.innerHTML = isProjectView
       ? ("Once Purchase dispatches a product, enter Arrival Date &amp; Site Note and press Arrived. Locked once pressed; edits require Admin approval." +
-          (IS_ADMIN ? ' <button type="button" class="btn-soft btn-soft-slate" style="margin-left:6px" onclick="exitAdminProjectMode()">🔓 Switch to Admin Purchase View (With Prices)</button>' : ''))
-      : (IS_ADMIN
-        ? "Purchase fills dates/notes to lock Dispatch; Project confirms Arrived at site after Dispatch. Post-lock edits arrive in Admin Edits."
+          (canManagePurchase ? ' <button type="button" class="btn-soft btn-soft-slate" style="margin-left:6px" onclick="exitAdminProjectMode()">🔓 Switch to Purchase Dispatch View (With Prices)</button>' : ''))
+      : (canManageProject
+        ? ('Purchase fills dates/notes to lock Dispatch; Project confirms Arrived at site after Dispatch. Post-lock edits arrive in Admin Edits.' +
+           ' <button type="button" class="btn-soft btn-soft-slate" style="margin-left:6px" onclick="enterAdminProjectMode()">🏗️ Switch to Project Site View</button>')
         : "Fill Will Dispatch Date, Dispatched Date, and Dispatch Note for each product before pressing Dispatched. Changes after dispatch require Admin edit approval.");
   }
 
@@ -3633,16 +3831,16 @@ function renderPurchaseDispatchCard(lead) {
       if (row.isSection) {
         if (hidePrices) {
           return '<tr class="pur-qt-sec-row">' +
-            '<td class="pur-qt-ctr">' + esc(row.sno || "") + '</td>' +
-            '<td colspan="4" class="pur-qt-desc-cell">' + esc(row.fullDescription || row.title || "") + '</td>' +
-            '<td class="pur-qt-ctr" style="color:#64748b;font-weight:600;font-size:10.5px">Section</td>' +
-            '<td class="pur-qt-ctr" style="color:#64748b;font-weight:600;font-size:10.5px">Section</td>' +
+            '<td class="pur-qt-ctr" data-col="sno" data-label="Item No.">' + esc(row.sno || "") + '</td>' +
+            '<td colspan="4" class="pur-qt-desc-cell" data-col="desc" data-label="Section">' + esc(row.fullDescription || row.title || "") + '</td>' +
+            '<td class="pur-qt-ctr pur-sec-tag" style="color:#64748b;font-weight:600;font-size:10.5px">Section</td>' +
+            '<td class="pur-qt-ctr pur-sec-tag" style="color:#64748b;font-weight:600;font-size:10.5px">Section</td>' +
           '</tr>';
         }
         return '<tr class="pur-qt-sec-row">' +
-          '<td class="pur-qt-ctr">' + esc(row.sno || "") + '</td>' +
-          '<td colspan="8" class="pur-qt-desc-cell">' + esc(row.fullDescription || row.title || "") + '</td>' +
-          '<td class="pur-qt-ctr" style="color:#64748b;font-weight:600;font-size:10.5px">Section</td>' +
+          '<td class="pur-qt-ctr" data-col="sno" data-label="Item No.">' + esc(row.sno || "") + '</td>' +
+          '<td colspan="8" class="pur-qt-desc-cell" data-col="desc" data-label="Section">' + esc(row.fullDescription || row.title || "") + '</td>' +
+          '<td class="pur-qt-ctr pur-sec-tag" style="color:#64748b;font-weight:600;font-size:10.5px">Section</td>' +
         '</tr>';
       }
 
@@ -3672,13 +3870,13 @@ function renderPurchaseDispatchCard(lead) {
           : '<div class="prj-awaiting-box" style="color:#b45309;border-color:#fcd34d;background:#fffbeb">⏳ <b>Pending Purchase</b></div>';
         var prjActionHtml = buildProjectArrivalCell(row, confirmLabel, busyKey);
         return '<tr class="pur-qt-prod-row' + (row.arrived ? ' dispatched' : '') + '">' +
-          '<td class="pur-qt-ctr"><b>' + esc(row.sno || "") + '</b></td>' +
-          '<td class="pur-qt-desc-cell">' + descCellHtml + '</td>' +
-          '<td class="pur-qt-ctr">' + esc(row.make || "—") + '</td>' +
-          '<td class="pur-qt-ctr"><b>' + esc(row.qty !== undefined && row.qty !== "" ? row.qty : "—") + '</b></td>' +
-          '<td class="pur-qt-ctr">' + esc(row.unit || "—") + '</td>' +
-          '<td class="pur-qt-action-cell" style="min-width:170px">' + purReadonlyHtml + '</td>' +
-          '<td class="pur-qt-action-cell" style="min-width:215px">' + prjActionHtml + '</td>' +
+          '<td class="pur-qt-ctr" data-col="sno" data-label="Item No."><b>' + esc(row.sno || "") + '</b></td>' +
+          '<td class="pur-qt-desc-cell" data-col="desc" data-label="Description">' + descCellHtml + '</td>' +
+          '<td class="pur-qt-ctr" data-col="make" data-label="Make">' + esc(row.make || "—") + '</td>' +
+          '<td class="pur-qt-ctr" data-col="qty" data-label="Qty."><b>' + esc(row.qty !== undefined && row.qty !== "" ? row.qty : "—") + '</b></td>' +
+          '<td class="pur-qt-ctr" data-col="unit" data-label="Unit">' + esc(row.unit || "—") + '</td>' +
+          '<td class="pur-qt-action-cell" data-col="pur_status" data-label="Purchase Dispatch">' + purReadonlyHtml + '</td>' +
+          '<td class="pur-qt-action-cell" data-col="action" data-label="Site Arrival & Action">' + prjActionHtml + '</td>' +
         '</tr>';
       }
 
@@ -3695,24 +3893,24 @@ function renderPurchaseDispatchCard(lead) {
         var perUnitTxt = (isFinite(pPrice) && pPrice > 0 && isFinite(qNum) && qNum > 1)
           ? ('<div class="pur-sub-cost-meta">₹' + fmtMoney(pPrice / qNum) + ' / ' + esc(row.unit || 'unit') + '</div>')
           : '';
-        purchasePriceCellHtml = '<td class="pur-qt-num">' +
+        purchasePriceCellHtml = '<td class="pur-qt-num" data-col="pur_price" data-label="Purchase Price (₹)">' +
           (isFinite(pPrice) && pPrice > 0 ? ('<b>₹' + esc(fmtMoney(pPrice)) + '</b>' + perUnitTxt) : '—') +
           '</td>';
-        purchasePdfCellHtml = '<td class="pur-qt-ctr">' +
+        purchasePdfCellHtml = '<td class="pur-qt-ctr" data-col="pur_pdf" data-label="Purchase PDF">' +
           (row.purchasePdfUrl
             ? ('<a href="' + esc(row.purchasePdfUrl) + '" target="_blank" rel="noopener noreferrer" class="pur-pdf-link-btn" title="' + esc(row.purchasePdfName || 'View Purchase PDF') + '">📄 View PDF</a>' +
-               (row.purchasePdfName ? ('<div class="pur-sub-cost-meta" style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:3px auto 0">' + esc(row.purchasePdfName) + '</div>') : ''))
+               (row.purchasePdfName ? ('<div class="pur-sub-cost-meta" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:3px auto 0">' + esc(row.purchasePdfName) + '</div>') : ''))
             : '<span style="color:#94a3b8">—</span>') +
           '</td>';
       } else {
-        purchasePriceCellHtml = '<td class="pur-qt-num" style="min-width:105px">' +
+        purchasePriceCellHtml = '<td class="pur-qt-num" data-col="pur_price" data-label="Purchase Price (₹) *">' +
           '<input type="number" step="0.01" min="0" class="pur-inp-price pur-fld-price" data-draft-key="' + esc(busyKey) + '" placeholder="Net cost ₹ *" value="' + esc(draft.purchasePrice || "") + '" oninput="updatePurchaseDraftInput(this)">' +
           '<div class="pur-sub-cost-meta">Actual buying cost *</div>' +
           '</td>';
         var pdfStatusHtml = uploadedPdf
           ? ('<div class="pur-pdf-file-pill">✓ ' + esc(uploadedPdf.fileName) + '</div>')
           : (draftFile ? ('<div class="pur-pdf-file-pill">📎 ' + esc(draftFile.name) + '</div>') : '<div class="pur-sub-cost-meta">PDF only *</div>');
-        purchasePdfCellHtml = '<td class="pur-qt-action-cell" style="min-width:142px">' +
+        purchasePdfCellHtml = '<td class="pur-qt-action-cell" data-col="pur_pdf" data-label="Purchase PDF *">' +
           '<div class="pur-pdf-upload-wrap" data-draft-key="' + esc(busyKey) + '">' +
             '<input type="file" accept="application/pdf,.pdf" class="pur-inp-pdf pur-fld-pdf" data-draft-key="' + esc(busyKey) + '" onchange="onPurchasePdfSelected(this)">' +
             '<div class="pur-pdf-selected-info">' + pdfStatusHtml + '</div>' +
@@ -3733,7 +3931,7 @@ function renderPurchaseDispatchCard(lead) {
               : '') +
             (row.arrived
               ? ('<div class="prj-saved-info" style="margin-top:6px"><b>🏗️ Site Arrival:</b> ' + esc(row.arrivalDate || "Arrived") + (row.arrivalNote ? (' • ' + esc(row.arrivalNote)) : '') + '</div>')
-              : '') +
+              : (canManageProject ? ('<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1">' + buildProjectArrivalCell(row, confirmLabel, busyKey) + '</div>') : '')) +
           '</div>')
         : ('<div class="pur-dispatch-form" data-draft-key="' + esc(busyKey) + '">' +
             '<div><label class="pur-field-lbl">Will Dispatch Date *</label>' +
@@ -3748,16 +3946,16 @@ function renderPurchaseDispatchCard(lead) {
           '</div>');
 
       return '<tr class="pur-qt-prod-row' + (row.dispatched ? ' dispatched' : '') + '" data-draft-key="' + esc(busyKey) + '">' +
-        '<td class="pur-qt-ctr"><b>' + esc(row.sno || "") + '</b></td>' +
-        '<td class="pur-qt-desc-cell">' + descCellHtml + '</td>' +
-        '<td class="pur-qt-ctr">' + esc(row.make || "—") + '</td>' +
-        '<td class="pur-qt-ctr"><b>' + esc(row.qty !== undefined && row.qty !== "" ? row.qty : "—") + '</b></td>' +
-        '<td class="pur-qt-ctr">' + esc(row.unit || "—") + '</td>' +
-        '<td class="pur-qt-num">' + esc(fmtMoney(row.rate)) + '</td>' +
+        '<td class="pur-qt-ctr" data-col="sno" data-label="Item No."><b>' + esc(row.sno || "") + '</b></td>' +
+        '<td class="pur-qt-desc-cell" data-col="desc" data-label="Description">' + descCellHtml + '</td>' +
+        '<td class="pur-qt-ctr" data-col="make" data-label="Make">' + esc(row.make || "—") + '</td>' +
+        '<td class="pur-qt-ctr" data-col="qty" data-label="Qty."><b>' + esc(row.qty !== undefined && row.qty !== "" ? row.qty : "—") + '</b></td>' +
+        '<td class="pur-qt-ctr" data-col="unit" data-label="Unit">' + esc(row.unit || "—") + '</td>' +
+        '<td class="pur-qt-num" data-col="rate" data-label="Rate (₹)">' + esc(fmtMoney(row.rate)) + '</td>' +
         purchasePriceCellHtml +
         purchasePdfCellHtml +
-        '<td class="pur-qt-num"><b>' + esc(fmtMoney(row.amount)) + '</b></td>' +
-        '<td class="pur-qt-action-cell" style="min-width:225px">' + actionHtml + '</td>' +
+        '<td class="pur-qt-num" data-col="amount" data-label="Amount (₹)"><b>' + esc(fmtMoney(row.amount)) + '</b></td>' +
+        '<td class="pur-qt-action-cell" data-col="action" data-label="' + (canManageProject ? 'Purchase Dispatch &amp; Site Arrival' : 'Dispatch Details &amp; Action') + '">' + actionHtml + '</td>' +
       '</tr>';
     }).join('');
 
@@ -3817,25 +4015,25 @@ function renderPurchaseDispatchCard(lead) {
 
     var tableHeadHtml = hidePrices
       ? ('<tr>' +
-          '<th style="width:48px">Item No.</th>' +
+          '<th style="width:44px">Item No.</th>' +
           '<th>Description / Detail of Items</th>' +
-          '<th style="width:88px">Make</th>' +
-          '<th style="width:62px">Qty.</th>' +
-          '<th style="width:64px">Unit</th>' +
-          '<th style="min-width:175px">Purchase Dispatch</th>' +
-          '<th style="min-width:225px">Site Arrival &amp; Action</th>' +
+          '<th style="width:11%">Make</th>' +
+          '<th style="width:7%">Qty.</th>' +
+          '<th style="width:7%">Unit</th>' +
+          '<th style="width:20%">Purchase Dispatch</th>' +
+          '<th style="width:24%">Site Arrival &amp; Action</th>' +
         '</tr>')
       : ('<tr>' +
-          '<th style="width:48px">Item No.</th>' +
+          '<th style="width:42px">Item No.</th>' +
           '<th>Description / Detail of Items</th>' +
-          '<th style="width:88px">Make</th>' +
-          '<th style="width:62px">Qty.</th>' +
-          '<th style="width:64px">Unit</th>' +
-          '<th style="width:88px;text-align:right">Rate (₹)</th>' +
-          '<th style="width:108px;text-align:right">Purchase Price (₹) *</th>' +
-          '<th style="width:148px">Purchase PDF *</th>' +
-          '<th style="width:98px;text-align:right">Amount (₹)</th>' +
-          '<th style="min-width:235px">' + (IS_ADMIN ? 'Purchase Dispatch &amp; Site Arrival' : 'Dispatch Details &amp; Action') + '</th>' +
+          '<th style="width:9%">Make</th>' +
+          '<th style="width:5%">Qty.</th>' +
+          '<th style="width:6%">Unit</th>' +
+          '<th style="width:8%;text-align:right">Rate (₹)</th>' +
+          '<th style="width:10%;text-align:right">Purchase Price (₹) *</th>' +
+          '<th style="width:12%">Purchase PDF *</th>' +
+          '<th style="width:8%;text-align:right">Amount (₹)</th>' +
+          '<th style="width:20%">' + (canManageProject ? 'Purchase Dispatch &amp; Site Arrival' : 'Dispatch Details &amp; Action') + '</th>' +
         '</tr>');
 
     var pdfUiHtml = '<div class="pur-qt-sheet">' +
@@ -4285,7 +4483,10 @@ function submitPurchaseEditRequest() {
 }
 
 function openAdminPurchaseView(skipHistory) {
-  if (!IS_ADMIN) return;
+  if (!hasTabPermission('purchase')) return;
+  SIDEBAR_QUEUE_MODE = "PURCHASE";
+  syncSidebarQueueDashboardUI();
+  renderLeads();
   if (CURRENT_VIEW === "list") captureListScroll();
   showRightSubView('adminPurchaseView');
   showPane('right');
@@ -4744,7 +4945,7 @@ function openAdminProjectChatForLead(leadRow) {
 }
 
 function markAllProjectUpdatesSeenClick() {
-  if (!IS_ADMIN) return;
+  if (!IS_ADMIN && !hasTabPermission('projects')) return;
   runAppsScriptAsync('markProjectDailyUpdatesSeenCRM', {
     userEmail: CURRENT_USER_EMAIL,
     userPin: CURRENT_SESSION_TOKEN
@@ -4791,7 +4992,10 @@ function renderAdminProjectUpdatesFeed() {
 }
 
 function openAdminProjectView(skipHistory) {
-  if (!IS_ADMIN) return;
+  if (!hasTabPermission('projects')) return;
+  SIDEBAR_QUEUE_MODE = "PROJECT";
+  syncSidebarQueueDashboardUI();
+  renderLeads();
   if (CURRENT_VIEW === "list") captureListScroll();
   showRightSubView('adminProjectView');
   showPane('right');
@@ -4879,7 +5083,7 @@ function buildSlaBannerBlockHtml(lead, dept, slaData) {
   }
 
   var extendHtml = "";
-  if (IS_ADMIN && !slaData.isCompleted) {
+  if ((IS_ADMIN || hasTabPermission('sla_alerts')) && !slaData.isCompleted) {
     extendHtml = '<div class="sla-extend-row">' +
       '<span style="font-size:11px;font-weight:700">Admin Extend Timer:</span>' +
       '<input type="number" id="slaExtendDays-' + dept + '" min="1" max="365" value="5" style="width:68px;min-height:28px;padding:3px 6px">' +
@@ -4921,10 +5125,10 @@ function renderOrderSlaAndAlerts(lead) {
     var sla = lead && lead.sla ? lead.sla : null;
     var blocks = [];
     if (isConverted && sla) {
-      if ((IS_PURCHASE || (IS_ADMIN && !isEffectiveProjectMode())) && sla.purchase && sla.purchase.active) {
+      if ((IS_PURCHASE || IS_ADMIN) && !isEffectiveProjectMode() && sla.purchase && sla.purchase.active) {
         blocks.push(buildSlaBannerBlockHtml(lead, "PURCHASE", sla.purchase));
       }
-      if ((isEffectiveProjectMode() || IS_ADMIN) && sla.project && sla.project.active) {
+      if ((IS_PROJECT || isEffectiveProjectMode() || IS_ADMIN) && sla.project && sla.project.active) {
         blocks.push(buildSlaBannerBlockHtml(lead, "PROJECT", sla.project));
       }
     }
@@ -4938,7 +5142,7 @@ function renderOrderSlaAndAlerts(lead) {
   }
 
   if (hoBar) {
-    if (isConverted && isEffectiveProjectMode()) {
+    if (isConverted && (IS_PROJECT || isEffectiveProjectMode())) {
       hoBar.style.display = "flex";
       if (lead.projectHandedOver) {
         hoBar.className = "handover-bar done";
@@ -4992,7 +5196,7 @@ function submitSlaDelayReasonClick(leadRow, dept) {
 }
 
 function extendSlaDeadlineClick(leadRow, dept) {
-  if (!IS_ADMIN) return;
+  if (!IS_ADMIN && !hasTabPermission('sla_alerts')) return;
   var daysEl = document.getElementById('slaExtendDays-' + dept);
   var noteEl = document.getElementById('slaExtendNote-' + dept);
   var extraDays = parseInt(daysEl ? daysEl.value : "0", 10);
@@ -5069,10 +5273,15 @@ function handoverProjectToServiceClick(leadRow) {
 function setupDeptChatTabsForRole(lead) {
   var tabsWrap = document.getElementById('deptChatChannelTabs');
   var allowed = [];
-  if (IS_ADMIN) allowed = ["PRJ_PUR", "PRJ_SVC", "PURCHASE", "SERVICE"];
-  else if (IS_PROJECT) allowed = ["PRJ_PUR", "PRJ_SVC"];
-  else if (IS_PURCHASE) allowed = ["PRJ_PUR", "PURCHASE"];
-  else if (IS_SERVICE) allowed = ["PRJ_SVC", "SERVICE"];
+  if (IS_ADMIN) {
+    allowed = ["PRJ_PUR", "PRJ_SVC", "PURCHASE", "SERVICE"];
+  } else {
+    var allowSet = {};
+    if (IS_PROJECT) { allowSet.PRJ_PUR = true; allowSet.PRJ_SVC = true; }
+    if (IS_PURCHASE) { allowSet.PRJ_PUR = true; allowSet.PURCHASE = true; }
+    if (IS_SERVICE) { allowSet.PRJ_SVC = true; allowSet.SERVICE = true; }
+    allowed = ["PRJ_PUR", "PRJ_SVC", "PURCHASE", "SERVICE"].filter(function(k) { return !!allowSet[k]; });
+  }
 
   if (tabsWrap) {
     tabsWrap.style.display = allowed.length ? "flex" : "none";
@@ -5302,11 +5511,12 @@ function jumpToUnreadAdminQuery() {
 function replyToAdminQueryBanner(leadRow) {
   var lead = ALL_LEADS.find(function(l) { return l.row === leadRow; });
   var alertDept = lead && lead.deptQueryAlert && lead.deptQueryAlert.department;
-  var useDeptChatTab = IS_PROJECT && (alertDept === "PRJ_PUR" || alertDept === "PRJ_SVC");
-  if (IS_PROJECT) PROJECT_DETAIL_TAB = useDeptChatTab ? "deptchat" : "chat";
+  var prjMode = isEffectiveProjectMode();
+  var useDeptChatTab = prjMode && (alertDept === "PRJ_PUR" || alertDept === "PRJ_SVC");
+  if (prjMode) PROJECT_DETAIL_TAB = useDeptChatTab ? "deptchat" : "chat";
   selectLeadByRow(leadRow);
   setTimeout(function() {
-    var targetId = (IS_PROJECT && !useDeptChatTab) ? "prjChatNote" : "deptChatNote";
+    var targetId = (prjMode && !useDeptChatTab) ? "prjChatNote" : "deptChatNote";
     var el = document.getElementById(targetId);
     if (el) {
       if (typeof el.scrollIntoView === "function") el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -5316,7 +5526,7 @@ function replyToAdminQueryBanner(leadRow) {
 }
 
 function openAdminSlaAlertsView(skipHistory) {
-  if (!IS_ADMIN) return;
+  if (!hasTabPermission('sla_alerts')) return;
   if (CURRENT_VIEW === "list") captureListScroll();
   showRightSubView('adminSlaAlertsView');
   showPane('right');
@@ -5391,16 +5601,46 @@ function openRoleDashboardView(skipHistory) {
   renderRoleDashboardView();
 }
 
+function setRoleDashboardTab(tab) {
+  ROLE_DASH_TAB = tab || "";
+  renderRoleDashboardView();
+}
+
 function renderRoleDashboardView() {
   var titleEl = document.getElementById('roleDashTitle');
   var subEl = document.getElementById('roleDashSubtitle');
+  var tabsEl = document.getElementById('roleDashTabs');
   var kpiEl = document.getElementById('roleDashKpis');
   var bodyEl = document.getElementById('roleDashBody');
   if (!kpiEl || !bodyEl) return;
 
+  var availTabs = [];
+  if (IS_PURCHASE) availTabs.push({ key: "PURCHASE", label: "🛒 Purchase" });
+  if (IS_PROJECT) availTabs.push({ key: "PROJECT", label: "🏗️ Project" });
+  if (IS_SERVICE) availTabs.push({ key: "SERVICE", label: "🛠 Service" });
+
+  var activeTab = ROLE_DASH_TAB;
+  if (!availTabs.some(function(t) { return t.key === activeTab; })) {
+    activeTab = availTabs.length ? availTabs[0].key : "";
+    ROLE_DASH_TAB = activeTab;
+  }
+
+  if (tabsEl) {
+    if (availTabs.length > 1) {
+      tabsEl.hidden = false;
+      tabsEl.innerHTML = availTabs.map(function(t) {
+        var cls = "role-dash-tab-btn" + (t.key === activeTab ? " active" : "");
+        return '<button type="button" class="' + cls + '" onclick="setRoleDashboardTab(\'' + t.key + '\')">' + esc(t.label) + '</button>';
+      }).join("");
+    } else {
+      tabsEl.hidden = true;
+      tabsEl.innerHTML = "";
+    }
+  }
+
   var kpis = [];
   var rowsHtml = "";
-  if (IS_PURCHASE) {
+  if (activeTab === "PURCHASE") {
     if (titleEl) titleEl.innerText = "🛒 Purchase Department Dashboard";
     if (subEl) subEl.innerText = "Converted orders, 10-day dispatch SLA countdowns, and pending Admin queries.";
     var totalPur = ALL_LEADS.length;
@@ -5421,8 +5661,8 @@ function renderRoleDashboardView() {
       return '<div class="admin-svc-card"><div class="svc-box-head"><div><b>' + esc(l.leadName) + '</b> • ' + esc(l.hospital || "NA") + '</div><span class="svc-status-pill">' + esc(status) + '</span></div>' +
         '<button type="button" class="btn-soft btn-soft-blue" style="margin-top:6px" onclick="selectLeadByRow(' + l.row + ')">Open Order</button></div>';
     }).join("");
-  } else if (IS_PROJECT) {
-    if (titleEl) titleEl.innerText = "🏗️ Project Department Dashboard (No Pricing)";
+  } else if (activeTab === "PROJECT") {
+    if (titleEl) titleEl.innerText = "🏗️ Project Department Dashboard";
     if (subEl) subEl.innerText = "Site arrivals, 45-day project SLA timers, handovers, and daily site updates.";
     var totalPrj = ALL_LEADS.length;
     var active45 = ALL_LEADS.filter(function(l) { return l.sla && l.sla.project && l.sla.project.active && !l.sla.project.isCompleted; }).length;
@@ -5439,10 +5679,10 @@ function renderRoleDashboardView() {
       var s = (l.sla && l.sla.project) || {};
       var status = l.projectHandedOver ? "Handed Over 🤝" : (s.active ? (s.isExceeded ? ("🚨 Overdue +" + Math.abs(s.daysRemaining) + "d") : ("⏳ " + s.daysRemaining + "d left")) : "Awaiting Arrival");
       return '<div class="admin-svc-card"><div class="svc-box-head"><div><b>' + esc(l.leadName) + '</b> • ' + esc(l.hospital || "NA") + '</div><span class="svc-status-pill">' + esc(status) + '</span></div>' +
-        '<button type="button" class="btn-soft btn-soft-blue" style="margin-top:6px" onclick="selectLeadByRow(' + l.row + ')">Open Site</button></div>';
+        '<button type="button" class="btn-soft btn-soft-blue" style="margin-top:6px" onclick="selectLeadFromProjectPanel(' + l.row + ', \'items\')">Open Site</button></div>';
     }).join("");
-  } else if (IS_SERVICE) {
-    if (titleEl) titleEl.innerText = "🛠 Service Department Dashboard (No Pricing)";
+  } else if (activeTab === "SERVICE") {
+    if (titleEl) titleEl.innerText = "🛠 Service Department Dashboard";
     if (subEl) subEl.innerText = "Handed-over & assigned service sites, 365-day AMC/CMC cycles, and daily site logs.";
     var totalSvc = ALL_LEADS.length;
     var expSoon = ALL_LEADS.filter(function(l) { return l.amcDaysRemaining !== null && l.amcDaysRemaining !== undefined && l.amcDaysRemaining <= 15; }).length;
@@ -5616,7 +5856,7 @@ function formatTodayShortDate() {
 }
 
 function openQuotationMaker(lead, skipHistory) {
-  if (IS_SERVICE || IS_PROJECT) return;
+  if (!canAccessQuotationMaker()) return;
   if (CURRENT_VIEW === "list") captureListScroll();
   showRightSubView('quotationMakerView');
   showPane('right');
@@ -6239,47 +6479,47 @@ function renderQuotationItems() {
     var snoLabel = it.sno !== undefined && it.sno !== "" ? it.sno : String(idx + 1);
     var chk = it.selected ? " checked" : "";
     var snoCls = "qt-sno-input" + (it.manualSno ? " manual" : "");
-    var moveCell = '<td class="qt-drag-cell">' +
+    var moveCell = '<td class="qt-drag-cell" data-col="move">' +
       '<span class="qt-drag-handle" title="Drag row to reorder anywhere" onmousedown="armQuotationRowDrag(this)">⋮⋮</span>' +
       '<div class="qt-move-pair">' +
         '<button type="button" class="qt-move-btn" title="Move Up" ' + (idx === 0 ? 'disabled' : '') + ' onclick="moveQuotationRowByOffset(' + idx + ',-1)">▲</button>' +
         '<button type="button" class="qt-move-btn" title="Move Down" ' + (idx === totalRows - 1 ? 'disabled' : '') + ' onclick="moveQuotationRowByOffset(' + idx + ',1)">▼</button>' +
       '</div></td>';
-    var snoCell = '<td style="text-align:center;vertical-align:middle">' +
+    var snoCell = '<td data-col="sno" data-label="# / S.No" style="text-align:center;vertical-align:middle">' +
       '<input type="text" class="' + snoCls + '" value="' + esc(snoLabel) + '" title="Auto-ordered (type to override, clear to reset auto)" oninput="onQuotationSnoInput(' + idx + ',this)" onblur="onQuotationSnoBlur(' + idx + ')">' +
       '</td>';
     var dragAttrs = ' draggable="false" ondragstart="onQtRowDragStart(event,' + idx + ')" ondragover="onQtRowDragOver(event,' + idx + ',this)" ondragleave="onQtRowDragLeave(this)" ondrop="onQtRowDrop(event,' + idx + ',this)" ondragend="onQtRowDragEnd()"';
 
     if (it.isSection) {
-      return '<tr data-qt-idx="' + idx + '" style="background:#f1f3f5"' + dragAttrs + '>' +
+      return '<tr class="qt-sec-row" data-qt-idx="' + idx + '" style="background:#f1f3f5"' + dragAttrs + '>' +
         moveCell +
-        '<td style="text-align:center;vertical-align:middle"><input type="checkbox" onchange="toggleQuotationRowSelect(' + idx + ',this)"' + chk + '></td>' +
+        '<td data-col="sel" style="text-align:center;vertical-align:middle"><input type="checkbox" onchange="toggleQuotationRowSelect(' + idx + ',this)"' + chk + '></td>' +
         snoCell +
-        '<td colspan="6"><div class="qt-sec-row-wrap">' +
+        '<td data-col="desc" colspan="6"><div class="qt-sec-row-wrap">' +
           '<input type="text" value="' + esc(it.title || it.description) + '" oninput="onQuotationFieldInput(' + idx + ',\'title\',this)" style="font-weight:700" placeholder="Category / Section Heading...">' +
           '<div class="qt-sec-actions">' +
             '<button type="button" class="btn-soft btn-soft-blue" style="padding:3px 8px;font-size:11px" onclick="addQuotationItemInSection(' + idx + ')" title="Add custom product inside this category">+ Item Here</button>' +
             '<button type="button" class="btn-soft btn-soft-green" style="padding:3px 8px;font-size:11px" onclick="addPickedProductToSection(' + idx + ')" title="Insert top selected product inside this category">+ Picked</button>' +
           '</div>' +
         '</div></td>' +
-        '<td style="text-align:center;vertical-align:middle"><button type="button" class="btn-clear-file" style="padding:2px 6px" onclick="removeQuotationRow(' + idx + ')">✕</button></td>' +
+        '<td data-col="del" style="text-align:center;vertical-align:middle"><button type="button" class="btn-clear-file" style="padding:2px 6px" onclick="removeQuotationRow(' + idx + ')">✕</button></td>' +
       '</tr>';
     }
     var amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
     var descLines = String(it.description || "").split(/\r?\n/).length;
     var descRows = Math.min(8, Math.max(3, descLines));
-    return '<tr data-qt-idx="' + idx + '"' + dragAttrs + '>' +
+    return '<tr class="qt-item-row" data-qt-idx="' + idx + '"' + dragAttrs + '>' +
       moveCell +
-      '<td style="text-align:center;vertical-align:middle"><input type="checkbox" onchange="toggleQuotationRowSelect(' + idx + ',this)"' + chk + '></td>' +
+      '<td data-col="sel" style="text-align:center;vertical-align:middle"><input type="checkbox" onchange="toggleQuotationRowSelect(' + idx + ',this)"' + chk + '></td>' +
       snoCell +
-      '<td><input type="text" placeholder="Item heading..." value="' + esc(it.title) + '" oninput="onQuotationFieldInput(' + idx + ',\'title\',this)" style="font-weight:700;margin-bottom:4px">' +
+      '<td data-col="desc" data-label="Description"><input type="text" placeholder="Item heading..." value="' + esc(it.title) + '" oninput="onQuotationFieldInput(' + idx + ',\'title\',this)" style="font-weight:700;margin-bottom:4px">' +
       '<textarea rows="' + descRows + '" placeholder="Specification..." oninput="onQuotationFieldInput(' + idx + ',\'description\',this);autoSizeTextarea(this)">' + esc(it.description) + '</textarea></td>' +
-      '<td><input type="text" value="' + esc(it.make) + '" oninput="onQuotationFieldInput(' + idx + ',\'make\',this)"></td>' +
-      '<td><input type="number" step="any" min="0" value="' + esc(it.qty) + '" oninput="onQuotationFieldInput(' + idx + ',\'qty\',this)"></td>' +
-      '<td><input type="text" value="' + esc(it.unit) + '" oninput="onQuotationFieldInput(' + idx + ',\'unit\',this)"></td>' +
-      '<td><input type="number" step="any" min="0" value="' + esc(it.rate) + '" oninput="onQuotationFieldInput(' + idx + ',\'rate\',this)"></td>' +
-      '<td id="qtAmt-' + idx + '" style="text-align:right;font-weight:700;vertical-align:middle">' + amt.toFixed(2) + '</td>' +
-      '<td style="text-align:center;vertical-align:middle"><button type="button" class="btn-clear-file" style="padding:2px 6px" onclick="removeQuotationRow(' + idx + ')">✕</button></td>' +
+      '<td data-col="make" data-label="Make"><input type="text" value="' + esc(it.make) + '" oninput="onQuotationFieldInput(' + idx + ',\'make\',this)"></td>' +
+      '<td data-col="qty" data-label="Qty"><input type="number" step="any" min="0" value="' + esc(it.qty) + '" oninput="onQuotationFieldInput(' + idx + ',\'qty\',this)"></td>' +
+      '<td data-col="unit" data-label="Unit"><input type="text" value="' + esc(it.unit) + '" oninput="onQuotationFieldInput(' + idx + ',\'unit\',this)"></td>' +
+      '<td data-col="rate" data-label="Rate (₹)"><input type="number" step="any" min="0" value="' + esc(it.rate) + '" oninput="onQuotationFieldInput(' + idx + ',\'rate\',this)"></td>' +
+      '<td data-col="amt" data-label="Amount (₹)" id="qtAmt-' + idx + '" style="text-align:right;font-weight:700;vertical-align:middle">' + amt.toFixed(2) + '</td>' +
+      '<td data-col="del" style="text-align:center;vertical-align:middle"><button type="button" class="btn-clear-file" style="padding:2px 6px" onclick="removeQuotationRow(' + idx + ')">✕</button></td>' +
     '</tr>';
   }).join("");
   updateQuotationGrandTotal();

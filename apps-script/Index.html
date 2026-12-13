@@ -65,24 +65,28 @@
   <div class="container" id="mainContainer">
     <div class="left-panel">
       <div class="toolbar">
-        <div class="toolbar-row" id="adminEditsToolbar" style="display:none;flex-wrap:wrap">
-          <button type="button" class="btn-add" onclick="openAdminEditsView()">Edits (<span
+        <div class="toolbar-row" id="adminEditsToolbar" style="flex-wrap:wrap" hidden>
+          <button type="button" class="btn-add" id="adminEditsNavBtn" onclick="openAdminEditsView()" hidden>Edits (<span
               id="pendingEditCount">0</span>)</button>
-          <button type="button" class="btn-analytics" onclick="openAdminDashboard()">📊 Dashboard</button>
-          <button type="button" class="btn-secondary" id="adminSlaNavBtn" onclick="openAdminSlaAlertsView()">🚨 SLA Alerts (<span id="slaAlertsCount">0</span>)</button>
-          <button type="button" class="btn-secondary" id="adminPurchaseNavBtn" onclick="openAdminPurchaseView()">🛒 Purchase (<span
+          <button type="button" class="btn-analytics" id="adminDashboardNavBtn" onclick="openAdminDashboard()" hidden>📊 Dashboard</button>
+          <button type="button" class="btn-secondary" id="adminSlaNavBtn" onclick="openAdminSlaAlertsView()" hidden>🚨 SLA Alerts (<span id="slaAlertsCount">0</span>)</button>
+          <button type="button" class="btn-secondary" id="adminPurchaseNavBtn" onclick="openAdminPurchaseView()" hidden>🛒 Purchase (<span
               id="pendingPurchaseCount">0</span>)</button>
-          <button type="button" class="btn-secondary" id="adminProjectNavBtn" onclick="openAdminProjectView()">🏗️ Project (<span
+          <button type="button" class="btn-secondary" id="adminProjectNavBtn" onclick="openAdminProjectView()" hidden>🏗️ Project (<span
               id="pendingProjectCount">0</span>)<span id="adminPrjUnreadBadge" class="prj-unread-pill" style="display:none">🔔 0</span></button>
-          <button type="button" class="btn-secondary" id="adminServiceNavBtn" onclick="openAdminServiceView()">🛠 Service (<span
+          <button type="button" class="btn-secondary" id="adminServiceNavBtn" onclick="openAdminServiceView()" hidden>🛠 Service (<span
               id="unassignedServiceCount">0</span>)</button>
-          <button type="button" class="btn-secondary" id="adminUsersNavBtn" onclick="openAdminUsersView()">👥 Users</button>
+          <button type="button" class="btn-secondary" id="adminUsersNavBtn" onclick="openAdminUsersView()" hidden>👥 Users</button>
         </div>
-        <div class="toolbar-row" id="roleDashboardToolbar" style="display:none;flex-wrap:wrap">
+        <div class="toolbar-row" id="roleDashboardToolbar" style="flex-wrap:wrap" hidden>
           <button type="button" class="btn-analytics" id="roleDashboardBtn" onclick="openRoleDashboardView()">📊 My Dashboard</button>
           <button type="button" class="btn-secondary sla-alert-nav-btn" id="deptUnreadQueryBtn" onclick="jumpToUnreadAdminQuery()" style="display:none">🚨 Admin Queries (<span id="deptUnreadQueryCount">0</span>)</button>
         </div>
-        <div class="fu-dashboard" id="purchaseDashboard" style="display:none">
+        <div class="sidebar-queue-switch" id="sidebarQueueSwitch" hidden>
+          <button type="button" class="sq-btn active" id="sqBtn-PURCHASE" onclick="setSidebarQueueMode('PURCHASE')">🛒 Purchase Filter (<span id="sqCnt-PURCHASE">0</span>)</button>
+          <button type="button" class="sq-btn" id="sqBtn-PROJECT" onclick="setSidebarQueueMode('PROJECT')">🏗️ Project Filter (<span id="sqCnt-PROJECT">0</span>)</button>
+        </div>
+        <div class="fu-dashboard" id="purchaseDashboard" hidden>
           <div class="fu-pill fu-all active" id="pur-pill-ALL" onclick="setPurchaseFilter('ALL')">All
             Converted<span id="purCnt-ALL">0</span></div>
           <div class="fu-pill fu-overdue" id="pur-pill-PENDING" onclick="setPurchaseFilter('PENDING')">⏳
@@ -92,7 +96,7 @@
           <div class="fu-pill fu-upcoming" id="pur-pill-DISPATCHED" onclick="setPurchaseFilter('DISPATCHED')">✅
             Dispatched<span id="purCnt-DISPATCHED">0</span></div>
         </div>
-        <div class="fu-dashboard" id="projectDashboard" style="display:none">
+        <div class="fu-dashboard" id="projectDashboard" hidden>
           <div class="fu-pill fu-all active" id="prj-pill-ALL" onclick="setProjectFilter('ALL')">All
             Orders<span id="prjCnt-ALL">0</span></div>
           <div class="fu-pill fu-overdue" id="prj-pill-READY" onclick="setProjectFilter('READY')">🚚
@@ -102,7 +106,7 @@
           <div class="fu-pill fu-upcoming" id="prj-pill-ARRIVED" onclick="setProjectFilter('ARRIVED')">✅
             Arrived<span id="prjCnt-ARRIVED">0</span></div>
         </div>
-        <div class="fu-dashboard" id="salesFuDashboard">
+        <div class="fu-dashboard" id="salesFuDashboard" hidden>
           <div class="fu-pill fu-all active" id="pill-ALL" onclick="setFollowupFilter('ALL')">All
             Leads<span id="cnt-ALL">0</span></div>
           <div class="fu-pill fu-overdue" id="pill-OVERDUE" onclick="setFollowupFilter('OVERDUE')">⚠️
@@ -120,10 +124,10 @@
         <div class="toolbar-row">
           <input type="text" id="searchInput" placeholder="Search client, phone, hospital..."
             oninput="debouncedRenderLeads()">
-          <button type="button" class="btn-add" id="newLeadBtn" onclick="openNewLeadForm()">+ New Lead</button>
-          <button type="button" class="btn-quote" id="openQuotationBtn" onclick="openQuotationMaker()" style="display:none;white-space:nowrap">📄 Quote</button>
+          <button type="button" class="btn-add" id="newLeadBtn" onclick="openNewLeadForm()" hidden>+ New Lead</button>
+          <button type="button" class="btn-quote" id="openQuotationBtn" onclick="openQuotationMaker()" style="white-space:nowrap" hidden>📄 Quote</button>
         </div>
-        <div class="toolbar-row" id="salesFiltersRow1">
+        <div class="toolbar-row" id="salesFiltersRow1" hidden>
           <select id="filterStatus" onchange="renderLeads()">
             <option value="ALL">All Status</option>
             <option value="HOT">HOT</option>
@@ -136,7 +140,7 @@
             <option value="ALL">All Team / Seniors</option>
           </select>
         </div>
-        <div class="toolbar-row" id="salesFiltersRow2" style="margin-bottom:0">
+        <div class="toolbar-row" id="salesFiltersRow2" style="margin-bottom:0" hidden>
           <select id="filterFollowupStatus" onchange="renderLeads()">
             <option value="ALL">All Follow-up Status</option>
           </select>
@@ -798,6 +802,7 @@
             <button type="button" class="btn-secondary desktop-only-back" onclick="navigateBack()">← Back to Orders</button>
           </div>
         </div>
+        <div class="role-dash-tabs" id="roleDashTabs" hidden></div>
         <div class="dash-kpis" id="roleDashKpis"></div>
         <div id="roleDashBody"></div>
       </div>
@@ -892,7 +897,9 @@
           <div class="grid-3" style="margin-bottom:10px">
             <div><label for="usrEditEmail">User Email:</label><input type="email" id="usrEditEmail" placeholder="e.g. worker@medgenz.com"></div>
             <div><label for="usrEditName">Display Name:</label><input type="text" id="usrEditName" placeholder="e.g. Mr. Ramesh"></div>
-            <div><label for="usrEditRole">Role:</label>
+            <div>
+              <!-- Role dropdown commented out for now; replaced by tab-based permission multi-select
+              <label for="usrEditRole">Role:</label>
               <select id="usrEditRole">
                 <option value="PURCHASE">PURCHASE (Purchase Dept)</option>
                 <option value="PROJECT">PROJECT (Project Manager)</option>
@@ -901,6 +908,28 @@
                 <option value="SERVICE">SERVICE (Site Worker)</option>
                 <option value="ADMIN">ADMIN</option>
               </select>
+              -->
+              <label for="usrTabDropdownBtn">Tab Permissions:</label>
+              <div class="perm-multiselect" id="usrTabDropdown">
+                <button type="button" class="perm-multiselect-btn" id="usrTabDropdownBtn" onclick="toggleUsrTabDropdown(event)" aria-expanded="false">
+                  <span id="usrTabDropdownSummary">Select visible tabs...</span>
+                  <span aria-hidden="true">▾</span>
+                </button>
+                <div class="perm-multiselect-menu" id="usrTabDropdownMenu" hidden>
+                  <div class="perm-multiselect-actions">
+                    <button type="button" class="btn-soft btn-soft-blue" onclick="setAllUsrTabCheckboxes(true)">Select All</button>
+                    <button type="button" class="btn-soft btn-soft-slate" onclick="setAllUsrTabCheckboxes(false)">Clear</button>
+                  </div>
+                  <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="sla_alerts" onchange="updateUsrTabSummary()"> 🚨 SLA Alerts</label>
+                  <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="purchase" onchange="updateUsrTabSummary()"> 🛒 Purchase</label>
+                  <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="projects" onchange="updateUsrTabSummary()"> 🏗️ Projects</label>
+                  <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="service" onchange="updateUsrTabSummary()"> 🛠 Service</label>
+                  <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="users" onchange="updateUsrTabSummary()"> 👥 Users</label>
+                  <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="dashboard" onchange="updateUsrTabSummary()"> 📊 Dashboard</label>
+                  <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="edits" onchange="updateUsrTabSummary()"> ✏️ Edits</label>
+                  <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="sales_person" onchange="updateUsrTabSummary()"> 👤 Sales Person</label>
+                </div>
+              </div>
             </div>
           </div>
           <div class="grid-3" style="margin-bottom:12px">
@@ -1054,16 +1083,16 @@
             <table class="qt-table">
               <thead>
                 <tr>
-                  <th style="width:54px;text-align:center" title="Drag handle or Up/Down to reorder">Move</th>
-                  <th style="width:34px;text-align:center"><input type="checkbox" id="qtSelectAllCb" title="Select all" onchange="toggleSelectAllQuotationRows(this)"></th>
-                  <th style="width:68px;text-align:center"># / S.No</th>
-                  <th style="min-width:300px">Description (Title &amp; Specs)</th>
-                  <th style="width:130px">Make</th>
-                  <th style="width:88px">Qty</th>
-                  <th style="width:90px">Unit</th>
-                  <th style="width:125px">Rate (₹)</th>
-                  <th style="width:115px;text-align:right">Amount (₹)</th>
-                  <th style="width:40px"></th>
+                  <th style="width:48px;text-align:center" title="Drag handle or Up/Down to reorder">Move</th>
+                  <th style="width:32px;text-align:center"><input type="checkbox" id="qtSelectAllCb" title="Select all" onchange="toggleSelectAllQuotationRows(this)"></th>
+                  <th style="width:58px;text-align:center"># / S.No</th>
+                  <th>Description (Title &amp; Specs)</th>
+                  <th style="width:11%">Make</th>
+                  <th style="width:8%">Qty</th>
+                  <th style="width:9%">Unit</th>
+                  <th style="width:11%">Rate (₹)</th>
+                  <th style="width:11%;text-align:right">Amount (₹)</th>
+                  <th style="width:36px"></th>
                 </tr>
               </thead>
               <tbody id="qtItemsBody"></tbody>

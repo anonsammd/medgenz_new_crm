@@ -190,6 +190,7 @@
         <div id="projectSectionTabs" class="prj-tabs-bar" style="display:none">
           <button type="button" class="prj-tab-btn active" id="prjTabBtn-items" onclick="setProjectDetailTab('items')">🏗️ Site Arrival &amp; Items</button>
           <button type="button" class="prj-tab-btn" id="prjTabBtn-chat" onclick="setProjectDetailTab('chat')">💬 Daily Project Chat &amp; Files (<span id="prjChatTabCnt">0</span>)</button>
+          <button type="button" class="prj-tab-btn" id="prjTabBtn-deptchat" onclick="setProjectDetailTab('deptchat')">🤝 Purchase &amp; Service Chat</button>
           <button type="button" class="prj-tab-btn" id="prjTabBtn-history" onclick="setProjectDetailTab('history')">📋 Order Remarks &amp; Docs</button>
         </div>
         <div class="card" id="adminServiceAssignBox" style="display:none">
@@ -247,14 +248,40 @@
           </div>
           <div id="purchaseQuotationMeta" class="pur-meta-bar"></div>
           <div id="purchaseItemsList"></div>
+          <div id="purCustomItemBox" style="display:none;margin-top:12px">
+            <details id="purCustomItemDetails" class="pur-meta-bar" style="display:block;padding:10px 12px">
+              <summary style="cursor:pointer;font-weight:800;color:#0f2942;font-size:12.5px">➕ Add Extra / Custom Item for Dispatch (Site Request)</summary>
+              <div style="margin-top:10px">
+                <div class="grid-3">
+                  <div><label for="purCustTitle">Product Title *:</label><input type="text" id="purCustTitle" placeholder="e.g. Extra Copper Pipe / Wall Outlet"></div>
+                  <div><label for="purCustMake">Make:</label><input type="text" id="purCustMake" value="MedGenz"></div>
+                  <div class="grid-2" style="gap:6px">
+                    <div><label for="purCustQty">Qty *:</label><input type="number" id="purCustQty" min="0.01" step="any" value="1"></div>
+                    <div><label for="purCustUnit">Unit:</label><input type="text" id="purCustUnit" value="Nos."></div>
+                  </div>
+                </div>
+                <label for="purCustDesc">Description / Specifications (optional):</label>
+                <textarea id="purCustDesc" rows="2" placeholder="Dimensions, grade, or site requirement note from Project Manager..."></textarea>
+                <div class="form-action-row" style="margin-top:8px">
+                  <button type="button" class="btn-primary" id="addPurCustomItemBtn" onclick="submitPurchaseCustomItem()">➕ Add Custom Item to Dispatch Table</button>
+                </div>
+              </div>
+            </details>
+          </div>
         </div>
         <div class="card prj-chat-card" id="deptChatCard" style="display:none">
           <div class="svc-box-head">
             <div>
-              <h4 id="deptChatTitle" style="margin:0">💬 Department ↔ Admin Query Chat</h4>
-              <p id="deptChatSubtitle" class="edit-view-help" style="margin:2px 0 0">Direct updates, delay explanations, and Admin queries for this order.</p>
+              <h4 id="deptChatTitle" style="margin:0">💬 Department Coordination Chat</h4>
+              <p id="deptChatSubtitle" class="edit-view-help" style="margin:2px 0 0">Direct updates, item requests, and Admin queries for this order.</p>
             </div>
             <button type="button" class="btn-soft btn-soft-slate" onclick="loadDepartmentChat(SELECTED_LEAD && SELECTED_LEAD.row, DEPT_CHAT_CURRENT_DEPT, true)">↻ Refresh</button>
+          </div>
+          <div id="deptChatChannelTabs" class="prj-tabs-bar" style="display:none;margin-top:8px">
+            <button type="button" class="prj-tab-btn" id="dchatTab-PRJ_PUR" onclick="switchDeptChatChannel('PRJ_PUR')">🛒 Project ↔ Purchase</button>
+            <button type="button" class="prj-tab-btn" id="dchatTab-PRJ_SVC" onclick="switchDeptChatChannel('PRJ_SVC')">🛠 Project ↔ Service</button>
+            <button type="button" class="prj-tab-btn" id="dchatTab-PURCHASE" onclick="switchDeptChatChannel('PURCHASE')">🚨 Admin ↔ Purchase</button>
+            <button type="button" class="prj-tab-btn" id="dchatTab-SERVICE" onclick="switchDeptChatChannel('SERVICE')">🚨 Admin ↔ Service</button>
           </div>
           <div id="deptChatMessages" class="prj-chat-thread">
             <div class="empty-hist">No messages yet.</div>
@@ -726,6 +753,16 @@
             </div>
             <select id="dashAssignee" onchange="onDashAssigneeChange()">
               <option value="ALL">All Team / Seniors</option>
+            </select>
+            <select id="dashPurchaseStatus" onchange="renderAdminDashboard()" aria-label="Purchase Status Filter">
+              <option value="ALL">All Purchase Statuses</option>
+              <option value="WITH_COST">With Buying Cost</option>
+              <option value="DISPATCHED">Fully Dispatched</option>
+              <option value="PARTIAL">Partial Dispatch</option>
+              <option value="PENDING">Pending Dispatch</option>
+            </select>
+            <select id="dashQuoteCategory" onchange="renderAdminDashboard()" aria-label="Quotation Category Filter">
+              <option value="ALL">All Categories</option>
             </select>
             <button type="button" class="btn-secondary" onclick="reloadLeads()">↻ Refresh</button>
             <button type="button" class="btn-secondary desktop-only-back" onclick="navigateBack()">← Back to Leads</button>

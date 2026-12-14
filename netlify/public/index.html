@@ -4440,6 +4440,9 @@
           <button type="button" class="btn-analytics" id="roleDashboardBtn" onclick="openRoleDashboardView()">📊 My Dashboard</button>
           <button type="button" class="btn-secondary sla-alert-nav-btn" id="deptUnreadQueryBtn" onclick="jumpToUnreadAdminQuery()" style="display:none">🚨 Admin Queries (<span id="deptUnreadQueryCount">0</span>)</button>
         </div>
+        <div class="toolbar-row" id="salesDashboardToolbar" hidden>
+          <button type="button" class="btn-analytics" id="salesDashboardBtn" onclick="openSalesDashboard()">📊 Sales Dashboard</button>
+        </div>
         <div class="sidebar-queue-switch" id="sidebarQueueSwitch" hidden>
           <button type="button" class="sq-btn active" id="sqBtn-PURCHASE" onclick="setSidebarQueueMode('PURCHASE')">🛒 Purchase Filter (<span id="sqCnt-PURCHASE">0</span>)</button>
           <button type="button" class="sq-btn" id="sqBtn-PROJECT" onclick="setSidebarQueueMode('PROJECT')">🏗️ Project Filter (<span id="sqCnt-PROJECT">0</span>)</button>
@@ -4545,6 +4548,15 @@
 
           <div class="stat-grid" id="detStats"></div>
           <div id="amcCountdownBanner" class="amc-banner" style="display:none"></div>
+        </div>
+        <div class="card" id="followupStatusCard">
+          <label for="detFollowupStatus">📌 Follow-up Status:</label>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <select id="detFollowupStatus" onchange="saveLeadFollowupStatus()" style="flex:1;min-width:220px">
+              <option value="">-- Select Follow-up Status --</option>
+            </select>
+            <span id="followupStatusSaveState" class="edit-view-help" role="status" aria-live="polite"></span>
+          </div>
         </div>
         <div id="orderWorkflowProgress" class="order-workflow-progress" style="display:none" aria-label="Order progress"></div>
         <div id="deptAlertBanner" class="sla-admin-query-alert" style="display:none"></div>
@@ -4720,15 +4732,6 @@
             <div class="form-action-row" style="margin-top:10px;justify-content:flex-end">
               <button type="button" class="btn-arrived" id="sendPrjChatBtn" onclick="submitProjectDailyUpdate()">Send Update &amp; Notify Admin</button>
             </div>
-          </div>
-        </div>
-        <div class="card" id="followupStatusCard">
-          <label for="detFollowupStatus">📌 Follow-up Status:</label>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <select id="detFollowupStatus" onchange="saveLeadFollowupStatus()" style="flex:1;min-width:220px">
-              <option value="">-- Select Follow-up Status --</option>
-            </select>
-            <span id="followupStatusSaveState" class="edit-view-help" role="status" aria-live="polite"></span>
           </div>
         </div>
         <div class="card" id="salesEditFormCard">
@@ -5117,7 +5120,7 @@
       <div id="adminDashboardView" style="display:none">
         <div class="dash-topbar">
           <div>
-            <h3>📊 Dashboard</h3>
+            <h3 id="dashTitle">📊 Dashboard</h3>
             <p class="edit-view-help" id="dashSubtitle" style="margin:2px 0 0">Live overview across all leads</p>
           </div>
           <div class="dash-controls">
@@ -5306,7 +5309,7 @@
                   <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="dashboard" onchange="updateUsrTabSummary()"> 📊 Dashboard</label>
                   <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="edits" onchange="updateUsrTabSummary()"> ✏️ Edits</label>
                   <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="sales_person" onchange="updateUsrTabSummary()"> 👤 Sales Person</label>
-                  <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="all_leads" onchange="updateUsrTabSummary()"> 🔢 All Leads (Totals Only)</label>
+                  <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="all_leads" onchange="updateUsrTabSummary()"> 👥 All Leads</label>
                 </div>
               </div>
             </div>
@@ -5626,7 +5629,7 @@ window.__MEDGENZ_API_ENDPOINT__ = "/.netlify/functions/crm";
 })();
 </script>
   <script>
-    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SANJEEV = false, IS_SERVICE = false, IS_PURCHASE = false, IS_PROJECT = false, ADMIN_PROJECT_MODE = false, PAUSE_SERVICE_FLOW = false, ALLOWED_TABS = [], SIDEBAR_QUEUE_MODE = "PURCHASE", ROLE_DASH_TAB = "", PURCHASE_FILTER = "ALL", PROJECT_FILTER = "ALL", PROJECT_DETAIL_TAB = "items", ADMIN_PRJ_UPDATES_FEED = [], ADMIN_PRJ_UNSEEN_COUNT = 0, PRJ_CHAT_CACHE = {}, DEPT_CHAT_CURRENT_DEPT = "PURCHASE", DEPT_UNREAD_ALERTS = 0, DEPT_CHAT_CACHE = {}, PURCHASE_USERS = [], PROJECT_USERS = [], DISPATCHING_ITEM_KEYS = {}, ARRIVING_ITEM_KEYS = {}, PUR_DRAFT_INPUTS = {}, PUR_DRAFT_FILES = {}, PRJ_DRAFT_INPUTS = {}, PUR_EDIT_TARGET = null, PRJ_EDIT_TARGET = null, IS_SUBMITTING_PUR_EDIT = false, IS_SUBMITTING_PRJ_EDIT = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {}, PENDING_QUOTATION_APPROVALS = [];
+    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SANJEEV = false, IS_SERVICE = false, IS_PURCHASE = false, IS_PROJECT = false, ADMIN_PROJECT_MODE = false, SALES_DASHBOARD_MODE = false, PAUSE_SERVICE_FLOW = false, ALLOWED_TABS = [], SIDEBAR_QUEUE_MODE = "PURCHASE", ROLE_DASH_TAB = "", PURCHASE_FILTER = "ALL", PROJECT_FILTER = "ALL", PROJECT_DETAIL_TAB = "items", ADMIN_PRJ_UPDATES_FEED = [], ADMIN_PRJ_UNSEEN_COUNT = 0, PRJ_CHAT_CACHE = {}, DEPT_CHAT_CURRENT_DEPT = "PURCHASE", DEPT_UNREAD_ALERTS = 0, DEPT_CHAT_CACHE = {}, PURCHASE_USERS = [], PROJECT_USERS = [], DISPATCHING_ITEM_KEYS = {}, ARRIVING_ITEM_KEYS = {}, PUR_DRAFT_INPUTS = {}, PUR_DRAFT_FILES = {}, PRJ_DRAFT_INPUTS = {}, PUR_EDIT_TARGET = null, PRJ_EDIT_TARGET = null, IS_SUBMITTING_PUR_EDIT = false, IS_SUBMITTING_PRJ_EDIT = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {}, PENDING_QUOTATION_APPROVALS = [];
     var ALL_PERMISSION_TAB_KEYS = ["sla_alerts", "purchase", "projects", "service", "users", "dashboard", "edits", "sales_person", "all_leads"];
     var PERMISSION_TAB_LABELS = {
       sla_alerts: "SLA Alerts",
@@ -5637,7 +5640,7 @@ window.__MEDGENZ_API_ENDPOINT__ = "/.netlify/functions/crm";
       dashboard: "Dashboard",
       edits: "Edits",
       sales_person: "Sales Person",
-      all_leads: "All Leads (Totals Only)"
+      all_leads: "All Leads"
     };
 
     function hasTabPermission(tabKey) {
@@ -5713,6 +5716,8 @@ window.__MEDGENZ_API_ENDPOINT__ = "/.netlify/functions/crm";
         var el = document.getElementById(id);
         if (el) el.hidden = !canSales;
       });
+      var salesDashboardToolbar = document.getElementById('salesDashboardToolbar');
+      if (salesDashboardToolbar) salesDashboardToolbar.hidden = IS_ADMIN || !canSales;
       var canQuote = canAccessQuotationMaker();
       ['openQuotationBtn', 'detMakeQuoteBtn'].forEach(function(id) {
         var el = document.getElementById(id);
@@ -6271,7 +6276,11 @@ window.addEventListener('popstate', function(event) {
   } else if (state.view === "adminEdits" && (hasTabPermission('edits') || IS_SANJEEV)) {
     openAdminEditsView(true);
     return;
+  } else if (state.view === "salesDashboard" && hasTabPermission('sales_person')) {
+    openSalesDashboard(true);
+    return;
   } else if (state.view === "adminDashboard" && hasTabPermission('dashboard')) {
+    SALES_DASHBOARD_MODE = false;
     openAdminDashboard(true);
     return;
   } else if (state.view === "adminSlaAlerts" && hasTabPermission('sla_alerts')) {
@@ -6727,8 +6736,8 @@ function applyCRMData(res, keepRow, opts) {
     document.getElementById('filterAssignee').style.display = "block";
     document.getElementById('adminReassignBox').style.display = "grid";
     document.getElementById('adminNewExecBox').style.display = "block";
-    populateAssigneeFilter();
   }
+  if (IS_ADMIN || hasTabPermission('sales_person')) populateAssigneeFilter();
   if (IS_ADMIN || hasTabPermission('service')) {
     var unassignedCnt = ALL_LEADS.filter(function(l) {
       return (l.status || "").toUpperCase() === "CONVERTED" && !!l.projectHandedOver && (!l.serviceAssignedEmailList || l.serviceAssignedEmailList.length === 0);
@@ -6783,7 +6792,7 @@ function applyCRMData(res, keepRow, opts) {
     updatePendingApprovalsBadge();
   }
   renderLeads();
-  if ((IS_ADMIN || hasTabPermission('dashboard')) && document.getElementById('adminDashboardView').style.display === 'block') {
+  if ((IS_ADMIN || hasTabPermission('dashboard') || SALES_DASHBOARD_MODE) && document.getElementById('adminDashboardView').style.display === 'block') {
     renderAdminDashboard();
   }
   if ((IS_ADMIN || hasTabPermission('service')) && document.getElementById('adminServiceView').style.display === 'block') {
@@ -8312,12 +8321,25 @@ function reviewEditRequest(idx, action) {
 // ===== ADMIN ANALYTICS DASHBOARD (LIGHTWEIGHT PURE SVG + IN-MEMORY) =====
 function openAdminDashboard(skipHistory) {
   if (!hasTabPermission('dashboard')) return;
+  SALES_DASHBOARD_MODE = false;
   if (CURRENT_VIEW === "list") captureListScroll();
   SELECTED_LEAD = null;
   setActiveLeadHighlight(null);
   showRightSubView('adminDashboardView');
   showPane('right');
   if (!skipHistory) pushViewHistory('adminDashboard');
+  renderAdminDashboard();
+}
+
+function openSalesDashboard(skipHistory) {
+  if (!hasTabPermission('sales_person')) return;
+  SALES_DASHBOARD_MODE = true;
+  if (CURRENT_VIEW === "list") captureListScroll();
+  SELECTED_LEAD = null;
+  setActiveLeadHighlight(null);
+  showRightSubView('adminDashboardView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('salesDashboard');
   renderAdminDashboard();
 }
 
@@ -8487,14 +8509,21 @@ function buildColumnChartSvg(bars, emptyMsg) {
 }
 
 function renderAdminDashboard() {
-  if (!IS_ADMIN && !hasTabPermission('dashboard')) return;
+  var isSalesDashboard = SALES_DASHBOARD_MODE && hasTabPermission('sales_person');
+  if (!IS_ADMIN && !hasTabPermission('dashboard') && !isSalesDashboard) return;
+  var titleEl = document.getElementById('dashTitle');
+  if (titleEl) titleEl.innerText = isSalesDashboard ? "📊 Sales Dashboard" : "📊 Dashboard";
+  ["dashPurchaseStatus", "dashQuoteCategory"].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = isSalesDashboard ? "none" : "";
+  });
   var period = (document.getElementById('dashPeriod') || {}).value || "ALL";
   var fromIso = (document.getElementById('dashDateFrom') || {}).value || "";
   var toIso = (document.getElementById('dashDateTo') || {}).value || "";
   var emp = (document.getElementById('dashAssignee') || {}).value || "ALL";
-  var purFilter = (document.getElementById('dashPurchaseStatus') || {}).value || "ALL";
+  var purFilter = isSalesDashboard ? "ALL" : ((document.getElementById('dashPurchaseStatus') || {}).value || "ALL");
   var catFilterEl = document.getElementById('dashQuoteCategory');
-  if (catFilterEl) {
+  if (catFilterEl && !isSalesDashboard) {
     var prevCat = catFilterEl.value || "ALL";
     var catSet = {};
     ALL_LEADS.forEach(function(l) {
@@ -8507,13 +8536,13 @@ function renderAdminDashboard() {
     }).join('');
     catFilterEl.value = catSet[prevCat] ? prevCat : "ALL";
   }
-  var catFilter = catFilterEl ? (catFilterEl.value || "ALL") : "ALL";
+  var catFilter = isSalesDashboard ? "ALL" : (catFilterEl ? (catFilterEl.value || "ALL") : "ALL");
   var todayIso = getTodayIso(), plus7Iso = getPlus7Iso();
 
   var list = ALL_LEADS.filter(function(l) {
     if (emp !== "ALL" && normalizePersonName(l.salesExec) !== emp && normalizePersonName(l.assignedTo) !== emp) return false;
     if (!matchesLeadDateFilter(l.leadDate, period, fromIso, toIso)) return false;
-    var po = l.purchaseOrder || {};
+    var po = isSalesDashboard ? {} : (l.purchaseOrder || {});
     if (catFilter !== "ALL" && String(po.quotationCategory || "").trim() !== catFilter) return false;
     if (purFilter !== "ALL") {
       if ((l.status || "").toUpperCase() !== "CONVERTED" || !po.hasQuotation) return false;
@@ -8526,7 +8555,9 @@ function renderAdminDashboard() {
   });
 
   var dateLabel = getDashDateFilterLabel(period, fromIso, toIso);
-  document.getElementById('dashSubtitle').innerText = "Showing " + list.length + " of " + ALL_LEADS.length + " leads" + (dateLabel ? " • " + dateLabel : "") + " • Updated live from sheet";
+  document.getElementById('dashSubtitle').innerText = isSalesDashboard
+    ? ("Showing " + list.length + " of " + ALL_LEADS.length + " sales leads in your assigned scope" + (dateLabel ? " • " + dateLabel : "") + " • Purchase/product data excluded")
+    : ("Showing " + list.length + " of " + ALL_LEADS.length + " leads" + (dateLabel ? " • " + dateLabel : "") + " • Updated live from sheet");
 
   var statusOrder = [
     { key: "HOT", label: "HOT", color: "#c5221f" },
@@ -8647,7 +8678,7 @@ function renderAdminDashboard() {
 
   var totalBuyingCost = 0, totalDispatchedQuoted = 0, totalOrderQuoted = 0, pricedOrdersCount = 0, totalPdfsUploaded = 0;
   var catProfitMap = {}, execProfitMap = {}, profitOrderRows = [];
-  list.forEach(function(l) {
+  if (!isSalesDashboard) list.forEach(function(l) {
     if ((l.status || "").toUpperCase() !== "CONVERTED") return;
     var po = l.purchaseOrder;
     if (!po || !po.hasQuotation) return;
@@ -8697,12 +8728,10 @@ function renderAdminDashboard() {
   var dispatchedMarginPct = totalDispatchedQuoted > 0 ? ((totalDispatchedProfit / totalDispatchedQuoted) * 100).toFixed(1) : "0.0";
   window.__LAST_PROFIT_AUDIT_ROWS__ = profitOrderRows;
 
-  document.getElementById('dashKpis').innerHTML =
+  var salesKpisHtml =
     '<div class="kpi-card k-dark"><div class="kpi-lbl">Total Leads</div><div class="kpi-val">' + list.length + '</div><div class="kpi-sub">Active: <b>' + activeCount + '</b> • Closed: <b>' + (convCnt + statusStats.LOST.count) + '</b></div></div>' +
     '<div class="kpi-card k-blue"><div class="kpi-lbl">Total Pipeline Value</div><div class="kpi-val" title="₹' + Math.round(totalAmt).toLocaleString('en-IN') + '">' + fmtINR(totalAmt) + '</div><div class="kpi-sub">Avg Deal: <b>' + fmtINR(avgDeal) + '</b></div></div>' +
     '<div class="kpi-card k-green"><div class="kpi-lbl">Converted Revenue</div><div class="kpi-val" title="₹' + Math.round(convAmt).toLocaleString('en-IN') + '">' + fmtINR(convAmt) + '</div><div class="kpi-sub"><b>' + convCnt + '</b> won • <b>' + convRate + '%</b> win rate</div></div>' +
-    '<div class="kpi-card k-amber"><div class="kpi-lbl">Actual Buying Cost</div><div class="kpi-val" title="₹' + Math.round(totalBuyingCost).toLocaleString('en-IN') + '">' + fmtINR(totalBuyingCost) + '</div><div class="kpi-sub"><b>' + pricedOrdersCount + '</b> priced orders • <b>' + totalPdfsUploaded + '</b> PDFs</div></div>' +
-    '<div class="kpi-card ' + (totalDispatchedProfit < 0 ? 'k-red' : 'k-green') + '"><div class="kpi-lbl">Realized Net Profit</div><div class="kpi-val" style="color:' + (totalDispatchedProfit < 0 ? '#c5221f' : '#137333') + '" title="₹' + Math.round(totalDispatchedProfit).toLocaleString('en-IN') + '">' + (totalDispatchedProfit < 0 ? '-' : '') + fmtINR(Math.abs(totalDispatchedProfit)) + '</div><div class="kpi-sub">Margin: <b>' + dispatchedMarginPct + '%</b> on ' + fmtINR(totalDispatchedQuoted) + '</div></div>' +
     '<div class="kpi-card k-red"><div class="kpi-lbl">HOT Pipeline</div><div class="kpi-val">' + hotCnt + ' <span style="font-size:14px;font-weight:700;color:#c5221f">(' + fmtINR(hotAmt) + ')</span></div><div class="kpi-sub">High-priority closing targets</div></div>' +
     '<div class="kpi-card k-amber"><div class="kpi-lbl">Follow-up Health</div><div class="kpi-val" style="color:' + (overdue ? '#c5221f' : '#137333') + '">' + overdue + ' Overdue</div><div class="kpi-sub">Unscheduled active: <b>' + activeNoFollowup + '</b></div><div class="dash-kpi-pills">' +
       '<button type="button" class="dash-kpi-pill is-danger" onclick="filterLeadsByFollowupBucketFromDash(\'OVERDUE\')">Overdue: ' + overdue + '</button>' +
@@ -8710,6 +8739,10 @@ function renderAdminDashboard() {
       '<button type="button" class="dash-kpi-pill" onclick="filterLeadsByFollowupBucketFromDash(\'UPCOMING\')">Next 7d: ' + upcoming7 + '</button>' +
     '</div></div>' +
     '<div class="kpi-card"><div class="kpi-lbl">Aging &amp; Call Freshness</div><div class="kpi-val">' + avgDays + 'd Avg Age</div><div class="kpi-sub"><b>' + staleCalls + '</b> active leads uncalled &gt;15 days</div></div>';
+  var purchaseKpisHtml = isSalesDashboard ? "" :
+    '<div class="kpi-card k-amber"><div class="kpi-lbl">Actual Buying Cost</div><div class="kpi-val" title="₹' + Math.round(totalBuyingCost).toLocaleString('en-IN') + '">' + fmtINR(totalBuyingCost) + '</div><div class="kpi-sub"><b>' + pricedOrdersCount + '</b> priced orders • <b>' + totalPdfsUploaded + '</b> PDFs</div></div>' +
+    '<div class="kpi-card ' + (totalDispatchedProfit < 0 ? 'k-red' : 'k-green') + '"><div class="kpi-lbl">Realized Net Profit</div><div class="kpi-val" style="color:' + (totalDispatchedProfit < 0 ? '#c5221f' : '#137333') + '" title="₹' + Math.round(totalDispatchedProfit).toLocaleString('en-IN') + '">' + (totalDispatchedProfit < 0 ? '-' : '') + fmtINR(Math.abs(totalDispatchedProfit)) + '</div><div class="kpi-sub">Margin: <b>' + dispatchedMarginPct + '%</b> on ' + fmtINR(totalDispatchedQuoted) + '</div></div>';
+  document.getElementById('dashKpis').innerHTML = salesKpisHtml + purchaseKpisHtml;
 
   var donutItems = statusOrder.map(function(s) {
     return { key: s.key, label: s.label, color: s.color, count: statusStats[s.key].count, amount: statusStats[s.key].amount };
@@ -8868,7 +8901,9 @@ function renderAdminDashboard() {
     }).join('') : '<tr><td colspan="9" class="empty-hist">No converted quotation orders match the selected filters.</td></tr>') +
     '</tbody></table></div></div>';
 
-  document.getElementById('dashCharts').innerHTML = statusCard + agingCard + catProfitCard + execProfitCard + profitAuditCard + teamCard + seniorCard + sourceCard + scopeCard + fuCard + trendCard + actionCard;
+  document.getElementById('dashCharts').innerHTML = statusCard + agingCard +
+    (isSalesDashboard ? "" : (catProfitCard + execProfitCard + profitAuditCard)) +
+    teamCard + seniorCard + sourceCard + scopeCard + fuCard + trendCard + actionCard;
 }
 
 function exportPurchaseProfitCsv() {

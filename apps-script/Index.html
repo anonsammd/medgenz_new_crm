@@ -82,6 +82,9 @@
           <button type="button" class="btn-analytics" id="roleDashboardBtn" onclick="openRoleDashboardView()">📊 My Dashboard</button>
           <button type="button" class="btn-secondary sla-alert-nav-btn" id="deptUnreadQueryBtn" onclick="jumpToUnreadAdminQuery()" style="display:none">🚨 Admin Queries (<span id="deptUnreadQueryCount">0</span>)</button>
         </div>
+        <div class="toolbar-row" id="salesDashboardToolbar" hidden>
+          <button type="button" class="btn-analytics" id="salesDashboardBtn" onclick="openSalesDashboard()">📊 Sales Dashboard</button>
+        </div>
         <div class="sidebar-queue-switch" id="sidebarQueueSwitch" hidden>
           <button type="button" class="sq-btn active" id="sqBtn-PURCHASE" onclick="setSidebarQueueMode('PURCHASE')">🛒 Purchase Filter (<span id="sqCnt-PURCHASE">0</span>)</button>
           <button type="button" class="sq-btn" id="sqBtn-PROJECT" onclick="setSidebarQueueMode('PROJECT')">🏗️ Project Filter (<span id="sqCnt-PROJECT">0</span>)</button>
@@ -187,6 +190,15 @@
 
           <div class="stat-grid" id="detStats"></div>
           <div id="amcCountdownBanner" class="amc-banner" style="display:none"></div>
+        </div>
+        <div class="card" id="followupStatusCard">
+          <label for="detFollowupStatus">📌 Follow-up Status:</label>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <select id="detFollowupStatus" onchange="saveLeadFollowupStatus()" style="flex:1;min-width:220px">
+              <option value="">-- Select Follow-up Status --</option>
+            </select>
+            <span id="followupStatusSaveState" class="edit-view-help" role="status" aria-live="polite"></span>
+          </div>
         </div>
         <div id="orderWorkflowProgress" class="order-workflow-progress" style="display:none" aria-label="Order progress"></div>
         <div id="deptAlertBanner" class="sla-admin-query-alert" style="display:none"></div>
@@ -362,15 +374,6 @@
             <div class="form-action-row" style="margin-top:10px;justify-content:flex-end">
               <button type="button" class="btn-arrived" id="sendPrjChatBtn" onclick="submitProjectDailyUpdate()">Send Update &amp; Notify Admin</button>
             </div>
-          </div>
-        </div>
-        <div class="card" id="followupStatusCard">
-          <label for="detFollowupStatus">📌 Follow-up Status:</label>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <select id="detFollowupStatus" onchange="saveLeadFollowupStatus()" style="flex:1;min-width:220px">
-              <option value="">-- Select Follow-up Status --</option>
-            </select>
-            <span id="followupStatusSaveState" class="edit-view-help" role="status" aria-live="polite"></span>
           </div>
         </div>
         <div class="card" id="salesEditFormCard">
@@ -759,7 +762,7 @@
       <div id="adminDashboardView" style="display:none">
         <div class="dash-topbar">
           <div>
-            <h3>📊 Dashboard</h3>
+            <h3 id="dashTitle">📊 Dashboard</h3>
             <p class="edit-view-help" id="dashSubtitle" style="margin:2px 0 0">Live overview across all leads</p>
           </div>
           <div class="dash-controls">
@@ -948,7 +951,7 @@
                   <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="dashboard" onchange="updateUsrTabSummary()"> 📊 Dashboard</label>
                   <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="edits" onchange="updateUsrTabSummary()"> ✏️ Edits</label>
                   <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="sales_person" onchange="updateUsrTabSummary()"> 👤 Sales Person</label>
-                  <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="all_leads" onchange="updateUsrTabSummary()"> 🔢 All Leads (Totals Only)</label>
+                  <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="all_leads" onchange="updateUsrTabSummary()"> 👥 All Leads</label>
                 </div>
               </div>
             </div>

@@ -10,6 +10,7 @@ const ALLOWED_METHODS = new Set([
   "restoreCRMSession",
   "logoutCRMSession",
   "verifyAndGetCRMData",
+  "updateLeadFollowupStatusCRM",
   "updateLeadCRM",
   "createNewLeadCRM",
   "createCRMEditRequest",
@@ -53,6 +54,7 @@ const POSITIONAL_AUTH_METHODS = new Set([
 ]);
 
 const OBJECT_AUTH_METHODS = new Set([
+  "updateLeadFollowupStatusCRM",
   "updateLeadCRM",
   "createNewLeadCRM",
   "createCRMEditRequest",

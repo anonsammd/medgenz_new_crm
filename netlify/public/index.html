@@ -4722,6 +4722,15 @@
             </div>
           </div>
         </div>
+        <div class="card" id="followupStatusCard">
+          <label for="detFollowupStatus">📌 Follow-up Status:</label>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <select id="detFollowupStatus" onchange="saveLeadFollowupStatus()" style="flex:1;min-width:220px">
+              <option value="">-- Select Follow-up Status --</option>
+            </select>
+            <span id="followupStatusSaveState" class="edit-view-help" role="status" aria-live="polite"></span>
+          </div>
+        </div>
         <div class="card" id="salesEditFormCard">
           <div class="edit-lock-notice" id="editLockNotice" style="display:none">
             <span>Lead details are locked after creation. Request changes from an admin.</span>
@@ -4763,7 +4772,7 @@
                 <option value="">-- Select Unit --</option>
               </select></div>
           </div>
-          <div class="grid-3">
+          <div class="grid-2">
             <div><label for="logDate">Log Date:</label><input type="date" id="logDate"></div>
             <div><label for="detStatus">Lead Status:</label>
               <select id="detStatus">
@@ -4772,11 +4781,6 @@
                 <option value="COLD">COLD</option>
                 <option value="CONVERTED">CONVERTED</option>
                 <option value="LOST">LOST</option>
-              </select>
-            </div>
-            <div><label for="detFollowupStatus">Follow-up Status:</label>
-              <select id="detFollowupStatus">
-                <option value="">-- Select Follow-up Status --</option>
               </select>
             </div>
           </div>
@@ -7450,9 +7454,11 @@ function selectLead(lead, keepScroll, skipHistory) {
   document.getElementById('detQty').value = lead.qty || "";
   setSelectValueWithFallback('detUnit', lead.unit || "");
   setSearchableDisabled('detScope', !IS_ADMIN);
-  ["detPhone", "detEmail", "detAmount", "detCity", "detMapLocation", "detStatus", "detFollowupStatus", "detQty", "detUnit"].forEach(function(id) {
+  ["detPhone", "detEmail", "detAmount", "detCity", "detMapLocation", "detStatus", "detQty", "detUnit"].forEach(function(id) {
     document.getElementById(id).disabled = !IS_ADMIN;
   });
+  document.getElementById('detFollowupStatus').disabled = false;
+  document.getElementById('followupStatusSaveState').innerText = "";
   document.getElementById('editLockNotice').style.display = IS_ADMIN ? "none" : "flex";
   if (IS_ADMIN) {
     document.getElementById('detExecSelect').value = normalizePersonName(lead.salesExec);
@@ -7603,6 +7609,51 @@ function selectLead(lead, keepScroll, skipHistory) {
       svcWorkCard.style.display = "none";
     }
   }
+}
+
+function saveLeadFollowupStatus() {
+  var select = document.getElementById('detFollowupStatus');
+  var state = document.getElementById('followupStatusSaveState');
+  if (!SELECTED_LEAD || !select || select.disabled) return;
+  var lead = SELECTED_LEAD;
+  var leadRow = lead.row;
+  var previousValue = lead.followupStatus || "";
+  var nextValue = select.value;
+  if (nextValue === previousValue) return;
+
+  select.disabled = true;
+  if (state) state.innerText = "Saving...";
+  runAppsScriptAsync('updateLeadFollowupStatusCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    row: leadRow,
+    followupStatus: nextValue
+  }).then(function(res) {
+    var savedValue = res && res.followupStatus !== undefined ? res.followupStatus : nextValue;
+    lead.followupStatus = savedValue;
+    ALL_LEADS.forEach(function(lead) {
+      if (lead && lead.row === leadRow) lead.followupStatus = savedValue;
+    });
+    if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+      select.value = savedValue;
+      if (state) state.innerText = "Saved";
+    }
+    renderLeads();
+    toast("Follow-up status saved.");
+  }).catch(function(err) {
+    if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) {
+      select.value = previousValue;
+      if (state) state.innerText = "";
+    }
+    var message = err && err.message ? err.message : "Could not save follow-up status.";
+    if (err && (err.code === "NO_SESSION" || err.code === "SESSION_EXPIRED" || /session has expired/i.test(message))) {
+      showLoginError("Your session has expired. Please sign in again.");
+      return;
+    }
+    alert("Could not save follow-up status: " + message);
+  }).finally(function() {
+    if (SELECTED_LEAD && SELECTED_LEAD.row === leadRow) select.disabled = false;
+  });
 }
 
 function callClientPhone() {
@@ -7858,6 +7909,21 @@ function closeQuotationReviewModal() {
   if (modal) modal.hidden = true;
 }
 
+function editQuotationFromReview(quotationNo) {
+  if (!canApproveQuotations()) return;
+  var q = findQuotationForReview(quotationNo);
+  if (!q) {
+    alert("Quotation details are not loaded. Refresh and try again.");
+    return;
+  }
+  QT_RECENT_QUOTATIONS = [q].concat((QT_RECENT_QUOTATIONS || []).filter(function(existing) {
+    return existing && String(existing.quotationNo || "").toUpperCase() !== String(q.quotationNo || "").toUpperCase();
+  }));
+  closeQuotationReviewModal();
+  openQuotationMaker(null);
+  editSavedQuotation(0);
+}
+
 function openQuotationReviewModal(quotationNo) {
   var q = findQuotationForReview(quotationNo);
   if (!q) { alert("Quotation details not loaded yet. Click Refresh and try again."); return; }
@@ -7904,10 +7970,11 @@ function openQuotationReviewModal(quotationNo) {
   var gstPct = Number(q.gstPct || 0) || 0;
   var afterDisc = Math.max(0, subTotal - disc);
   var gstAmt = hasItemGst
-    ? items.reduce(function(total, it) {
-        return total + (it.isSection ? 0 : (Number(it.qty) || 0) * (Number(it.rate) || 0) * (Number(it.gstPct) || 0) / 100);
-      }, 0)
+    ? getQuotationGstBreakdown(items).reduce(function(total, tax) { return total + tax.amount; }, 0)
     : (gstPct > 0 ? (afterDisc * gstPct / 100) : 0);
+  var gstBreakdown = hasItemGst
+    ? getQuotationGstBreakdown(items)
+    : (gstPct > 0 ? [{ pct: gstPct, amount: gstAmt }] : []);
   var roundOff = Number(q.roundOff || 0) || 0;
   var netTotal = (q.netTotal !== undefined && q.netTotal !== null && !isNaN(q.netTotal)) ? Number(q.netTotal) : (afterDisc + gstAmt + roundOff);
 
@@ -7931,7 +7998,9 @@ function openQuotationReviewModal(quotationNo) {
     '<div style="margin-top:10px;padding:10px;background:#eaf1f8;border:1px solid #94a3b8;border-radius:8px;display:flex;flex-wrap:wrap;gap:14px;justify-content:flex-end;font-size:12.5px">' +
       '<span>Sub Total: <b>₹' + fmtM(subTotal) + '</b></span>' +
       (disc > 0 ? ('<span>Discount: <b>-₹' + fmtM(disc) + '</b></span>') : '') +
-      (gstAmt > 0 ? ('<span>' + (hasItemGst ? 'Item-wise GST' : 'GST (' + esc(gstPct) + '%)') + ': <b>₹' + fmtM(gstAmt) + '</b></span>') : '') +
+      gstBreakdown.map(function(tax) {
+        return '<span>GST @ ' + esc(tax.pct) + '%: <b>₹' + fmtM(tax.amount) + '</b></span>';
+      }).join('') +
       (roundOff !== 0 ? ('<span>Round Off: <b>' + (roundOff > 0 ? '+' : '') + roundOff.toFixed(2) + '</b></span>') : '') +
       '<span style="color:#0f2942;font-size:13.5px">Net Total: <b>₹' + fmtM(netTotal) + '</b></span>' +
     '</div>' +
@@ -7939,6 +8008,9 @@ function openQuotationReviewModal(quotationNo) {
     (q.terms ? ('<div style="margin-top:8px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:11.5px;white-space:pre-line;line-height:1.45;color:#334155"><b>Terms &amp; Conditions:</b>\n' + esc(q.terms) + '</div>') : '');
 
   var footHtml = '';
+  if (canApproveQuotations()) {
+    footHtml += '<button type="button" class="btn-primary" onclick="editQuotationFromReview(\'' + esc(q.quotationNo) + '\')">✏️ Edit Quotation</button>';
+  }
   if (isApproved) {
     footHtml += (q.pdfUrl ? '<a class="svc-photo-link" href="' + esc(q.pdfUrl) + '" target="_blank" rel="noopener noreferrer">📄 Download PDF</a>' : '') +
       '<button type="button" class="btn-soft btn-soft-green" onclick="exportApprovedQuotationPdf(\'' + esc(q.quotationNo) + '\')">🖨️ Export / Print PDF</button>';
@@ -9090,7 +9162,6 @@ async function saveClientUpdate(isRetry) {
       row: rowNum,
       dateStr: document.getElementById('logDate').value,
       status: document.getElementById('detStatus').value,
-      followupStatus: IS_ADMIN ? document.getElementById('detFollowupStatus').value.trim() : undefined,
       phone: document.getElementById('detPhone').value.trim(),
       clientEmail: document.getElementById('detEmail').value.trim(),
       city: document.getElementById('detCity').value.trim(),
@@ -12416,6 +12487,21 @@ function onQuotationFieldInput(idx, field, el) {
   updateQuotationGrandTotal();
 }
 
+function getQuotationGstBreakdown(items) {
+  var amountsByRate = {};
+  (Array.isArray(items) ? items : []).forEach(function(it) {
+    if (it.isSection || it.gstPct === "" || it.gstPct === undefined || it.gstPct === null) return;
+    var rate = Number(it.gstPct);
+    if (!isFinite(rate) || rate <= 0) return;
+    var key = String(rate);
+    if (!Object.prototype.hasOwnProperty.call(amountsByRate, key)) amountsByRate[key] = 0;
+    amountsByRate[key] += (Number(it.qty) || 0) * (Number(it.rate) || 0) * rate / 100;
+  });
+  return Object.keys(amountsByRate).map(function(rate) {
+    return { pct: Number(rate), amount: amountsByRate[rate] };
+  }).sort(function(a, b) { return a.pct - b.pct; });
+}
+
 function computeQuotationTotals() {
   var subTotal = QT_ITEMS.reduce(function(acc, it) {
     if (it.isSection) return acc;
@@ -12425,11 +12511,8 @@ function computeQuotationTotals() {
   var roEl = document.getElementById('qtRoundOffInput');
   var discountAmount = discEl && discEl.value !== "" ? (Number(discEl.value) || 0) : 0;
   var afterDiscount = Math.max(0, subTotal - discountAmount);
-  var gstAmount = QT_ITEMS.reduce(function(acc, it) {
-    if (it.isSection || it.gstPct === "" || it.gstPct === undefined || it.gstPct === null) return acc;
-    var rate = Number(it.gstPct) || 0;
-    return acc + ((Number(it.qty) || 0) * (Number(it.rate) || 0) * rate / 100);
-  }, 0);
+  var gstByRate = getQuotationGstBreakdown(QT_ITEMS);
+  var gstAmount = gstByRate.reduce(function(acc, tax) { return acc + tax.amount; }, 0);
   var roundOff = roEl && roEl.value !== "" ? (Number(roEl.value) || 0) : 0;
   var netTotal = afterDiscount + gstAmount + roundOff;
   return {
@@ -12437,9 +12520,10 @@ function computeQuotationTotals() {
     discountAmount: discountAmount,
     afterDiscount: afterDiscount,
     gstAmount: gstAmount,
+    gstByRate: gstByRate,
     roundOff: roundOff,
     netTotal: netTotal,
-    hasBreakdown: (discountAmount > 0 || gstAmount > 0 || roundOff !== 0)
+    hasBreakdown: (discountAmount > 0 || gstByRate.length > 0 || roundOff !== 0)
   };
 }
 
@@ -12452,7 +12536,9 @@ function updateQuotationGrandTotal() {
   if (sumEl) {
     var chips = ['<span class="mot-stat-chip">Sub Total: <b>₹' + fmtM(t.subTotal) + '</b></span>'];
     if (t.discountAmount > 0) chips.push('<span class="mot-stat-chip">Discount: <b>-₹' + fmtM(t.discountAmount) + '</b></span>');
-    if (t.gstAmount > 0) chips.push('<span class="mot-stat-chip">Item-wise GST: <b>₹' + fmtM(t.gstAmount) + '</b></span>');
+    t.gstByRate.forEach(function(tax) {
+      chips.push('<span class="mot-stat-chip">GST @ ' + esc(tax.pct) + '%: <b>₹' + fmtM(tax.amount) + '</b></span>');
+    });
     if (t.roundOff !== 0) chips.push('<span class="mot-stat-chip">Round Off: <b>' + (t.roundOff > 0 ? '+' : '') + t.roundOff.toFixed(2) + '</b></span>');
     chips.push('<span class="mot-stat-chip" style="background:#fff8dc;border-color:#f0d778">Net Total: <b>₹' + fmtM(t.netTotal) + '</b></span>');
     sumEl.innerHTML = chips.join("");
@@ -12577,7 +12663,9 @@ function buildLocalPrintHtml() {
   if (t.hasBreakdown) {
     totalsHtml += '<tr class="total-sub"><td colspan="' + totalColumnsBeforeLabel + '"></td><td style="text-align:center;font-weight:700">Sub Total</td><td class="num" style="font-weight:700">' + fmtM(t.subTotal) + '</td></tr>';
     if (t.discountAmount > 0) totalsHtml += '<tr><td colspan="' + totalColumnsBeforeLabel + '"></td><td style="text-align:center;font-weight:600">Discount (-)</td><td class="num" style="font-weight:600">-' + fmtM(t.discountAmount) + '</td></tr>';
-    if (t.gstAmount > 0) totalsHtml += '<tr><td colspan="' + totalColumnsBeforeLabel + '"></td><td style="text-align:center;font-weight:600">Item-wise GST</td><td class="num" style="font-weight:600">' + fmtM(t.gstAmount) + '</td></tr>';
+    t.gstByRate.forEach(function(tax) {
+      totalsHtml += '<tr><td colspan="' + totalColumnsBeforeLabel + '"></td><td style="text-align:center;font-weight:600">GST @ ' + esc(tax.pct) + '%</td><td class="num" style="font-weight:600">' + fmtM(tax.amount) + '</td></tr>';
+    });
     if (t.roundOff !== 0) totalsHtml += '<tr><td colspan="' + totalColumnsBeforeLabel + '"></td><td style="text-align:center;font-weight:600">Round off (+/-)</td><td class="num" style="font-weight:600">' + (t.roundOff > 0 ? '+' : '') + t.roundOff.toFixed(2) + '</td></tr>';
     totalsHtml += '<tr class="total-net"><td colspan="' + totalColumnsBeforeLabel + '"></td><td style="text-align:center">Net Total Amount</td><td class="num">' + fmtM(t.netTotal) + '</td></tr>';
   } else {
@@ -12649,7 +12737,7 @@ function buildLocalPrintHtml() {
     (isMgps ? '' : '<div class="gstbar">' + esc(document.getElementById('qtGstNote').value) + '</div>') +
     '<div class="terms"><b style="color:#0f2942;font-size:10.5px">Terms &amp; Conditions:</b>\n' + termsHtml + '</div>' +
     '<table class="bank-tbl"><tr><td style="width:56%;vertical-align:top;font-size:10px;font-weight:600;line-height:1.5;background:#f8fafc;padding:8px 10px;color:#1e293b"><b style="color:#0f2942;font-size:10.5px">Company\'s Bank Detail:</b><br>Bank Name : ICICI Bank<br>Beneficiary Name : MEDGENZ INDIA PRIVATE LIMITED<br>Account No : 539305000064<br>IFSC Code : ICIC0005393<br>Branch Name : Plot No.29, Dwarka Sec-3, Delhi-110075</td>' +
-    '<td style="width:44%;text-align:center;vertical-align:middle;padding:8px 10px;background:#ffffff"><div style="font-weight:700;margin-bottom:4px">For Medgenz India Pvt Ltd</div><img src="' + esc(sigUrl) + '" alt="Authorised Signatory" style="height:58px;width:auto;display:inline-block;background:transparent"><div style="font-weight:700;margin-top:3px">Authorised Signatory</div></td></tr></table></div>' +
+    '<td style="width:44%;text-align:center;vertical-align:middle;padding:8px 10px;background:#ffffff"><div style="font-weight:700;margin-bottom:4px">For Medgenz India Pvt Ltd</div><img src="' + esc(sigUrl) + '" alt="Authorized Signatory" style="height:58px;width:auto;display:inline-block;background:transparent"><div style="font-weight:700;margin-top:3px">Authorized Signatory</div></td></tr></table></div>' +
     '</body></html>';
 }
 

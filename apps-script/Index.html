@@ -364,6 +364,15 @@
             </div>
           </div>
         </div>
+        <div class="card" id="followupStatusCard">
+          <label for="detFollowupStatus">📌 Follow-up Status:</label>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <select id="detFollowupStatus" onchange="saveLeadFollowupStatus()" style="flex:1;min-width:220px">
+              <option value="">-- Select Follow-up Status --</option>
+            </select>
+            <span id="followupStatusSaveState" class="edit-view-help" role="status" aria-live="polite"></span>
+          </div>
+        </div>
         <div class="card" id="salesEditFormCard">
           <div class="edit-lock-notice" id="editLockNotice" style="display:none">
             <span>Lead details are locked after creation. Request changes from an admin.</span>
@@ -405,7 +414,7 @@
                 <option value="">-- Select Unit --</option>
               </select></div>
           </div>
-          <div class="grid-3">
+          <div class="grid-2">
             <div><label for="logDate">Log Date:</label><input type="date" id="logDate"></div>
             <div><label for="detStatus">Lead Status:</label>
               <select id="detStatus">
@@ -414,11 +423,6 @@
                 <option value="COLD">COLD</option>
                 <option value="CONVERTED">CONVERTED</option>
                 <option value="LOST">LOST</option>
-              </select>
-            </div>
-            <div><label for="detFollowupStatus">Follow-up Status:</label>
-              <select id="detFollowupStatus">
-                <option value="">-- Select Follow-up Status --</option>
               </select>
             </div>
           </div>

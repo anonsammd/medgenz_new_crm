@@ -621,7 +621,7 @@
           <div><label for="editReqLeadName">Client / Lead Name:</label><input type="text" id="editReqLeadName"></div>
           <div><label for="editReqCategory">Category:</label><select id="editReqCategory"></select></div>
           <div><label for="editReqHospital">Hospital / Company:</label><input type="text" id="editReqHospital"></div>
-          <div><label for="editReqStatus">Lead Status:</label><select id="editReqStatus">
+          <div><label for="editReqStatus">Lead Status:</label><select id="editReqStatus" onchange="toggleEditRequestLostRemark()">
               <option value="HOT">HOT</option>
               <option value="WARM">WARM</option>
               <option value="COLD">COLD</option>
@@ -658,6 +658,10 @@
           <div><label for="editReqFollowupStatus">Follow-up Status:</label><select id="editReqFollowupStatus">
               <option value="">-- Select Follow-up Status --</option>
             </select></div>
+        </div>
+        <div id="editReqLostRemarkWrap" hidden>
+          <label for="editReqLostRemark">Remark for marking this lead lost (required):</label>
+          <textarea id="editReqLostRemark" rows="3" placeholder="Explain why this lead is being marked lost"></textarea>
         </div>
         <div class="form-action-row">
           <button type="button" class="btn-secondary" onclick="navigateBack()">← Back to Lead</button>
@@ -940,6 +944,7 @@
                   <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="dashboard" onchange="updateUsrTabSummary()"> 📊 Dashboard</label>
                   <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="edits" onchange="updateUsrTabSummary()"> ✏️ Edits</label>
                   <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="sales_person" onchange="updateUsrTabSummary()"> 👤 Sales Person</label>
+                  <label class="perm-multiselect-item"><input type="checkbox" class="usr-tab-checkbox" value="all_leads" onchange="updateUsrTabSummary()"> 🔢 All Leads (Totals Only)</label>
                 </div>
               </div>
             </div>
@@ -1103,6 +1108,7 @@
                   <th style="width:8%">Qty</th>
                   <th style="width:9%">Unit</th>
                   <th style="width:11%">Rate (₹)</th>
+                  <th style="width:7%">GST (%)</th>
                   <th style="width:11%;text-align:right">Amount (₹)</th>
                   <th style="width:36px"></th>
                 </tr>
@@ -1110,7 +1116,7 @@
               <tbody id="qtItemsBody"></tbody>
               <tfoot>
                 <tr>
-                  <td colspan="8" style="text-align:right;font-weight:700">Sub Total (₹)</td>
+                  <td colspan="9" style="text-align:right;font-weight:700">Sub Total (₹)</td>
                   <td id="qtGrandTotal" style="text-align:right;font-weight:700">0.00</td>
                   <td></td>
                 </tr>
@@ -1119,9 +1125,8 @@
           </div>
 
           <div class="qt-summary-box">
-            <div class="grid-3">
+            <div class="grid-2">
               <div><label for="qtDiscountInput">Discount (₹) <span class="edit-view-help">(Optional)</span>:</label><input type="number" id="qtDiscountInput" min="0" step="any" placeholder="0" oninput="updateQuotationGrandTotal()"></div>
-              <div><label for="qtGstPctInput">GST (%) <span class="edit-view-help">(Optional, e.g. 18)</span>:</label><input type="number" id="qtGstPctInput" min="0" max="100" step="any" placeholder="0" oninput="updateQuotationGrandTotal()"></div>
               <div><label for="qtRoundOffInput">Round Off (+/-) <span class="edit-view-help">(Optional manual)</span>:</label><input type="number" id="qtRoundOffInput" step="any" placeholder="0.00" oninput="updateQuotationGrandTotal()"></div>
             </div>
             <div id="qtTotalsSummaryLine" class="mot-calc-summary" style="margin-top:8px"></div>
@@ -1139,7 +1144,7 @@
           </div>
           <div class="form-action-row" style="margin-top:10px">
             <button type="button" class="btn-primary" id="generateQtBtn" onclick="submitQuotation(true)">Save Quotation &amp; Export PDF</button>
-            <button type="button" class="btn-secondary" id="previewQtDraftBtn" onclick="previewQuotationLocal()" hidden>Preview Print Format</button>
+            <button type="button" class="btn-secondary" id="previewQtDraftBtn" onclick="previewQuotationLocal()">Preview Quotation</button>
           </div>
           <div id="qtRecentList" style="margin-top:16px"></div>
         </div>
@@ -1157,6 +1162,15 @@
       </div>
       <div id="qtReviewBody" class="qt-review-body"></div>
       <div id="qtReviewFoot" class="qt-review-foot"></div>
+    </div>
+  </div>
+  <div id="qtDraftPreviewModal" class="qt-review-overlay" hidden onclick="if(event.target===this)closeQuotationDraftPreview()">
+    <div class="qt-review-dialog" role="dialog" aria-modal="true" aria-labelledby="qtDraftPreviewTitle" style="width:min(980px,96vw);height:min(92vh,1120px)">
+      <div class="qt-review-head">
+        <h3 id="qtDraftPreviewTitle" style="margin:0;font-size:16px">Quotation Preview</h3>
+        <button type="button" class="btn-secondary" style="min-height:32px;padding:4px 10px" onclick="closeQuotationDraftPreview()">✕ Close</button>
+      </div>
+      <iframe id="qtDraftPreviewFrame" title="Quotation draft preview" sandbox style="width:100%;flex:1;min-height:0;border:0;background:#fff"></iframe>
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

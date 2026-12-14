@@ -188,9 +188,14 @@
           <div class="stat-grid" id="detStats"></div>
           <div id="amcCountdownBanner" class="amc-banner" style="display:none"></div>
         </div>
+        <div id="orderWorkflowProgress" class="order-workflow-progress" style="display:none" aria-label="Order progress"></div>
         <div id="deptAlertBanner" class="sla-admin-query-alert" style="display:none"></div>
         <div id="orderSlaBanner" class="sla-banner-wrap" style="display:none"></div>
         <div id="projectHandoverBar" class="handover-bar" style="display:none"></div>
+        <div id="serviceHandoverNotice" class="card service-handover-notice" style="display:none">
+          <h4>🛠 Service starts after Project Handover</h4>
+          <p>Service assignment and work updates stay unavailable until the Project team completes handover. Finish site work and required arrival details, then use the Project Handover action above.</p>
+        </div>
         <div id="projectSectionTabs" class="prj-tabs-bar" style="display:none">
           <button type="button" class="prj-tab-btn active" id="prjTabBtn-items" onclick="setProjectDetailTab('items')">🏗️ Site Arrival &amp; Items</button>
           <button type="button" class="prj-tab-btn" id="prjTabBtn-chat" onclick="setProjectDetailTab('chat')">💬 Daily Project Chat &amp; Files (<span id="prjChatTabCnt">0</span>)</button>
@@ -1130,7 +1135,7 @@
           <textarea id="qtTerms" rows="5" oninput="autoSizeTextarea(this)"></textarea>
 
           <div id="qtVerificationPolicyBanner" class="edit-view-help" style="margin-top:12px;padding:8px 10px;border-radius:8px;background:#fff8dc;border:1px solid #f2c51a;color:#78350f;font-weight:600" hidden>
-            🔒 Approval Required (Sales Team): After saving, 1 approval from either <b>Admin</b> or <b>Sanjeev</b> unlocks PDF download/export for this quotation.
+            🔒 Approval Required: After saving, 1 approval from either <b>Admin</b> or <b>Sanjeev</b> unlocks PDF download/export for this quotation.
           </div>
           <div class="form-action-row" style="margin-top:10px">
             <button type="button" class="btn-primary" id="generateQtBtn" onclick="submitQuotation(true)">Save Quotation &amp; Export PDF</button>
@@ -1139,6 +1144,19 @@
           <div id="qtRecentList" style="margin-top:16px"></div>
         </div>
       </div>
+    </div>
+  </div>
+  <div id="qtReviewModal" class="qt-review-overlay" hidden onclick="if(event.target===this)closeQuotationReviewModal()">
+    <div class="qt-review-dialog" role="dialog" aria-modal="true" aria-labelledby="qtReviewTitle">
+      <div class="qt-review-head">
+        <div>
+          <h3 id="qtReviewTitle" style="margin:0;font-size:16px">📄 Quotation Review</h3>
+          <div id="qtReviewSubtitle" class="edit-view-help" style="margin-top:2px"></div>
+        </div>
+        <button type="button" class="btn-secondary" style="min-height:32px;padding:4px 10px" onclick="closeQuotationReviewModal()">✕ Close</button>
+      </div>
+      <div id="qtReviewBody" class="qt-review-body"></div>
+      <div id="qtReviewFoot" class="qt-review-foot"></div>
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

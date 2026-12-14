@@ -35,7 +35,7 @@
     }
 
     function doesCurrentUserNeedQuoteApproval() {
-      return !(IS_ADMIN || IS_SANJEEV || IS_PURCHASE || IS_PROJECT || hasTabPermission('purchase') || hasTabPermission('projects'));
+      return !(IS_ADMIN || IS_SANJEEV);
     }
 
     function syncQuotationApprovalUIState() {
@@ -1635,6 +1635,46 @@ function isEffectiveProjectMode() {
   return IS_PROJECT;
 }
 
+function renderOrderWorkflowProgress(lead) {
+  var el = document.getElementById('orderWorkflowProgress');
+  if (!el) return;
+  var converted = lead && (lead.status || "").toUpperCase() === "CONVERTED";
+  el.style.display = converted ? "grid" : "none";
+  if (!converted) {
+    el.innerHTML = "";
+    return;
+  }
+
+  var po = lead.purchaseOrder || {};
+  var handedOver = !!lead.projectHandedOver;
+  var purchaseDone = !!po.allDispatched;
+  var projectDone = handedOver;
+  var serviceDone = (lead.serviceStatus || "").toUpperCase() === "COMPLETED";
+  var steps = [
+    { label: "Sales", detail: "Order converted", state: "complete" },
+    {
+      label: "Purchase",
+      detail: purchaseDone ? "All items dispatched" : (po.hasQuotation ? "Dispatch in progress" : "Itemized quote needed"),
+      state: purchaseDone ? "complete" : "current"
+    },
+    {
+      label: "Project",
+      detail: handedOver ? "Handover recorded" : (purchaseDone && po.allArrived ? "Items arrived · handover next" : (purchaseDone ? "Confirm site arrivals" : "Waiting for Purchase")),
+      state: projectDone ? "complete" : (purchaseDone ? "current" : "pending")
+    },
+    {
+      label: "Service",
+      detail: serviceDone ? "Service completed" : (handedOver ? (lead.serviceStatus || "Ready for assignment") : "Starts after handover"),
+      state: serviceDone ? "complete" : (handedOver ? "current" : "pending")
+    }
+  ];
+  el.innerHTML = '<div class="order-workflow-title">Order progress</div><ol class="order-workflow-steps">' +
+    steps.map(function(step) {
+      return '<li class="order-workflow-step ' + step.state + '"' + (step.state === "current" ? ' aria-current="step"' : '') + '>' +
+        '<b>' + esc(step.label) + '</b><span>' + esc(step.detail) + '</span></li>';
+    }).join("") + '</ol>';
+}
+
 function isHidePriceRole() {
   if (IS_ADMIN) return ADMIN_PROJECT_MODE;
   if (hasTabPermission('purchase') || hasTabPermission('dashboard') || hasTabPermission('sales_person')) return false;
@@ -1800,7 +1840,14 @@ function selectLead(lead, keepScroll, skipHistory) {
 
   // AMC / CMC Banner + Service Assignment + Purchase Dispatch
   var isConverted = (lead.status || "").toUpperCase() === "CONVERTED";
-  var serviceSectionVisible = !PAUSE_SERVICE_FLOW || IS_SERVICE || !!lead.projectHandedOver || (Array.isArray(lead.serviceAssignedEmailList) && lead.serviceAssignedEmailList.length > 0);
+  renderOrderWorkflowProgress(lead);
+  var serviceSectionVisible = !PAUSE_SERVICE_FLOW || !!lead.projectHandedOver;
+  var serviceHandoverNotice = document.getElementById('serviceHandoverNotice');
+  if (serviceHandoverNotice) {
+    var showServiceHandoverNotice = PAUSE_SERVICE_FLOW && isConverted && !lead.projectHandedOver &&
+      (IS_ADMIN || IS_PROJECT || isEffectiveProjectMode());
+    serviceHandoverNotice.style.display = showServiceHandoverNotice ? "block" : "none";
+  }
   var amcBanner = document.getElementById('amcCountdownBanner');
   if (amcBanner) {
     if ((serviceSectionVisible || IS_PROJECT) && isConverted && lead.amcExpiryDate) {
@@ -2147,6 +2194,116 @@ function buildQuotationVerificationBadgeHtml(q) {
   return '<span class="svc-status-pill" style="background:#fef3c7;color:#92400e">⏳ Pending Approval (Needs Admin or Sanjeev)</span>';
 }
 
+function findQuotationForReview(quotationNo) {
+  var key = String(quotationNo || "").trim().toUpperCase();
+  var found = (PENDING_QUOTATION_APPROVALS || []).find(function(x) {
+    return x && String(x.quotationNo || "").trim().toUpperCase() === key;
+  });
+  if (!found) {
+    found = (QT_RECENT_QUOTATIONS || []).find(function(x) {
+      return x && String(x.quotationNo || "").trim().toUpperCase() === key;
+    });
+  }
+  return found || null;
+}
+
+function closeQuotationReviewModal() {
+  var modal = document.getElementById('qtReviewModal');
+  if (modal) modal.hidden = true;
+}
+
+function openQuotationReviewModal(quotationNo) {
+  var q = findQuotationForReview(quotationNo);
+  if (!q) { alert("Quotation details not loaded yet. Click Refresh and try again."); return; }
+  var modal = document.getElementById('qtReviewModal');
+  var titleEl = document.getElementById('qtReviewTitle');
+  var subEl = document.getElementById('qtReviewSubtitle');
+  var bodyEl = document.getElementById('qtReviewBody');
+  var footEl = document.getElementById('qtReviewFoot');
+  if (!modal || !bodyEl || !footEl) return;
+
+  var v = q.verification || {};
+  var isApproved = String(v.status || "").toUpperCase() === "APPROVED";
+  var isRejected = String(v.status || "").toUpperCase() === "REJECTED";
+  var selfApproved = (IS_ADMIN && v.adminApproved) || (IS_SANJEEV && v.sanjeevApproved);
+  var fmtM = function(n) { return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+
+  if (titleEl) titleEl.innerText = "📄 Review Quotation: " + (q.quotationNo || "");
+  if (subEl) subEl.innerText = (q.category || "") + (q.clientName ? (" • " + q.clientName) : "") + " • Spoke: " + (q.salesSpoke || "—") + " • Created By: " + (q.createdBy || "—");
+
+  var items = Array.isArray(q.items) ? q.items : [];
+  var rowsHtml = items.map(function(it, idx) {
+    var sno = it.sno || (idx + 1);
+    if (it.isSection) {
+      return '<tr style="background:#eef2ff;font-weight:700;color:#0f2942"><td style="text-align:center">' + esc(sno) + '</td><td colspan="6">' + esc(it.title || it.description || "") + '</td></tr>';
+    }
+    var amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
+    return '<tr>' +
+      '<td style="text-align:center;font-weight:700">' + esc(sno) + '</td>' +
+      '<td>' + (it.title ? ('<b>' + esc(it.title) + '</b><br>') : '') + '<div style="white-space:pre-line;color:#334155">' + esc(it.description || "") + '</div></td>' +
+      '<td>' + esc(it.make || "—") + '</td>' +
+      '<td style="text-align:center;font-weight:600">' + esc(it.qty) + '</td>' +
+      '<td>' + esc(it.unit || "—") + '</td>' +
+      '<td style="text-align:right;white-space:nowrap">₹' + fmtM(it.rate) + '</td>' +
+      '<td style="text-align:right;font-weight:700;white-space:nowrap">₹' + fmtM(amt) + '</td>' +
+    '</tr>';
+  }).join("");
+
+  var subTotal = Number(q.totalAmount || 0) || 0;
+  var disc = Number(q.discountAmount || 0) || 0;
+  var gstPct = Number(q.gstPct || 0) || 0;
+  var afterDisc = Math.max(0, subTotal - disc);
+  var gstAmt = gstPct > 0 ? (afterDisc * gstPct / 100) : 0;
+  var roundOff = Number(q.roundOff || 0) || 0;
+  var netTotal = (q.netTotal !== undefined && q.netTotal !== null && !isNaN(q.netTotal)) ? Number(q.netTotal) : (afterDisc + gstAmt + roundOff);
+
+  bodyEl.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;padding:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px">' +
+      '<div style="white-space:pre-line;line-height:1.45;flex:1;min-width:200px"><b>Recipient:</b>\n' + esc(q.recipientHeader || "To,\nThe Managing Director") + '</div>' +
+      '<div style="min-width:220px;font-size:12px;line-height:1.6">' +
+        '<div><b>Quotation No.:</b> ' + esc(q.quotationNo) + '</div>' +
+        '<div><b>Date:</b> ' + esc(q.quotationDate || "—") + '</div>' +
+        '<div><b>Sales Spoke:</b> ' + esc(q.salesSpoke || "—") + '</div>' +
+        '<div><b>Title:</b> ' + esc(q.quotationTitle || "—") + '</div>' +
+        '<div style="margin-top:4px">' + buildQuotationVerificationBadgeHtml(q) + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="qt-review-items-wrap">' +
+      '<table class="qt-review-table">' +
+        '<thead><tr><th style="width:48px;text-align:center">S.No</th><th>Item &amp; Specification</th><th>Make</th><th style="text-align:center">Qty</th><th>Unit</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead>' +
+        '<tbody>' + (rowsHtml || '<tr><td colspan="7" style="text-align:center;color:#64748b">No items</td></tr>') + '</tbody>' +
+      '</table>' +
+    '</div>' +
+    '<div style="margin-top:10px;padding:10px;background:#eaf1f8;border:1px solid #94a3b8;border-radius:8px;display:flex;flex-wrap:wrap;gap:14px;justify-content:flex-end;font-size:12.5px">' +
+      '<span>Sub Total: <b>₹' + fmtM(subTotal) + '</b></span>' +
+      (disc > 0 ? ('<span>Discount: <b>-₹' + fmtM(disc) + '</b></span>') : '') +
+      (gstPct > 0 ? ('<span>GST (' + esc(gstPct) + '%): <b>₹' + fmtM(gstAmt) + '</b></span>') : '') +
+      (roundOff !== 0 ? ('<span>Round Off: <b>' + (roundOff > 0 ? '+' : '') + roundOff.toFixed(2) + '</b></span>') : '') +
+      '<span style="color:#0f2942;font-size:13.5px">Net Total: <b>₹' + fmtM(netTotal) + '</b></span>' +
+    '</div>' +
+    (q.gstNote ? ('<div style="margin-top:8px;padding:6px 10px;background:#fefce8;border-left:3px solid #ca8a04;font-size:12px;font-weight:700;color:#713f12">' + esc(q.gstNote) + '</div>') : '') +
+    (q.terms ? ('<div style="margin-top:8px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:11.5px;white-space:pre-line;line-height:1.45;color:#334155"><b>Terms &amp; Conditions:</b>\n' + esc(q.terms) + '</div>') : '');
+
+  var footHtml = '';
+  if (isApproved) {
+    footHtml += (q.pdfUrl ? '<a class="svc-photo-link" href="' + esc(q.pdfUrl) + '" target="_blank" rel="noopener noreferrer">📄 Download PDF</a>' : '') +
+      '<button type="button" class="btn-soft btn-soft-green" onclick="exportApprovedQuotationPdf(\'' + esc(q.quotationNo) + '\')">🖨️ Export / Print PDF</button>';
+  }
+  if (canApproveQuotations()) {
+    if (!selfApproved || isRejected) {
+      footHtml += '<button type="button" class="btn-approve" onclick="reviewQuotationApprovalClick(\'' + esc(q.quotationNo) + '\', \'APPROVE\', true)">✅ Approve Quotation &amp; Unlock PDF</button>';
+    } else {
+      footHtml += '<button type="button" class="btn-soft btn-soft-green" disabled>✓ Approved by You</button>';
+    }
+    if (!isApproved && !isRejected) {
+      footHtml += '<button type="button" class="btn-reject" onclick="reviewQuotationApprovalClick(\'' + esc(q.quotationNo) + '\', \'REJECT\', true)">❌ Reject</button>';
+    }
+  }
+  footHtml += '<button type="button" class="btn-secondary" onclick="closeQuotationReviewModal()">Close</button>';
+  footEl.innerHTML = footHtml;
+  modal.hidden = false;
+}
+
 function renderPendingQuotationApprovals() {
   var wrap = document.getElementById('adminQuotationApprovalsWrap');
   var box = document.getElementById('adminQuotationApprovalsList');
@@ -2172,7 +2329,7 @@ function renderPendingQuotationApprovals() {
         '<div style="margin-top:4px">' + buildQuotationVerificationBadgeHtml(q) + '</div>' +
       '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-        '<button type="button" class="btn-secondary" style="min-height:32px;padding:5px 10px" onclick="exportApprovedQuotationPdf(\'' + esc(q.quotationNo) + '\')">👁️ Review Draft</button>' +
+        '<button type="button" class="btn-primary" style="min-height:32px;padding:5px 10px" onclick="openQuotationReviewModal(\'' + esc(q.quotationNo) + '\')">👁️ Read &amp; Approve</button>' +
         (selfApproved
           ? '<button type="button" class="btn-soft btn-soft-green" style="min-height:32px;padding:5px 10px" disabled>✓ You Approved</button>'
           : '<button type="button" class="btn-approve" style="min-height:32px;padding:5px 10px" onclick="reviewQuotationApprovalClick(\'' + esc(q.quotationNo) + '\', \'APPROVE\')">✅ Approve</button>') +
@@ -2182,7 +2339,7 @@ function renderPendingQuotationApprovals() {
   }).join("");
 }
 
-function reviewQuotationApprovalClick(quotationNo, action) {
+function reviewQuotationApprovalClick(quotationNo, action, fromModal) {
   if (!canApproveQuotations()) return;
   var reason = "";
   if (action === "REJECT") {
@@ -2210,6 +2367,9 @@ function reviewQuotationApprovalClick(quotationNo, action) {
     renderPendingQuotationApprovals();
     renderRecentQuotations(QT_RECENT_QUOTATIONS);
     updatePendingApprovalsBadge();
+    if (fromModal) {
+      openQuotationReviewModal(quotationNo);
+    }
     var v = res && res.savedQuotation && res.savedQuotation.verification;
     if (v && v.status === "APPROVED") {
       toast("✅ Quotation " + quotationNo + " approved & PDF unlocked for everyone!");
@@ -4714,8 +4874,8 @@ function renderAdminPurchaseView() {
         '</div>' + costLine + '</div>' +
         '<span class="svc-status-pill" style="background:' + pillBg + ';color:' + pillTx + '">' + esc(statusText) + '</span>' +
       '</div>' +
-      '<div class="form-action-row" style="margin-top:8px">' +
-        '<button type="button" class="btn-primary" onclick="selectLeadByRow(' + l.row + ')">Open Order &amp; Dispatch Items</button>' +
+      '<div class="form-action-row queue-card-actions">' +
+        '<button type="button" class="btn-primary" onclick="selectLeadByRow(' + l.row + ')">Open dispatch checklist</button>' +
         (po.quotationPdfUrl ? ('<a href="' + esc(po.quotationPdfUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="text-decoration:none">📄 View Quote PDF</a>') : '') +
       '</div>' +
     '</div>';
@@ -5215,8 +5375,8 @@ function renderAdminProjectView() {
         '</div></div>' +
         '<span class="svc-status-pill" style="background:' + pillBg + ';color:' + pillTx + '">' + esc(statusText) + '</span>' +
       '</div>' +
-      '<div class="form-action-row" style="margin-top:8px">' +
-        '<button type="button" class="btn-primary" onclick="selectLeadFromProjectPanel(' + l.row + ', \'items\')">Open Order &amp; Track Site Arrival (No Price View)</button>' +
+      '<div class="form-action-row queue-card-actions">' +
+        '<button type="button" class="btn-primary" onclick="selectLeadFromProjectPanel(' + l.row + ', \'items\')">Track site arrival</button>' +
         '<button type="button" class="btn-secondary" onclick="openAdminProjectChatForLead(' + l.row + ')">💬 Daily Project Chat (' + esc(String(l.projectDailyCount || 0)) + ')</button>' +
       '</div>' +
     '</div>';
@@ -7153,7 +7313,7 @@ function renderRecentQuotations(list) {
         } else {
           actionsHtml += '<span class="edit-view-help" style="color:#92400e;font-weight:700">🔒 PDF Locked</span>';
           if (canApproveQuotations()) {
-            actionsHtml += '<button type="button" class="btn-secondary" style="min-height:32px;padding:5px 10px" onclick="exportApprovedQuotationPdf(\'' + esc(q.quotationNo) + '\')">👁️ Review Draft</button>' +
+            actionsHtml += '<button type="button" class="btn-primary" style="min-height:32px;padding:5px 10px" onclick="openQuotationReviewModal(\'' + esc(q.quotationNo) + '\')">👁️ Read &amp; Approve</button>' +
               (selfApproved && !isRejected
                 ? '<button type="button" class="btn-soft btn-soft-green" style="min-height:32px;padding:5px 10px" disabled>✓ You Approved</button>'
                 : '<button type="button" class="btn-approve" style="min-height:32px;padding:5px 10px" onclick="reviewQuotationApprovalClick(\'' + esc(q.quotationNo) + '\', \'APPROVE\')">✅ Approve</button>') +

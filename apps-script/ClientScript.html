@@ -7139,7 +7139,7 @@ function buildLocalPrintHtml() {
       : '<th style="width:5%">Item<br>No.</th><th style="width:49%;text-align:left;padding-left:8px">Description</th><th style="width:12%">Make</th><th style="width:7%">Qty./sq-Nos</th><th style="width:7%">Unit</th><th style="width:10%;text-align:right">Rate (₹)</th>' + gstHead + '<th style="width:10%;text-align:right">Amount (₹)</th>') +
     '</tr></thead><tbody>' + rowsHtml + spacerRowHtml + '</tbody><tbody class="qt-totals-group">' + totalsHtml + '</tbody></table>' +
     '<div class="qt-footer-block">' +
-    (isMgps ? '' : '<div class="gstbar">' + esc(document.getElementById('qtGstNote').value) + '</div>') +
+    (isMgps || !document.getElementById('qtGstNote').value.trim() ? '' : '<div class="gstbar">' + esc(document.getElementById('qtGstNote').value.trim()) + '</div>') +
     '<div class="terms"><b style="color:#0f2942;font-size:10.5px">Terms &amp; Conditions:</b>\n' + termsHtml + '</div>' +
     '<table class="bank-tbl"><tr><td style="width:56%;vertical-align:top;font-size:10px;font-weight:600;line-height:1.5;background:#f8fafc;padding:8px 10px;color:#1e293b"><b style="color:#0f2942;font-size:10.5px">Company\'s Bank Detail:</b><br>Bank Name : ICICI Bank<br>Beneficiary Name : MEDGENZ INDIA PRIVATE LIMITED<br>Account No : 539305000064<br>IFSC Code : ICIC0005393<br>Branch Name : Plot No.29, Dwarka Sec-3, Delhi-110075</td>' +
     '<td style="width:44%;text-align:center;vertical-align:middle;padding:8px 10px;background:#ffffff"><div style="font-weight:700;margin-bottom:4px">For Medgenz India Pvt Ltd</div><img src="' + esc(sigUrl) + '" alt="Authorized Signatory" style="height:58px;width:auto;display:inline-block;background:transparent"><div style="font-weight:700;margin-top:3px">Authorized Signatory</div></td></tr></table></div>' +
@@ -7363,7 +7363,7 @@ function editSavedQuotation(idx) {
   }
   document.getElementById('qtRecipientHeader').value = q.recipientHeader || "To,\nThe Managing Director";
   document.getElementById('qtClientNameLink').value = q.clientName || "";
-  document.getElementById('qtGstNote').value = q.gstNote || "GST and Transport Extra";
+  document.getElementById('qtGstNote').value = q.gstNote == null ? "" : q.gstNote;
   document.getElementById('qtTerms').value = q.terms || (q.category === "MGPS" ? (QT_DEFAULT_MGPS_TERMS || QT_DEFAULT_MOT_TERMS) : QT_DEFAULT_MOT_TERMS);
   autoSizeTextarea(document.getElementById('qtRecipientHeader'));
   autoSizeTextarea(document.getElementById('qtTerms'));

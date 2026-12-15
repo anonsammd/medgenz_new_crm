@@ -191,15 +191,6 @@
           <div class="stat-grid" id="detStats"></div>
           <div id="amcCountdownBanner" class="amc-banner" style="display:none"></div>
         </div>
-        <div class="card" id="followupStatusCard">
-          <label for="detFollowupStatus">📌 Follow-up Status:</label>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <select id="detFollowupStatus" onchange="saveLeadFollowupStatus()" style="flex:1;min-width:220px">
-              <option value="">-- Select Follow-up Status --</option>
-            </select>
-            <span id="followupStatusSaveState" class="edit-view-help" role="status" aria-live="polite"></span>
-          </div>
-        </div>
         <div id="orderWorkflowProgress" class="order-workflow-progress" style="display:none" aria-label="Order progress"></div>
         <div id="deptAlertBanner" class="sla-admin-query-alert" style="display:none"></div>
         <div id="orderSlaBanner" class="sla-banner-wrap" style="display:none"></div>
@@ -380,6 +371,16 @@
           <div class="edit-lock-notice" id="editLockNotice" style="display:none">
             <span>Lead details are locked after creation. Request changes from an admin.</span>
             <button type="button" class="btn-secondary" onclick="openEditRequestForm()">Request Edit</button>
+          </div>
+          <div id="followupStatusCard" style="margin:0 0 12px;padding:10px 12px;border:1px solid #f2c51a;border-left:4px solid #d9ad00;border-radius:9px;background:#fffbea">
+            <label for="detFollowupStatus">📌 Follow-up Status:</label>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <select id="detFollowupStatus" onchange="saveLeadFollowupStatus()" style="flex:1;min-width:220px">
+                <option value="">-- Select Follow-up Status --</option>
+              </select>
+              <span id="followupStatusSaveState" class="edit-view-help" role="status" aria-live="polite"></span>
+            </div>
+            <small class="edit-view-help" style="display:block;margin-top:4px">Sales users with access to this lead can update this status directly. Other lead details remain locked.</small>
           </div>
           <div class="grid-3">
             <div><label for="detPhone">Contact Number (WhatsApp):</label><input type="tel" id="detPhone"

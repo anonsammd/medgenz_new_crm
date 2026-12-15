@@ -3001,6 +3001,7 @@ function escQuotationHtml_(s) {
 }
 
 function getDefaultQuotationTitle_(cat) {
+  if (cat === "All Products") return "Quotation - All Products";
   if (cat === "MGPS") return "Quotation - Medical Gas Pipeline System";
   if (cat === "CSSD") return "Quotation - CSSD Equipment";
   if (cat === "Hospital Furniture") return "Quotation - Hospital Furniture";
@@ -3276,7 +3277,7 @@ function generateQuotationCRM(payload) {
   var netTotal = afterDiscount + gstAmount + roundOff;
   var totalAmount = subTotal;
   var category = (payload && payload.category ? String(payload.category) : "Modular OT").trim();
-  if (QUOTATION_CATEGORIES.indexOf(category) === -1) {
+  if (category !== "All Products" && QUOTATION_CATEGORIES.indexOf(category) === -1) {
     category = "Modular OT";
   }
   var defaultTitle = getDefaultQuotationTitle_(category);

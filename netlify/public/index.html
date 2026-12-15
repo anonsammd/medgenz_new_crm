@@ -4549,15 +4549,6 @@
           <div class="stat-grid" id="detStats"></div>
           <div id="amcCountdownBanner" class="amc-banner" style="display:none"></div>
         </div>
-        <div class="card" id="followupStatusCard">
-          <label for="detFollowupStatus">📌 Follow-up Status:</label>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <select id="detFollowupStatus" onchange="saveLeadFollowupStatus()" style="flex:1;min-width:220px">
-              <option value="">-- Select Follow-up Status --</option>
-            </select>
-            <span id="followupStatusSaveState" class="edit-view-help" role="status" aria-live="polite"></span>
-          </div>
-        </div>
         <div id="orderWorkflowProgress" class="order-workflow-progress" style="display:none" aria-label="Order progress"></div>
         <div id="deptAlertBanner" class="sla-admin-query-alert" style="display:none"></div>
         <div id="orderSlaBanner" class="sla-banner-wrap" style="display:none"></div>
@@ -4738,6 +4729,16 @@
           <div class="edit-lock-notice" id="editLockNotice" style="display:none">
             <span>Lead details are locked after creation. Request changes from an admin.</span>
             <button type="button" class="btn-secondary" onclick="openEditRequestForm()">Request Edit</button>
+          </div>
+          <div id="followupStatusCard" style="margin:0 0 12px;padding:10px 12px;border:1px solid #f2c51a;border-left:4px solid #d9ad00;border-radius:9px;background:#fffbea">
+            <label for="detFollowupStatus">📌 Follow-up Status:</label>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <select id="detFollowupStatus" onchange="saveLeadFollowupStatus()" style="flex:1;min-width:220px">
+                <option value="">-- Select Follow-up Status --</option>
+              </select>
+              <span id="followupStatusSaveState" class="edit-view-help" role="status" aria-live="polite"></span>
+            </div>
+            <small class="edit-view-help" style="display:block;margin-top:4px">Sales users with access to this lead can update this status directly. Other lead details remain locked.</small>
           </div>
           <div class="grid-3">
             <div><label for="detPhone">Contact Number (WhatsApp):</label><input type="tel" id="detPhone"
@@ -5414,7 +5415,8 @@
             <div>
               <label for="qtCategory">Product Category:</label>
               <select id="qtCategory" onchange="onQuotationCategoryChange()">
-                <option value="Modular OT">Modular OT</option>
+                <option value="All Products">All Products</option>
+                <option value="Modular OT" selected>Modular OT</option>
                 <option value="MGPS">MGPS</option>
                 <option value="CSSD">CSSD</option>
                 <option value="Hospital Furniture">Hospital Furniture</option>
@@ -5498,7 +5500,7 @@
           </div>
 
           <div class="grid-2" style="margin-top:10px">
-            <div><label for="qtGstNote">GST &amp; Transport Note:</label><input type="text" id="qtGstNote" value="GST and Transport Extra"></div>
+            <div><label for="qtGstNote">GST &amp; Transport Note:</label><input type="text" id="qtGstNote"></div>
             <div><label for="qtClientNameLink">Linked Client / Hospital Name:</label><input type="text" id="qtClientNameLink" placeholder="Client or Hospital name"></div>
           </div>
           <label for="qtTerms">Terms &amp; Conditions:</label>
@@ -11896,6 +11898,7 @@ var QT_DEFAULT_CSSD_FALLBACK = [
 ];
 
 function getDefaultQuotationTitle(cat) {
+  if (cat === "All Products") return "Quotation - All Products";
   if (cat === "MGPS") return "Quotation - Medical Gas Pipeline System";
   if (cat === "CSSD") return "Quotation - CSSD Equipment";
   if (cat === "Hospital Furniture") return "Quotation - Hospital Furniture";
@@ -12127,6 +12130,14 @@ function onQuotationCategoryChange() {
   if (srchEl) srchEl.value = "";
   toggleMotCalculatorVisibility();
   refreshQuotationProductPicker();
+  if (cat === "All Products") {
+    QT_SUBMIT_REQ_ID = "";
+    QT_ITEMS = [];
+    var selAll = document.getElementById('qtSelectAllCb');
+    if (selAll) selAll.checked = false;
+    renderQuotationItems();
+    return;
+  }
   loadAllCategoryProducts();
 }
 
@@ -12214,13 +12225,15 @@ function applyMotCalculatorToQuotation() {
 
 function refreshQuotationProductPicker() {
   var cat = document.getElementById('qtCategory').value;
+  var isAllCats = cat === "All Products";
   var searchEl = document.getElementById('qtProductSearch');
   var q = searchEl ? searchEl.value.toLowerCase().trim() : "";
   var picker = document.getElementById('qtProductPicker');
   var list = QT_CATALOG.filter(function(p) {
-    if (!p.active || p.category !== cat || p.isSection) return false;
+    if (!p.active || p.isSection) return false;
+    if (!isAllCats && p.category !== cat) return false;
     if (!q) return true;
-    return ((p.sno || "") + " " + (p.title || "") + " " + (p.description || "") + " " + (p.make || "")).toLowerCase().indexOf(q) !== -1;
+    return ((p.category || "") + " " + (p.sno || "") + " " + (p.title || "") + " " + (p.description || "") + " " + (p.make || "")).toLowerCase().indexOf(q) !== -1;
   });
   if (list.length === 0) {
     picker.innerHTML = '<option value="">-- No matching products in ' + esc(cat) + ' --</option>';
@@ -12229,7 +12242,8 @@ function refreshQuotationProductPicker() {
   }
   picker.innerHTML = list.map(function(p) {
     var rawTitle = p.title || p.description || "";
-    var label = (p.sno ? (p.sno + ". ") : "") + (rawTitle.length > 110 ? (rawTitle.substring(0, 107) + "...") : rawTitle);
+    var prefix = isAllCats && p.category ? ("[" + p.category + "] ") : "";
+    var label = prefix + (p.sno ? (p.sno + ". ") : "") + (rawTitle.length > 110 ? (rawTitle.substring(0, 107) + "...") : rawTitle);
     return '<option value="' + esc(p.id) + '">' + esc(label) + ' (₹' + Number(p.rate || 0).toLocaleString('en-IN') + ')</option>';
   }).join("");
   syncEnterpriseSelect('qtProductPicker');
@@ -12276,6 +12290,14 @@ function renumberQuotationItems(forceAuto) {
 function loadAllCategoryProducts() {
   QT_SUBMIT_REQ_ID = "";
   var cat = document.getElementById('qtCategory').value;
+  var selAll = document.getElementById('qtSelectAllCb');
+  if (cat === "All Products") {
+    QT_ITEMS = [];
+    if (selAll) selAll.checked = false;
+    renderQuotationItems();
+    toast("All Products loaded in the dropdown — choose items and click + Add.");
+    return;
+  }
   QT_ITEMS = QT_CATALOG.filter(function(p) { return p.active && p.category === cat; }).map(function(p) {
     return {
       selected: false,
@@ -12292,7 +12314,6 @@ function loadAllCategoryProducts() {
     };
   });
   renumberQuotationItems(true);
-  var selAll = document.getElementById('qtSelectAllCb');
   if (selAll) selAll.checked = false;
   renderQuotationItems();
 }
@@ -12825,7 +12846,7 @@ function buildLocalPrintHtml() {
       : '<th style="width:5%">Item<br>No.</th><th style="width:49%;text-align:left;padding-left:8px">Description</th><th style="width:12%">Make</th><th style="width:7%">Qty./sq-Nos</th><th style="width:7%">Unit</th><th style="width:10%;text-align:right">Rate (₹)</th>' + gstHead + '<th style="width:10%;text-align:right">Amount (₹)</th>') +
     '</tr></thead><tbody>' + rowsHtml + spacerRowHtml + '</tbody><tbody class="qt-totals-group">' + totalsHtml + '</tbody></table>' +
     '<div class="qt-footer-block">' +
-    (isMgps ? '' : '<div class="gstbar">' + esc(document.getElementById('qtGstNote').value) + '</div>') +
+    (isMgps || !document.getElementById('qtGstNote').value.trim() ? '' : '<div class="gstbar">' + esc(document.getElementById('qtGstNote').value.trim()) + '</div>') +
     '<div class="terms"><b style="color:#0f2942;font-size:10.5px">Terms &amp; Conditions:</b>\n' + termsHtml + '</div>' +
     '<table class="bank-tbl"><tr><td style="width:56%;vertical-align:top;font-size:10px;font-weight:600;line-height:1.5;background:#f8fafc;padding:8px 10px;color:#1e293b"><b style="color:#0f2942;font-size:10.5px">Company\'s Bank Detail:</b><br>Bank Name : ICICI Bank<br>Beneficiary Name : MEDGENZ INDIA PRIVATE LIMITED<br>Account No : 539305000064<br>IFSC Code : ICIC0005393<br>Branch Name : Plot No.29, Dwarka Sec-3, Delhi-110075</td>' +
     '<td style="width:44%;text-align:center;vertical-align:middle;padding:8px 10px;background:#ffffff"><div style="font-weight:700;margin-bottom:4px">For Medgenz India Pvt Ltd</div><img src="' + esc(sigUrl) + '" alt="Authorized Signatory" style="height:58px;width:auto;display:inline-block;background:transparent"><div style="font-weight:700;margin-top:3px">Authorized Signatory</div></td></tr></table></div>' +
@@ -13049,7 +13070,7 @@ function editSavedQuotation(idx, cloneAsNew) {
   }
   document.getElementById('qtRecipientHeader').value = q.recipientHeader || "To,\nThe Managing Director";
   document.getElementById('qtClientNameLink').value = q.clientName || "";
-  document.getElementById('qtGstNote').value = q.gstNote || "GST and Transport Extra";
+  document.getElementById('qtGstNote').value = q.gstNote == null ? "" : q.gstNote;
   document.getElementById('qtTerms').value = q.terms || (q.category === "MGPS" ? (QT_DEFAULT_MGPS_TERMS || QT_DEFAULT_MOT_TERMS) : QT_DEFAULT_MOT_TERMS);
   autoSizeTextarea(document.getElementById('qtRecipientHeader'));
   autoSizeTextarea(document.getElementById('qtTerms'));

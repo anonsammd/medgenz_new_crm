@@ -6266,6 +6266,7 @@ var QT_DEFAULT_CSSD_FALLBACK = [
 ];
 
 function getDefaultQuotationTitle(cat) {
+  if (cat === "All Products") return "Quotation - All Products";
   if (cat === "MGPS") return "Quotation - Medical Gas Pipeline System";
   if (cat === "CSSD") return "Quotation - CSSD Equipment";
   if (cat === "Hospital Furniture") return "Quotation - Hospital Furniture";
@@ -6497,6 +6498,14 @@ function onQuotationCategoryChange() {
   if (srchEl) srchEl.value = "";
   toggleMotCalculatorVisibility();
   refreshQuotationProductPicker();
+  if (cat === "All Products") {
+    QT_SUBMIT_REQ_ID = "";
+    QT_ITEMS = [];
+    var selAll = document.getElementById('qtSelectAllCb');
+    if (selAll) selAll.checked = false;
+    renderQuotationItems();
+    return;
+  }
   loadAllCategoryProducts();
 }
 
@@ -6584,13 +6593,15 @@ function applyMotCalculatorToQuotation() {
 
 function refreshQuotationProductPicker() {
   var cat = document.getElementById('qtCategory').value;
+  var isAllCats = cat === "All Products";
   var searchEl = document.getElementById('qtProductSearch');
   var q = searchEl ? searchEl.value.toLowerCase().trim() : "";
   var picker = document.getElementById('qtProductPicker');
   var list = QT_CATALOG.filter(function(p) {
-    if (!p.active || p.category !== cat || p.isSection) return false;
+    if (!p.active || p.isSection) return false;
+    if (!isAllCats && p.category !== cat) return false;
     if (!q) return true;
-    return ((p.sno || "") + " " + (p.title || "") + " " + (p.description || "") + " " + (p.make || "")).toLowerCase().indexOf(q) !== -1;
+    return ((p.category || "") + " " + (p.sno || "") + " " + (p.title || "") + " " + (p.description || "") + " " + (p.make || "")).toLowerCase().indexOf(q) !== -1;
   });
   if (list.length === 0) {
     picker.innerHTML = '<option value="">-- No matching products in ' + esc(cat) + ' --</option>';
@@ -6599,7 +6610,8 @@ function refreshQuotationProductPicker() {
   }
   picker.innerHTML = list.map(function(p) {
     var rawTitle = p.title || p.description || "";
-    var label = (p.sno ? (p.sno + ". ") : "") + (rawTitle.length > 110 ? (rawTitle.substring(0, 107) + "...") : rawTitle);
+    var prefix = isAllCats && p.category ? ("[" + p.category + "] ") : "";
+    var label = prefix + (p.sno ? (p.sno + ". ") : "") + (rawTitle.length > 110 ? (rawTitle.substring(0, 107) + "...") : rawTitle);
     return '<option value="' + esc(p.id) + '">' + esc(label) + ' (₹' + Number(p.rate || 0).toLocaleString('en-IN') + ')</option>';
   }).join("");
   syncEnterpriseSelect('qtProductPicker');
@@ -6646,6 +6658,14 @@ function renumberQuotationItems(forceAuto) {
 function loadAllCategoryProducts() {
   QT_SUBMIT_REQ_ID = "";
   var cat = document.getElementById('qtCategory').value;
+  var selAll = document.getElementById('qtSelectAllCb');
+  if (cat === "All Products") {
+    QT_ITEMS = [];
+    if (selAll) selAll.checked = false;
+    renderQuotationItems();
+    toast("All Products loaded in the dropdown — choose items and click + Add.");
+    return;
+  }
   QT_ITEMS = QT_CATALOG.filter(function(p) { return p.active && p.category === cat; }).map(function(p) {
     return {
       selected: false,
@@ -6662,7 +6682,6 @@ function loadAllCategoryProducts() {
     };
   });
   renumberQuotationItems(true);
-  var selAll = document.getElementById('qtSelectAllCb');
   if (selAll) selAll.checked = false;
   renderQuotationItems();
 }

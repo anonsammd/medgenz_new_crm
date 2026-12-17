@@ -2770,14 +2770,20 @@ function getPendingQuotationVerifications_(ss) {
   var qLastRow = qSheet.getLastRow();
   if (qLastRow < 2) return [];
   var numCols = Math.min(qSheet.getMaxColumns(), QUOTATIONS_HEADERS.length);
-  var startQRow = Math.max(2, qLastRow - 199);
-  var qRowCount = qLastRow - startQRow + 1;
-  var qRows = safeGetRange_(qSheet, startQRow, 1, qRowCount, numCols, "pending quotations").getDisplayValues();
+  var qRowCount = qLastRow - 1;
+  var quotationNos = safeGetRange_(qSheet, 2, 1, qRowCount, 1, "pending quotation numbers").getDisplayValues();
+  var statusRows = safeGetRange_(qSheet, 2, 13, qRowCount, 3, "pending quotation status").getDisplayValues();
   var pending = [];
-  for (var i = qRows.length - 1; i >= 0; i--) {
-    var qr = qRows[i];
-    if (!qr[0]) continue;
-    var mapped = mapQuotationSheetRow_(qr, startQRow + i);
+  for (var i = statusRows.length - 1; i >= 0; i--) {
+    var statusRow = statusRows[i];
+    if (!quotationNos[i][0]) continue;
+    var metaObj = {};
+    try { metaObj = statusRow[2] ? JSON.parse(statusRow[2]) : {}; } catch (e) { metaObj = {}; }
+    var verification = normalizeQuotationVerification_(metaObj, statusRow[0]);
+    if (!verification || verification.status !== "PENDING") continue;
+    var rowNumber = i + 2;
+    var qr = safeGetRange_(qSheet, rowNumber, 1, 1, numCols, "pending quotation details").getDisplayValues()[0];
+    var mapped = mapQuotationSheetRow_(qr, rowNumber);
     if (mapped.verification && mapped.verification.status === "PENDING") {
       delete mapped.metaObj;
       pending.push(mapped);
@@ -3000,6 +3006,45 @@ function escQuotationHtml_(s) {
     .replace(/"/g, "&quot;");
 }
 
+function quotationAmountInWords_(amount) {
+  var numericAmount = Number(amount);
+  var totalPaise = Math.round((Math.abs(numericAmount) + Number.EPSILON) * 100);
+  if (!isFinite(totalPaise) || Math.floor(totalPaise) !== totalPaise || totalPaise > 9007199254740991) {
+    throw new Error("Quotation total must be a safely representable amount.");
+  }
+  var smallNumbers = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+  var tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  function underThousand(value) {
+    var words = [];
+    if (value >= 100) {
+      words.push(smallNumbers[Math.floor(value / 100)] + " Hundred");
+      value %= 100;
+    }
+    if (value >= 20) {
+      words.push(tens[Math.floor(value / 10)] + (value % 10 ? " " + smallNumbers[value % 10] : ""));
+    } else if (value > 0 || words.length === 0) {
+      words.push(smallNumbers[value]);
+    }
+    return words.join(" ");
+  }
+  function indianNumber(value) {
+    if (value < 1000) return underThousand(value);
+    var scales = [[100000000000, "Kharab"], [1000000000, "Arab"], [10000000, "Crore"], [100000, "Lakh"], [1000, "Thousand"]];
+    for (var i = 0; i < scales.length; i++) {
+      if (value >= scales[i][0]) {
+        return underThousand(Math.floor(value / scales[i][0])) + " " + scales[i][1] +
+          (value % scales[i][0] ? " " + indianNumber(value % scales[i][0]) : "");
+      }
+    }
+    return underThousand(value);
+  }
+  var rupees = Math.floor(totalPaise / 100);
+  var paise = totalPaise % 100;
+  var words = (numericAmount < 0 && totalPaise ? "Minus " : "") + "Rupees " + indianNumber(rupees);
+  if (paise) words += " and " + underThousand(paise) + " Paise";
+  return words + " Only";
+}
+
 function getDefaultQuotationTitle_(cat) {
   if (cat === "All Products") return "Quotation - All Products";
   if (cat === "MGPS") return "Quotation - Medical Gas Pipeline System";
@@ -3095,6 +3140,9 @@ function buildQuotationPdfHtml_(q) {
   var gstAmt = gstByRate.reduce(function(total, tax) { return total + tax.amount; }, 0);
   var roundOff = Number(q.roundOff || 0) || 0;
   var netTotal = afterDiscount + gstAmt + roundOff;
+  if (q.netTotal !== undefined && q.netTotal !== null && isFinite(Number(q.netTotal))) {
+    netTotal = Number(q.netTotal);
+  }
   var totalColumnsBeforeLabel = hasItemGst ? 6 : 5;
   var hasBreakdown = (discountAmount > 0 || gstByRate.length > 0 || roundOff !== 0);
 
@@ -3114,6 +3162,7 @@ function buildQuotationPdfHtml_(q) {
   } else {
     totalsHtml = '<tr class="total-net"><td colspan="' + (hasItemGst ? 7 : 6) + '" style="text-align:right">Total (₹)</td><td class="num">' + fmtMoney(subTotal) + '</td></tr>';
   }
+  var amountInWordsHtml = '<div style="margin-top:5px;padding:5px 8px;border:1px solid #cbd5e1;background:#f8fafc;font-size:10px;font-weight:bold;color:#0f2942"><b>Amount in Words:</b> ' + escQuotationHtml_(quotationAmountInWords_(netTotal)) + '</div>';
 
   var termsText = q.terms || (isMgps ? DEFAULT_MGPS_TERMS : DEFAULT_QUOTATION_TERMS);
   var termsLines = String(termsText || "").split(/\r?\n/).map(function(l) {
@@ -3192,6 +3241,7 @@ function buildQuotationPdfHtml_(q) {
         : '<th style="width:5%">Item<br>No.</th><th style="width:49%;text-align:left;padding-left:8px">Description</th><th style="width:12%">Make</th><th style="width:7%">Qty./sq-Nos</th><th style="width:7%">Unit</th><th style="width:10%;text-align:right">Rate (₹)</th>' + gstHead + '<th style="width:10%;text-align:right">Amount (₹)</th>') +
     '</tr></thead><tbody>' + rowsHtml + spacerRowHtml + '</tbody><tbody class="qt-totals-group">' + totalsHtml + '</tbody></table>' +
     '<div class="qt-footer-block">' +
+    amountInWordsHtml +
     (isMgps || !String(q.gstNote || "").trim() ? '' : '<div class="gstbar">' + escQuotationHtml_(String(q.gstNote).trim()) + '</div>') +
     '<div class="terms"><b style="color:#0f2942;font-size:10.5px">Terms &amp; Conditions:</b>\n' + termsBodyHtml + '</div>' +
     '<table class="bank-tbl"><tr>' +

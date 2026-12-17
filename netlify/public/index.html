@@ -5497,6 +5497,7 @@
               <div><label for="qtRoundOffInput">Round Off (+/-) <span class="edit-view-help">(Optional manual)</span>:</label><input type="number" id="qtRoundOffInput" step="any" placeholder="0.00" oninput="updateQuotationGrandTotal()"></div>
             </div>
             <div id="qtTotalsSummaryLine" class="mot-calc-summary" style="margin-top:8px"></div>
+            <div id="qtAmountInWords" class="edit-view-help" style="margin-top:6px;font-weight:700;color:#0f2942"></div>
           </div>
 
           <div class="grid-2" style="margin-top:10px">
@@ -5631,7 +5632,7 @@ window.__MEDGENZ_API_ENDPOINT__ = "/.netlify/functions/crm";
 })();
 </script>
   <script>
-    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SANJEEV = false, IS_SERVICE = false, IS_PURCHASE = false, IS_PROJECT = false, ADMIN_PROJECT_MODE = false, SALES_DASHBOARD_MODE = false, PAUSE_SERVICE_FLOW = false, ALLOWED_TABS = [], SIDEBAR_QUEUE_MODE = "PURCHASE", ROLE_DASH_TAB = "", PURCHASE_FILTER = "ALL", PROJECT_FILTER = "ALL", PROJECT_DETAIL_TAB = "items", ADMIN_PRJ_UPDATES_FEED = [], ADMIN_PRJ_UNSEEN_COUNT = 0, PRJ_CHAT_CACHE = {}, DEPT_CHAT_CURRENT_DEPT = "PURCHASE", DEPT_UNREAD_ALERTS = 0, DEPT_CHAT_CACHE = {}, PURCHASE_USERS = [], PROJECT_USERS = [], DISPATCHING_ITEM_KEYS = {}, ARRIVING_ITEM_KEYS = {}, PUR_DRAFT_INPUTS = {}, PUR_DRAFT_FILES = {}, PRJ_DRAFT_INPUTS = {}, PUR_EDIT_TARGET = null, PRJ_EDIT_TARGET = null, IS_SUBMITTING_PUR_EDIT = false, IS_SUBMITTING_PRJ_EDIT = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {}, PENDING_QUOTATION_APPROVALS = [];
+    var ALL_LEADS = [], SELECTED_LEAD = null, IS_ADMIN = false, IS_SANJEEV = false, IS_SERVICE = false, IS_PURCHASE = false, IS_PROJECT = false, ADMIN_PROJECT_MODE = false, SALES_DASHBOARD_MODE = false, PAUSE_SERVICE_FLOW = false, ALLOWED_TABS = [], SIDEBAR_QUEUE_MODE = "PURCHASE", ROLE_DASH_TAB = "", PURCHASE_FILTER = "ALL", PROJECT_FILTER = "ALL", PROJECT_DETAIL_TAB = "items", ADMIN_PRJ_UPDATES_FEED = [], ADMIN_PRJ_UNSEEN_COUNT = 0, PRJ_CHAT_CACHE = {}, DEPT_CHAT_CURRENT_DEPT = "PURCHASE", DEPT_UNREAD_ALERTS = 0, DEPT_CHAT_CACHE = {}, PURCHASE_USERS = [], PROJECT_USERS = [], DISPATCHING_ITEM_KEYS = {}, ARRIVING_ITEM_KEYS = {}, PUR_DRAFT_INPUTS = {}, PUR_DRAFT_FILES = {}, PRJ_DRAFT_INPUTS = {}, PUR_EDIT_TARGET = null, PRJ_EDIT_TARGET = null, IS_SUBMITTING_PUR_EDIT = false, IS_SUBMITTING_PRJ_EDIT = false, CURRENT_USER_EMAIL = "", CURRENT_SESSION_TOKEN = "", CURRENT_USER_NAME = "", TEAM_PHONE_NUMBERS = {}, FU_FILTER = "ALL", SCOPE_OPTIONS = [], UNIT_OPTIONS = [], FOLLOWUP_STATUS_OPTIONS = [], SERVICE_WORK_CATEGORIES = [], SERVICE_STATUS_OPTIONS = [], SERVICE_USERS = [], ALL_USERS = [], HAS_MAP_COL = false, SEARCHABLE_SELECTS = {}, PENDING_QUOTATION_APPROVALS = [], PENDING_QUOTATION_APPROVALS_LOAD_MESSAGE = "";
     var ALL_PERMISSION_TAB_KEYS = ["sla_alerts", "purchase", "projects", "service", "users", "dashboard", "edits", "sales_person", "all_leads"];
     var PERMISSION_TAB_LABELS = {
       sla_alerts: "SLA Alerts",
@@ -6822,6 +6823,7 @@ function applyCRMData(res, keepRow, opts) {
   }
   if (IS_ADMIN || hasTabPermission('edits') || IS_SANJEEV) {
     if (Array.isArray(res.pendingQuotations)) {
+      PENDING_QUOTATION_APPROVALS_LOAD_MESSAGE = "";
       PENDING_QUOTATION_APPROVALS = res.pendingQuotations;
       renderPendingQuotationApprovals();
     }
@@ -7915,15 +7917,23 @@ function loadAdminEditRequests() {
     renderAdminEditRequests([]);
   }
   if (canApproveQuotations()) {
+    PENDING_QUOTATION_APPROVALS_LOAD_MESSAGE = "Loading pending quotation approvals...";
+    renderPendingQuotationApprovals();
     runAppsScriptAsync('getPendingQuotationApprovalsCRM', {
       userEmail: CURRENT_USER_EMAIL,
       userPin: CURRENT_SESSION_TOKEN
     }).then(function(res) {
       PENDING_QUOTATION_APPROVALS = (res && Array.isArray(res.pendingQuotations)) ? res.pendingQuotations : [];
+      PENDING_QUOTATION_APPROVALS_LOAD_MESSAGE = "";
       renderPendingQuotationApprovals();
       updatePendingApprovalsBadge();
-    }).catch(function() { });
+    }).catch(function(err) {
+      PENDING_QUOTATION_APPROVALS_LOAD_MESSAGE = "Could not load pending quotation approvals: " +
+        (err && err.message ? err.message : "Please check your connection and try again.");
+      renderPendingQuotationApprovals();
+    });
   } else {
+    PENDING_QUOTATION_APPROVALS_LOAD_MESSAGE = "";
     renderPendingQuotationApprovals();
   }
 }
@@ -8058,6 +8068,7 @@ function openQuotationReviewModal(quotationNo) {
       (roundOff !== 0 ? ('<span>Round Off: <b>' + (roundOff > 0 ? '+' : '') + roundOff.toFixed(2) + '</b></span>') : '') +
       '<span style="color:#0f2942;font-size:13.5px">Net Total: <b>₹' + fmtM(netTotal) + '</b></span>' +
     '</div>' +
+    '<div style="margin-top:6px;font-size:12px;font-weight:700;color:#0f2942"><b>Amount in Words:</b> ' + esc(quotationAmountInWords(netTotal)) + '</div>' +
     (q.gstNote ? ('<div style="margin-top:8px;padding:6px 10px;background:#fefce8;border-left:3px solid #ca8a04;font-size:12px;font-weight:700;color:#713f12">' + esc(q.gstNote) + '</div>') : '') +
     (q.terms ? ('<div style="margin-top:8px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:11.5px;white-space:pre-line;line-height:1.45;color:#334155"><b>Terms &amp; Conditions:</b>\n' + esc(q.terms) + '</div>') : '');
 
@@ -8094,11 +8105,14 @@ function renderPendingQuotationApprovals() {
   }
   wrap.hidden = false;
   var list = Array.isArray(PENDING_QUOTATION_APPROVALS) ? PENDING_QUOTATION_APPROVALS : [];
+  var loadMessageHtml = PENDING_QUOTATION_APPROVALS_LOAD_MESSAGE
+    ? '<div class="empty-hist" style="color:' + (PENDING_QUOTATION_APPROVALS_LOAD_MESSAGE.indexOf("Could not load") === 0 ? "#b02a37" : "#64748b") + '">' + esc(PENDING_QUOTATION_APPROVALS_LOAD_MESSAGE) + '</div>'
+    : "";
   if (!list.length) {
-    box.innerHTML = '<div class="empty-hist">No quotations pending verification.</div>';
+    box.innerHTML = loadMessageHtml || '<div class="empty-hist">No quotations pending verification.</div>';
     return;
   }
-  box.innerHTML = list.map(function(q) {
+  box.innerHTML = loadMessageHtml + list.map(function(q) {
     var v = q.verification || {};
     var selfApproved = (IS_ADMIN && v.adminApproved) || (IS_SANJEEV && v.sanjeevApproved);
     var displayAmt = (q.netTotal !== undefined && q.netTotal !== null && !isNaN(q.netTotal)) ? q.netTotal : q.totalAmount;
@@ -8137,6 +8151,7 @@ function reviewQuotationApprovalClick(quotationNo, action, fromModal) {
     reason: reason
   }).then(function(res) {
     if (res && Array.isArray(res.pendingQuotations)) {
+      PENDING_QUOTATION_APPROVALS_LOAD_MESSAGE = "";
       PENDING_QUOTATION_APPROVALS = res.pendingQuotations;
     }
     if (res && res.nextCounter) {
@@ -12614,6 +12629,45 @@ function getQuotationGstBreakdown(items) {
   }).sort(function(a, b) { return a.pct - b.pct; });
 }
 
+function quotationAmountInWords(amount) {
+  var numericAmount = Number(amount);
+  var totalPaise = Math.round((Math.abs(numericAmount) + Number.EPSILON) * 100);
+  if (!isFinite(totalPaise) || Math.floor(totalPaise) !== totalPaise || totalPaise > 9007199254740991) {
+    throw new Error("Quotation total must be a safely representable amount.");
+  }
+  var smallNumbers = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+  var tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  function underThousand(value) {
+    var words = [];
+    if (value >= 100) {
+      words.push(smallNumbers[Math.floor(value / 100)] + " Hundred");
+      value %= 100;
+    }
+    if (value >= 20) {
+      words.push(tens[Math.floor(value / 10)] + (value % 10 ? " " + smallNumbers[value % 10] : ""));
+    } else if (value > 0 || words.length === 0) {
+      words.push(smallNumbers[value]);
+    }
+    return words.join(" ");
+  }
+  function indianNumber(value) {
+    if (value < 1000) return underThousand(value);
+    var scales = [[100000000000, "Kharab"], [1000000000, "Arab"], [10000000, "Crore"], [100000, "Lakh"], [1000, "Thousand"]];
+    for (var i = 0; i < scales.length; i++) {
+      if (value >= scales[i][0]) {
+        return underThousand(Math.floor(value / scales[i][0])) + " " + scales[i][1] +
+          (value % scales[i][0] ? " " + indianNumber(value % scales[i][0]) : "");
+      }
+    }
+    return underThousand(value);
+  }
+  var rupees = Math.floor(totalPaise / 100);
+  var paise = totalPaise % 100;
+  var words = (numericAmount < 0 && totalPaise ? "Minus " : "") + "Rupees " + indianNumber(rupees);
+  if (paise) words += " and " + underThousand(paise) + " Paise";
+  return words + " Only";
+}
+
 function computeQuotationTotals() {
   var subTotal = QT_ITEMS.reduce(function(acc, it) {
     if (it.isSection) return acc;
@@ -12655,6 +12709,8 @@ function updateQuotationGrandTotal() {
     chips.push('<span class="mot-stat-chip" style="background:#fff8dc;border-color:#f0d778">Net Total: <b>₹' + fmtM(t.netTotal) + '</b></span>');
     sumEl.innerHTML = chips.join("");
   }
+  var wordsEl = document.getElementById('qtAmountInWords');
+  if (wordsEl) wordsEl.textContent = "Amount in Words: " + quotationAmountInWords(t.netTotal);
 }
 
 function renderQuotationItems() {
@@ -12783,6 +12839,7 @@ function buildLocalPrintHtml() {
   } else {
     totalsHtml = '<tr class="total-net"><td colspan="' + (hasItemGst ? 7 : 6) + '" style="text-align:right">Total (₹)</td><td class="num">' + fmtM(t.subTotal) + '</td></tr>';
   }
+  var amountInWordsHtml = '<div style="margin-top:5px;padding:5px 8px;border:1px solid #cbd5e1;background:#f8fafc;font-size:10px;font-weight:700;color:#0f2942"><b>Amount in Words:</b> ' + esc(quotationAmountInWords(t.netTotal)) + '</div>';
   var rawTerms = document.getElementById('qtTerms').value || "";
   var termsLines = String(rawTerms || "").split(/\r?\n/).map(function(l) {
     return l.replace(/^\s*[•●\-*]\s*/, "").trim();
@@ -12846,6 +12903,7 @@ function buildLocalPrintHtml() {
       : '<th style="width:5%">Item<br>No.</th><th style="width:49%;text-align:left;padding-left:8px">Description</th><th style="width:12%">Make</th><th style="width:7%">Qty./sq-Nos</th><th style="width:7%">Unit</th><th style="width:10%;text-align:right">Rate (₹)</th>' + gstHead + '<th style="width:10%;text-align:right">Amount (₹)</th>') +
     '</tr></thead><tbody>' + rowsHtml + spacerRowHtml + '</tbody><tbody class="qt-totals-group">' + totalsHtml + '</tbody></table>' +
     '<div class="qt-footer-block">' +
+    amountInWordsHtml +
     (isMgps || !document.getElementById('qtGstNote').value.trim() ? '' : '<div class="gstbar">' + esc(document.getElementById('qtGstNote').value.trim()) + '</div>') +
     '<div class="terms"><b style="color:#0f2942;font-size:10.5px">Terms &amp; Conditions:</b>\n' + termsHtml + '</div>' +
     '<table class="bank-tbl"><tr><td style="width:56%;vertical-align:top;font-size:10px;font-weight:600;line-height:1.5;background:#f8fafc;padding:8px 10px;color:#1e293b"><b style="color:#0f2942;font-size:10.5px">Company\'s Bank Detail:</b><br>Bank Name : ICICI Bank<br>Beneficiary Name : MEDGENZ INDIA PRIVATE LIMITED<br>Account No : 539305000064<br>IFSC Code : ICIC0005393<br>Branch Name : Plot No.29, Dwarka Sec-3, Delhi-110075</td>' +

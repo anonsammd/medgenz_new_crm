@@ -6392,12 +6392,406 @@ function formatTodayShortDate() {
   return ("0" + d.getDate()).slice(-2) + "-" + months[d.getMonth()] + "-" + String(d.getFullYear()).slice(-2);
 }
 
+var QT_DRAFT_STORAGE_KEY = "medgenz_qt_draft_v1";
+var QT_DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+var QT_DRAFT_SAVE_TIMER = null;
+var QT_PENDING_SPOKE_RESTORE = "";
+var QT_ARROW_NAV_BOUND = false;
+var QT_DRAFT_LISTENERS_BOUND = false;
+
+function setQtDraftBadgeText(text) {
+  var badge = document.getElementById('qtDraftStatusBadge');
+  if (badge) badge.textContent = text || "";
+}
+
+function hasMeaningfulQuotationDraft(draft) {
+  if (!draft || typeof draft !== "object") return false;
+  if (Array.isArray(draft.items) && draft.items.length > 0) return true;
+  if (String(draft.clientName || "").trim()) return true;
+  if (String(draft.gstNote || "").trim()) return true;
+  if (String(draft.discount || "").trim()) return true;
+  if (String(draft.roundOff || "").trim()) return true;
+  if (String(draft.revisingFrom || "").trim()) return true;
+  var rec = String(draft.recipientHeader || "").trim();
+  if (rec && rec !== "To,\nThe Managing Director") return true;
+  return false;
+}
+
+function collectQuotationDraftState() {
+  var val = function(id) {
+    var el = document.getElementById(id);
+    return el ? el.value : "";
+  };
+  return {
+    email: String(CURRENT_USER_EMAIL || "").toLowerCase().trim(),
+    savedAt: Date.now(),
+    linkedLeadRow: Number(QT_LINKED_LEAD_ROW || 0) || 0,
+    revisingFrom: QT_REVISING_FROM || "",
+    revisingNextNo: QT_REVISING_NEXT_NO || "",
+    category: val('qtCategory') || "Modular OT",
+    quotationTitle: val('qtTitleInput'),
+    recipientHeader: val('qtRecipientHeader'),
+    quotationDate: val('qtDateInput'),
+    salesSpoke: val('qtSalesSpoke'),
+    discount: val('qtDiscountInput'),
+    roundOff: val('qtRoundOffInput'),
+    gstNote: val('qtGstNote'),
+    clientName: val('qtClientNameLink'),
+    terms: val('qtTerms'),
+    motLenFt: val('motLenFt'),
+    motWidFt: val('motWidFt'),
+    motHgtFt: val('motHgtFt'),
+    motPanelMode: val('motPanelMode'),
+    motDuctQty: val('motDuctQty'),
+    items: Array.isArray(QT_ITEMS) ? QT_ITEMS.map(function(it) {
+      return {
+        selected: !!it.selected,
+        sno: it.sno || "",
+        isSection: !!it.isSection,
+        isSubItem: !!it.isSubItem,
+        manualSno: !!it.manualSno,
+        title: it.title || "",
+        description: it.description || "",
+        make: it.make || "",
+        qty: it.qty,
+        unit: it.unit || "",
+        rate: it.rate,
+        gstPct: it.gstPct === undefined || it.gstPct === null ? "" : it.gstPct
+      };
+    }) : []
+  };
+}
+
+function saveQuotationDraftCache() {
+  var view = document.getElementById('quotationMakerView');
+  if (!view || view.style.display === "none") return;
+  if (!CURRENT_USER_EMAIL) return;
+  try {
+    var draft = collectQuotationDraftState();
+    safeStorageSet(QT_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+    setQtDraftBadgeText("✓ Draft cached");
+  } catch (ignoreDraftErr) { }
+}
+
+function scheduleQuotationDraftSave() {
+  if (QT_DRAFT_SAVE_TIMER) clearTimeout(QT_DRAFT_SAVE_TIMER);
+  QT_DRAFT_SAVE_TIMER = setTimeout(function() {
+    QT_DRAFT_SAVE_TIMER = null;
+    saveQuotationDraftCache();
+  }, 250);
+}
+
+function loadQuotationDraftCache() {
+  var raw = safeStorageGet(QT_DRAFT_STORAGE_KEY);
+  if (!raw) return null;
+  try {
+    var parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    var curEmail = String(CURRENT_USER_EMAIL || "").toLowerCase().trim();
+    if (curEmail && parsed.email && parsed.email !== curEmail) return null;
+    if (parsed.savedAt && (Date.now() - Number(parsed.savedAt)) > QT_DRAFT_MAX_AGE_MS) {
+      safeStorageRemove(QT_DRAFT_STORAGE_KEY);
+      return null;
+    }
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
+
+function clearQuotationDraftCache() {
+  if (QT_DRAFT_SAVE_TIMER) {
+    clearTimeout(QT_DRAFT_SAVE_TIMER);
+    QT_DRAFT_SAVE_TIMER = null;
+  }
+  safeStorageRemove(QT_DRAFT_STORAGE_KEY);
+  setQtDraftBadgeText("");
+}
+
+function applyQuotationDraftCache(draft) {
+  if (!draft) return;
+  QT_LINKED_LEAD_ROW = Number(draft.linkedLeadRow || 0) || 0;
+  QT_REVISING_FROM = draft.revisingFrom || "";
+  QT_REVISING_NEXT_NO = draft.revisingNextNo || "";
+  QT_PENDING_SPOKE_RESTORE = draft.salesSpoke || "";
+
+  var setVal = function(id, v) {
+    var el = document.getElementById(id);
+    if (el && v !== undefined && v !== null) el.value = v;
+  };
+  if (draft.category) setSelectValueWithFallback('qtCategory', draft.category);
+  if (draft.quotationTitle) {
+    setVal('qtTitleInput', draft.quotationTitle);
+    QT_LAST_AUTO_TITLE = draft.quotationTitle;
+  }
+  if (draft.recipientHeader !== undefined) setVal('qtRecipientHeader', draft.recipientHeader);
+  if (draft.quotationDate) setVal('qtDateInput', draft.quotationDate);
+  if (draft.salesSpoke) setSelectValueWithFallback('qtSalesSpoke', draft.salesSpoke);
+  setVal('qtDiscountInput', draft.discount || "");
+  setVal('qtRoundOffInput', draft.roundOff || "");
+  setVal('qtGstNote', draft.gstNote || "");
+  setVal('qtClientNameLink', draft.clientName || "");
+  if (draft.terms !== undefined) setVal('qtTerms', draft.terms);
+  if (draft.motLenFt !== undefined && draft.motLenFt !== "") setVal('motLenFt', draft.motLenFt);
+  if (draft.motWidFt !== undefined && draft.motWidFt !== "") setVal('motWidFt', draft.motWidFt);
+  if (draft.motHgtFt !== undefined && draft.motHgtFt !== "") setVal('motHgtFt', draft.motHgtFt);
+  if (draft.motPanelMode) setVal('motPanelMode', draft.motPanelMode);
+  if (draft.motDuctQty !== undefined) setVal('motDuctQty', draft.motDuctQty);
+
+  QT_ITEMS = Array.isArray(draft.items) ? draft.items.map(function(it) {
+    return {
+      selected: !!it.selected,
+      sno: it.sno || "",
+      isSection: !!it.isSection,
+      isSubItem: !!it.isSubItem,
+      manualSno: !!it.manualSno,
+      title: it.title || "",
+      description: it.description || "",
+      make: it.make || "",
+      qty: it.qty !== undefined && it.qty !== null ? it.qty : 1,
+      unit: it.unit || "",
+      rate: it.rate !== undefined && it.rate !== null ? it.rate : 0,
+      gstPct: it.gstPct === undefined || it.gstPct === null ? "" : it.gstPct
+    };
+  }) : [];
+
+  var revBanner = document.getElementById('qtRevisionBanner');
+  var revText = document.getElementById('qtRevisionText');
+  if (revBanner && revText) {
+    if (QT_REVISING_FROM) {
+      revText.innerText = "✏️ Editing / Revising " + QT_REVISING_FROM + " → Will save as " + (QT_REVISING_NEXT_NO || QT_REVISING_FROM);
+      revBanner.style.display = "flex";
+      var noEl = document.getElementById('qtNoDisplay');
+      if (noEl) noEl.innerText = QT_REVISING_NEXT_NO || QT_REVISING_FROM;
+    } else {
+      revBanner.style.display = "none";
+    }
+  }
+
+  toggleMotCalculatorVisibility();
+  refreshQuotationProductPicker();
+  renderQuotationItems();
+  autoSizeTextarea(document.getElementById('qtRecipientHeader'));
+  autoSizeTextarea(document.getElementById('qtTerms'));
+  syncQuotationApprovalUIState();
+  setQtDraftBadgeText("✓ Draft restored");
+}
+
+function bindQuotationDraftPersistence() {
+  if (QT_DRAFT_LISTENERS_BOUND) return;
+  var view = document.getElementById('quotationMakerView');
+  if (!view) return;
+  QT_DRAFT_LISTENERS_BOUND = true;
+  view.addEventListener('input', function() { scheduleQuotationDraftSave(); });
+  view.addEventListener('change', function() { scheduleQuotationDraftSave(); });
+  window.addEventListener('beforeunload', saveQuotationDraftCache);
+  window.addEventListener('pagehide', saveQuotationDraftCache);
+}
+
+function focusQuotationField(el, dir) {
+  if (!el || typeof el.focus !== "function") return;
+  el.focus();
+  if (el.scrollIntoView) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+  if (el.tagName === "INPUT" && el.type !== "number" && el.type !== "checkbox" && typeof el.setSelectionRange === "function") {
+    var len = (el.value || "").length;
+    try {
+      if (dir === "ArrowLeft") el.setSelectionRange(len, len);
+      else if (dir === "ArrowRight") el.setSelectionRange(0, 0);
+    } catch (ignoreSel) { }
+  }
+}
+
+function isAtTextArrowBoundary(el, key) {
+  if (!el) return true;
+  if (el.tagName === "INPUT" && (el.type === "number" || el.type === "checkbox")) return true;
+  var val = String(el.value || "");
+  var start = typeof el.selectionStart === "number" ? el.selectionStart : 0;
+  var end = typeof el.selectionEnd === "number" ? el.selectionEnd : 0;
+  if (key === "ArrowLeft") return start === 0 && end === 0;
+  if (key === "ArrowRight") return start === val.length && end === val.length;
+  if (el.tagName === "TEXTAREA") {
+    if (key === "ArrowUp") return val.slice(0, start).indexOf("\n") === -1;
+    if (key === "ArrowDown") return val.slice(end).indexOf("\n") === -1;
+  }
+  return true;
+}
+
+function findSpatialQuotationField(currentEl, dir) {
+  var view = document.getElementById('quotationMakerView');
+  if (!view || !currentEl.getBoundingClientRect) return null;
+  var cur = currentEl.getBoundingClientRect();
+  var curCx = (cur.left + cur.right) / 2;
+  var curCy = (cur.top + cur.bottom) / 2;
+  var all = Array.prototype.slice.call(
+    view.querySelectorAll('input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="checkbox"]), textarea')
+  ).filter(function(el) {
+    return el !== currentEl && !el.disabled && !el.readOnly && el.offsetParent !== null;
+  });
+
+  var best = null;
+  var bestScore = Infinity;
+  for (var i = 0; i < all.length; i++) {
+    var cand = all[i];
+    var r = cand.getBoundingClientRect();
+    var cx = (r.left + r.right) / 2;
+    var cy = (r.top + r.bottom) / 2;
+    var dx = cx - curCx;
+    var dy = cy - curCy;
+    var score = Infinity;
+
+    if (dir === "ArrowDown") {
+      if (cy <= cur.bottom - 4) continue;
+      var hOverlap = Math.max(0, Math.min(cur.right, r.right) - Math.max(cur.left, r.left));
+      score = (r.top - cur.bottom) * 3 + (hOverlap > 0 ? 0 : Math.abs(dx) * 1.5);
+    } else if (dir === "ArrowUp") {
+      if (cy >= cur.top + 4) continue;
+      var hOverlapUp = Math.max(0, Math.min(cur.right, r.right) - Math.max(cur.left, r.left));
+      score = (cur.top - r.bottom) * 3 + (hOverlapUp > 0 ? 0 : Math.abs(dx) * 1.5);
+    } else if (dir === "ArrowRight") {
+      if (cx <= cur.right - 4) continue;
+      var sameBandR = Math.abs(dy) <= Math.max(cur.height, r.height) * 0.9;
+      if (!sameBandR) continue;
+      score = (r.left - cur.right) + Math.abs(dy) * 3;
+    } else if (dir === "ArrowLeft") {
+      if (cx >= cur.left + 4) continue;
+      var sameBandL = Math.abs(dy) <= Math.max(cur.height, r.height) * 0.9;
+      if (!sameBandL) continue;
+      score = (cur.left - r.right) + Math.abs(dy) * 3;
+    }
+
+    if (score < bestScore) {
+      bestScore = score;
+      best = cand;
+    }
+  }
+  return best;
+}
+
+function getRowEditableCells(tr) {
+  if (!tr) return [];
+  var cols = ["sno", "desc", "make", "qty", "unit", "rate", "gst"];
+  var out = [];
+  for (var i = 0; i < cols.length; i++) {
+    var td = tr.querySelector('td[data-col="' + cols[i] + '"]');
+    if (!td) continue;
+    var fields = Array.prototype.slice.call(td.querySelectorAll('input:not([type="checkbox"]):not([disabled]), textarea:not([disabled])'));
+    if (fields.length > 0) out.push({ col: cols[i], td: td, fields: fields });
+  }
+  return out;
+}
+
+function handleQuotationTableArrowNav(e, target) {
+  var td = target.closest ? target.closest('td[data-col]') : null;
+  var tr = target.closest ? target.closest('tr') : null;
+  var tbody = document.getElementById('qtItemsBody');
+  if (!td || !tr || !tbody || !tbody.contains(tr)) return false;
+
+  var key = e.key;
+  var col = td.getAttribute('data-col');
+  var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+  var rowIdx = rows.indexOf(tr);
+  if (rowIdx === -1) return false;
+
+  if (key === "ArrowUp" || key === "ArrowDown") {
+    var dir = key === "ArrowDown" ? 1 : -1;
+    // Within the Description cell, move between Title input and Spec textarea first
+    if (col === "desc") {
+      var descFields = Array.prototype.slice.call(td.querySelectorAll('input:not([disabled]), textarea:not([disabled])'));
+      var fIdx = descFields.indexOf(target);
+      if (fIdx !== -1 && fIdx + dir >= 0 && fIdx + dir < descFields.length) {
+        e.preventDefault();
+        focusQuotationField(descFields[fIdx + dir], key);
+        return true;
+      }
+    }
+    // Move to previous/next row that has the same column
+    for (var r = rowIdx + dir; r >= 0 && r < rows.length; r += dir) {
+      var nextTd = rows[r].querySelector('td[data-col="' + col + '"]');
+      if (!nextTd) continue;
+      var nextFields = Array.prototype.slice.call(nextTd.querySelectorAll('input:not([type="checkbox"]):not([disabled]), textarea:not([disabled])'));
+      if (nextFields.length > 0) {
+        e.preventDefault();
+        var pick = dir < 0 ? nextFields[nextFields.length - 1] : nextFields[0];
+        focusQuotationField(pick, key);
+        return true;
+      }
+    }
+    // At top/bottom edge of table, jump smartly to adjacent form field
+    var edgeField = findSpatialQuotationField(target, key);
+    if (edgeField) {
+      e.preventDefault();
+      focusQuotationField(edgeField, key);
+      return true;
+    }
+    return false;
+  }
+
+  if (key === "ArrowLeft" || key === "ArrowRight") {
+    var rowCells = getRowEditableCells(tr);
+    var curCellIdx = -1;
+    for (var c = 0; c < rowCells.length; c++) {
+      if (rowCells[c].col === col) { curCellIdx = c; break; }
+    }
+    if (curCellIdx === -1) return false;
+    var step = key === "ArrowRight" ? 1 : -1;
+    if (curCellIdx + step >= 0 && curCellIdx + step < rowCells.length) {
+      e.preventDefault();
+      focusQuotationField(rowCells[curCellIdx + step].fields[0], key);
+      return true;
+    }
+    // Wrap to previous/next row's last/first editable cell
+    for (var nr = rowIdx + step; nr >= 0 && nr < rows.length; nr += step) {
+      var nextRowCells = getRowEditableCells(rows[nr]);
+      if (nextRowCells.length > 0) {
+        e.preventDefault();
+        var targetCell = step > 0 ? nextRowCells[0] : nextRowCells[nextRowCells.length - 1];
+        focusQuotationField(targetCell.fields[0], key);
+        return true;
+      }
+    }
+    return false;
+  }
+  return false;
+}
+
+function initQuotationArrowNavigation() {
+  if (QT_ARROW_NAV_BOUND) return;
+  var view = document.getElementById('quotationMakerView');
+  if (!view) return;
+  QT_ARROW_NAV_BOUND = true;
+  view.addEventListener('keydown', function(e) {
+    var key = e.key;
+    if (key !== "ArrowUp" && key !== "ArrowDown" && key !== "ArrowLeft" && key !== "ArrowRight") return;
+    if (e.metaKey || e.isComposing || (e.ctrlKey && e.altKey)) return;
+    var target = e.target;
+    if (!target) return;
+    var tag = target.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") return;
+    if (tag === "INPUT" && (target.type === "button" || target.type === "submit" || target.type === "hidden")) return;
+
+    if (!isAtTextArrowBoundary(target, key)) return;
+
+    var tbody = document.getElementById('qtItemsBody');
+    if (tbody && tbody.contains(target)) {
+      if (handleQuotationTableArrowNav(e, target)) return;
+    }
+
+    var nextEl = findSpatialQuotationField(target, key);
+    if (nextEl) {
+      e.preventDefault();
+      focusQuotationField(nextEl, key);
+    }
+  });
+}
+
 function openQuotationMaker(lead, skipHistory) {
   if (!canAccessQuotationMaker()) return;
   if (CURRENT_VIEW === "list") captureListScroll();
   showRightSubView('quotationMakerView');
   showPane('right');
   if (!skipHistory) pushViewHistory('quotationMaker');
+  initQuotationArrowNavigation();
+  bindQuotationDraftPersistence();
 
   if (lead) {
     QT_LINKED_LEAD_ROW = lead.row || 0;
@@ -6423,11 +6817,30 @@ function openQuotationMaker(lead, skipHistory) {
     QT_LAST_AUTO_TITLE = getDefaultQuotationTitle(catVal);
     titleEl.value = QT_LAST_AUTO_TITLE;
   }
-  toggleMotCalculatorVisibility();
-  initEnterpriseQuotationSelects();
-  syncQuotationApprovalUIState();
-  autoSizeTextarea(document.getElementById('qtRecipientHeader'));
-  autoSizeTextarea(document.getElementById('qtTerms'));
+
+  var restoredDraft = false;
+  if (QT_ITEMS.length === 0 && !QT_REVISING_FROM) {
+    var cachedDraft = loadQuotationDraftCache();
+    var sameLeadOrFresh = cachedDraft && (!lead || Number(cachedDraft.linkedLeadRow || 0) === Number(lead.row || 0));
+    if (sameLeadOrFresh && hasMeaningfulQuotationDraft(cachedDraft)) {
+      applyQuotationDraftCache(cachedDraft);
+      restoredDraft = true;
+      toast("Restored your unsaved quotation draft from cache.");
+    }
+  }
+
+  if (!restoredDraft) {
+    toggleMotCalculatorVisibility();
+    toggleBoqUploadHighlight();
+    initEnterpriseQuotationSelects();
+    syncQuotationApprovalUIState();
+    autoSizeTextarea(document.getElementById('qtRecipientHeader'));
+    autoSizeTextarea(document.getElementById('qtTerms'));
+    renderQuotationItems();
+  } else {
+    toggleBoqUploadHighlight();
+    initEnterpriseQuotationSelects();
+  }
   loadQuotationInit(false);
 }
 
@@ -6465,7 +6878,10 @@ function loadQuotationInit(forceRefresh) {
     spSel.innerHTML = spokes.map(function(n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join("");
     spSel.disabled = !canSpoke;
     if (canSpoke) {
-      if (SELECTED_LEAD && SELECTED_LEAD.salesExec && SELECTED_LEAD.salesExec !== "Unassigned") {
+      if (QT_PENDING_SPOKE_RESTORE) {
+        setSelectValueWithFallback('qtSalesSpoke', QT_PENDING_SPOKE_RESTORE);
+        QT_PENDING_SPOKE_RESTORE = "";
+      } else if (SELECTED_LEAD && SELECTED_LEAD.salesExec && SELECTED_LEAD.salesExec !== "Unassigned") {
         setSelectValueWithFallback('qtSalesSpoke', SELECTED_LEAD.salesExec);
       } else if (CURRENT_USER_NAME) {
         setSelectValueWithFallback('qtSalesSpoke', CURRENT_USER_NAME);
@@ -6474,9 +6890,6 @@ function loadQuotationInit(forceRefresh) {
       setSelectValueWithFallback('qtSalesSpoke', CURRENT_USER_NAME);
     }
     refreshQuotationProductPicker();
-    if (QT_ITEMS.length === 0 && !QT_REVISING_FROM) {
-      loadAllCategoryProducts();
-    }
     QT_RECENT_QUOTATIONS = Array.isArray(res.recentQuotations) ? res.recentQuotations : [];
     renderRecentQuotations(QT_RECENT_QUOTATIONS);
     initEnterpriseQuotationSelects();
@@ -6511,16 +6924,631 @@ function onQuotationCategoryChange() {
   var srchEl = document.getElementById('qtProductSearch');
   if (srchEl) srchEl.value = "";
   toggleMotCalculatorVisibility();
+  toggleBoqUploadHighlight();
   refreshQuotationProductPicker();
-  if (cat === "All Products") {
-    QT_SUBMIT_REQ_ID = "";
-    QT_ITEMS = [];
-    var selAll = document.getElementById('qtSelectAllCb');
-    if (selAll) selAll.checked = false;
-    renderQuotationItems();
+  scheduleQuotationDraftSave();
+}
+
+function toggleBoqUploadHighlight() {
+  var catEl = document.getElementById('qtCategory');
+  var isAll = !!(catEl && catEl.value === "All Products");
+  var btn = document.getElementById('qtUploadBoqBtn');
+  var hint = document.getElementById('qtBoqAllProductsHint');
+  if (btn) btn.classList.toggle('qt-boq-active', isAll);
+  if (hint) hint.style.display = isAll ? "block" : "none";
+}
+
+var QT_SHEETJS_PROMISE = null;
+function loadSheetJsLibrary() {
+  if (typeof window !== "undefined" && window.XLSX && window.XLSX.read) {
+    return Promise.resolve(window.XLSX);
+  }
+  if (QT_SHEETJS_PROMISE) return QT_SHEETJS_PROMISE;
+  var urls = [
+    "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
+  ];
+  QT_SHEETJS_PROMISE = new Promise(function(resolve, reject) {
+    var idx = 0;
+    function tryNext() {
+      if (idx >= urls.length) {
+        QT_SHEETJS_PROMISE = null;
+        reject(new Error("Could not load Excel parser library. Check internet connection or upload a .csv file."));
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = urls[idx++];
+      s.async = true;
+      s.onload = function() {
+        if (window.XLSX && window.XLSX.read) resolve(window.XLSX);
+        else tryNext();
+      };
+      s.onerror = function() { tryNext(); };
+      document.head.appendChild(s);
+    }
+    tryNext();
+  });
+  return QT_SHEETJS_PROMISE;
+}
+
+function parseCsvToMatrix(text) {
+  var rows = [];
+  var row = [];
+  var cur = "";
+  var inQuotes = false;
+  var str = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  for (var i = 0; i < str.length; i++) {
+    var ch = str[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (str[i + 1] === '"') { cur += '"'; i++; }
+        else inQuotes = false;
+      } else {
+        cur += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(cur);
+      cur = "";
+    } else if (ch === '\n') {
+      row.push(cur);
+      rows.push(row);
+      row = [];
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.length > 0 || row.length > 0) {
+    row.push(cur);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function normalizeBoqHeaderCell(val) {
+  return String(val || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function detectBoqHeaderMap(row) {
+  if (!Array.isArray(row)) return null;
+  var map = { sno: -1, category: -1, modelNo: -1, title: -1, description: -1, make: -1, unit: -1, qtyCols: [], rate: -1, gstPct: -1, amount: -1, totalAmount: -1 };
+  var hits = 0;
+  for (var c = 0; c < row.length; c++) {
+    var h = normalizeBoqHeaderCell(row[c]);
+    if (!h) continue;
+    if (map.sno === -1 && /^(s\s*no|sr\s*no|sl\s*no|sno|serial(\s*no)?|item\s*no|code|item\s*code)$/.test(h)) {
+      map.sno = c; hits++;
+    } else if (map.category === -1 && /^(category|cat|system|subsystem|group|section)$/.test(h)) {
+      map.category = c; hits++;
+    } else if (map.modelNo === -1 && /^(model(\s*no)?|part\s*no)$/.test(h)) {
+      map.modelNo = c; hits++;
+    } else if (map.description === -1 && /^(item\s*specifications?|specifications?|specs?|technical\s*specifications?|details?|scope\s*of\s*work)$/.test(h)) {
+      map.description = c; hits++;
+    } else if (map.title === -1 && /^(item(\s*technical\s*specifications?)?|item\s*name|item\s*details?|particulars|product(\s*name)?|title|detail\s*of\s*items|item\s*description.*|description)$/.test(h)) {
+      map.title = c; hits++;
+    } else if (map.description === -1 && /^(description)$/.test(h)) {
+      map.description = c; hits++;
+    } else if (map.make === -1 && /^(make|brand(\s*make)?|manufacturer|company)$/.test(h)) {
+      map.make = c; hits++;
+    } else if (map.unit === -1 && /^(unit|units|uom)$/.test(h)) {
+      map.unit = c; hits++;
+    } else if (/\b(qty|quantity)\b/.test(h) && !/\b(note|breakdown)\b/.test(h)) {
+      map.qtyCols.push(c);
+      if (map.qtyCols.length === 1) hits++;
+    } else if (map.rate === -1 && /\b(unit\s*rate|unit\s*price|basic\s*rate|rate|price)\b/.test(h) && !/\b(total|amount|gst)\b/.test(h)) {
+      map.rate = c; hits++;
+    } else if (map.gstPct === -1 && /\b(gst|tax)\b/.test(h) && !/\b(total|amount|with)\b/.test(h)) {
+      map.gstPct = c; hits++;
+    } else if (map.amount === -1 && /^amount$/.test(h)) {
+      map.amount = c; hits++;
+    } else if (map.totalAmount === -1 && /\b(total\s*amount|net\s*amount|total)\b/.test(h) && !/\bwith\s*gst\b/.test(h)) {
+      map.totalAmount = c; hits++;
+    }
+  }
+  if (map.rate === -1 && map.amount !== -1 && (map.totalAmount !== -1 || row.some(function(cell) { return /total\s*amount/i.test(String(cell || "")); }))) {
+    map.rate = map.amount;
+    map.amount = -1;
+  } else if (map.amount === -1 && map.totalAmount !== -1) {
+    map.amount = map.totalAmount;
+  }
+  var hasItemCol = map.title !== -1 || map.description !== -1 || map.modelNo !== -1;
+  var hasMetricCol = map.qtyCols.length > 0 || map.unit !== -1 || map.sno !== -1 || map.make !== -1 || map.rate !== -1;
+  return (hits >= 2 && hasItemCol && hasMetricCol) ? map : null;
+}
+
+function parseBoqNumber(val) {
+  if (typeof val === "number") return isFinite(val) ? val : NaN;
+  var raw = String(val || "").trim();
+  if (!raw) return NaN;
+  // Handle dash-zero cells like "₹ -" or "-" and percentages like "18%"
+  var strippedSymbols = raw.replace(/[₹$*%,]/g, "").replace(/\b(usd|inr|rs\.?)\b/gi, "").trim();
+  if (strippedSymbols === "-" || strippedSymbols === "–" || strippedSymbols === "—") return 0;
+  var s = strippedSymbols.replace(/\s+/g, "");
+  if (!s) return NaN;
+  var n = Number(s);
+  return isFinite(n) ? n : NaN;
+}
+
+function parseBoqMatrix(rows, sheetName) {
+  var cleanRows = (Array.isArray(rows) ? rows : []).map(function(r) {
+    return Array.isArray(r) ? r.map(function(c) { return c === null || c === undefined ? "" : String(c).trim(); }) : [];
+  });
+
+  var firstHeaderIdx = -1;
+  var initialMap = null;
+  for (var i = 0; i < cleanRows.length; i++) {
+    var hm = detectBoqHeaderMap(cleanRows[i]);
+    if (hm) {
+      firstHeaderIdx = i;
+      initialMap = hm;
+      break;
+    }
+  }
+  if (firstHeaderIdx === -1 || !initialMap) {
+    throw new Error("Could not find a BOQ table header row (e.g. S.No/Code, Item, Specifications, Make, Unit, Qty).");
+  }
+
+  var preLines = [];
+  for (var p = 0; p < firstHeaderIdx; p++) {
+    var rowTexts = cleanRows[p].filter(Boolean);
+    if (rowTexts.length > 0) preLines.push(rowTexts.join(" ").replace(/\s+/g, " ").trim());
+  }
+
+  var clientName = "";
+  var quotationTitle = "";
+  var recipientLines = [];
+  var preNote = "";
+  preLines.forEach(function(line, idx) {
+    var lower = line.toLowerCase();
+    if (/^note\s*:/i.test(line)) {
+      preNote = preNote ? (preNote + " | " + line) : line;
+      return;
+    }
+    // Skip vendor/sender contact & invoice meta lines so MedGenz's own header stays clean
+    if (/^(add\s*:|address\s*:|mobile\s*:|mob\s*:|phone\s*:|email\s*[-:]|website\s*:|gstin\s*[-:]|pan\s*:|pi\s*no\.?\s*:|date\s*:|to\s*:?$)/i.test(line)) {
+      return;
+    }
+    if (/\b(email\s*[-:]|website\s*:|gstin\s*[-:]|mobile\s*:|pi\s*no\.?\s*:)\b/i.test(line)) {
+      return;
+    }
+    var isTitleLike = /(boq|bill\s*of\s*quantities|quotation|proforma\s*invoice|unit\s*price|estimate|operation\s*room|modular\s*ot|mgps|medical\s*gas|cssd|hospital\s*furniture)/.test(lower);
+    var isClientLike = /(hospital|plan\s*for|proposed|dr\.?\s|clinic|medical|nursing\s*home|m\/s\b|^to\b)/.test(lower) && !/(medical\s*gas|bill\s*of\s*quantities)/.test(lower);
+    if (!clientName && isClientLike && (!isTitleLike || idx === 0)) {
+      clientName = line.replace(/^to[,:\s]*/i, "").trim();
+      recipientLines = ["To,", clientName];
+    } else if (!quotationTitle && (isTitleLike || idx > 0)) {
+      quotationTitle = line;
+    } else if (!quotationTitle) {
+      quotationTitle = line;
+    }
+  });
+  if (!quotationTitle && sheetName) quotationTitle = "Quotation - " + sheetName;
+
+  var colMap = initialMap;
+  var items = [];
+  var termsLines = [];
+  var gstNote = "";
+  var inTerms = false;
+  var inBankDetails = false;
+  var inSection = false;
+  var lastCategory = "";
+
+  for (var r = firstHeaderIdx + 1; r < cleanRows.length; r++) {
+    var row = cleanRows[r];
+    var nonEmpty = row.filter(Boolean);
+    if (nonEmpty.length === 0) continue;
+
+    var joined = nonEmpty.join(" ").replace(/\s+/g, " ").trim();
+    // Always skip Bank Details blocks (company's own static bank details are never overwritten)
+    if (/^(bank\s*details?|company'?s?\s*bank\s*detail)/i.test(joined)) {
+      inBankDetails = true;
+      inTerms = false;
+      continue;
+    }
+    if (inBankDetails) {
+      continue;
+    }
+
+    if (/^(terms\s*(of\s*business|&\s*conditions|and\s*conditions)|general\s*terms)/i.test(joined)) {
+      inTerms = true;
+      // Handle single-cell multi-line Terms & Conditions (heading + bullets in the same cell)
+      var rawCellLines = nonEmpty.join("\n").split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
+      if (rawCellLines.length > 1) {
+        rawCellLines.slice(1).forEach(function(tl) {
+          termsLines.push(tl.replace(/^[•●\-*]\s*/, "").trim());
+        });
+      }
+      continue;
+    }
+    if (inTerms) {
+      var tFirst = row[0] || "";
+      var tRest = row.slice(1).filter(Boolean).join(" ").trim();
+      if (/^\d+$/.test(tFirst) && tRest) {
+        termsLines.push(tFirst + ". " + tRest);
+      } else if (!tFirst && tRest) {
+        if (termsLines.length > 0 && /^(40%|10%|\d+%|[a-z]\))/i.test(tRest)) {
+          termsLines[termsLines.length - 1] += "\n   • " + tRest;
+        } else {
+          termsLines.push(tRest);
+        }
+      } else {
+        termsLines.push(joined);
+      }
+      continue;
+    }
+
+    var newHeader = detectBoqHeaderMap(row);
+    if (newHeader) {
+      colMap = newHeader;
+      lastCategory = "";
+      continue;
+    }
+
+    if (/^(net\s*amount|sub\s*-?\s*total|grand\s*total|total\s*amount|gst\s*or\s*any\s*other)/i.test(joined)) {
+      if (!gstNote && /(gst|tax|transportation|freight)/i.test(joined)) {
+        var mParen = joined.match(/\(([^)]+)\)/);
+        gstNote = mParen ? mParen[1].trim() : joined;
+      }
+      continue;
+    }
+
+    var getCol = function(idx) { return idx >= 0 && idx < row.length ? row[idx] : ""; };
+    var snoVal = getCol(colMap.sno);
+    var catVal = getCol(colMap.category);
+    var modelVal = getCol(colMap.modelNo);
+    var titleVal = getCol(colMap.title);
+    var descVal = getCol(colMap.description);
+    var makeVal = getCol(colMap.make);
+    var unitVal = getCol(colMap.unit);
+
+    var qtySum = 0;
+    var hasQty = false;
+    for (var qc = 0; qc < colMap.qtyCols.length; qc++) {
+      var qn = parseBoqNumber(getCol(colMap.qtyCols[qc]));
+      if (!isNaN(qn)) {
+        qtySum += qn;
+        hasQty = true;
+      }
+    }
+    var rateNum = parseBoqNumber(getCol(colMap.rate));
+    var hasRate = !isNaN(rateNum);
+    var amtNum = parseBoqNumber(getCol(colMap.amount));
+    if (!hasRate && !isNaN(amtNum) && hasQty && qtySum > 0) {
+      rateNum = amtNum / qtySum;
+      hasRate = true;
+    }
+    var gstNum = parseBoqNumber(getCol(colMap.gstPct));
+
+    // Continuation row (e.g. vertically merged S.No / Title / Make / Unit / Qty with multi-row Specs)
+    if (!snoVal && !titleVal && !modelVal && !hasQty && !unitVal && !hasRate && (descVal || nonEmpty.length === 1)) {
+      var contText = descVal || nonEmpty[0];
+      if (items.length > 0 && !items[items.length - 1].isSection) {
+        var prev = items[items.length - 1];
+        prev.description = prev.description ? (prev.description + "\n" + contText) : contText;
+        continue;
+      }
+    }
+
+    // Section heading row (e.g. "OPTIONAL ITEMS", "OXYGEN SYSTEM")
+    var looksLikeSection = !hasQty && !unitVal && !hasRate && !descVal && !modelVal && (titleVal || nonEmpty.length === 1);
+    if (looksLikeSection) {
+      var secTitle = titleVal || nonEmpty[0];
+      inSection = true;
+      lastCategory = "";
+      items.push({
+        selected: false,
+        sno: snoVal || "",
+        isSection: true,
+        isSubItem: false,
+        manualSno: false,
+        title: secTitle,
+        description: "",
+        make: "",
+        qty: 0,
+        unit: "",
+        rate: 0
+      });
+      continue;
+    }
+
+    // Group by Category column when present (e.g. "A. Plant & Alarms", "B. Piping & Valves")
+    if (catVal && catVal !== lastCategory) {
+      lastCategory = catVal;
+      inSection = true;
+      items.push({
+        selected: false,
+        sno: "",
+        isSection: true,
+        isSubItem: false,
+        manualSno: false,
+        title: catVal,
+        description: "",
+        make: "",
+        qty: 0,
+        unit: "",
+        rate: 0
+      });
+    }
+
+    var finalTitle = titleVal;
+    var finalDesc = descVal;
+    // If multi-line block is in titleVal and descVal is empty (e.g. ITEM DETAILS column in Proforma Invoice)
+    if (finalTitle && !finalDesc && finalTitle.indexOf("\n") !== -1) {
+      var titleLines = finalTitle.split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
+      if (titleLines.length > 1) {
+        finalTitle = titleLines[0];
+        finalDesc = titleLines.slice(1).join("\n");
+      }
+    }
+    if (modelVal) {
+      if (!finalTitle) {
+        finalTitle = modelVal;
+      } else if (finalTitle.toLowerCase().indexOf(modelVal.toLowerCase()) === -1 && (!finalDesc || finalDesc.toLowerCase().indexOf(modelVal.toLowerCase()) === -1)) {
+        finalTitle = finalTitle + " (" + modelVal + ")";
+      } else if (finalTitle.toLowerCase().indexOf(modelVal.toLowerCase()) === -1) {
+        finalTitle = finalTitle + " - " + modelVal;
+      }
+    }
+    if (!finalTitle && finalDesc) {
+      finalTitle = finalDesc.split(/\r?\n/)[0].slice(0, 120);
+      if (finalTitle === finalDesc) finalDesc = "";
+    }
+
+    var isAlphaCode = !!(snoVal && /[a-z]/i.test(snoVal));
+    items.push({
+      selected: false,
+      sno: snoVal || "",
+      isSection: false,
+      isSubItem: inSection || isDotSubSno(snoVal),
+      manualSno: isAlphaCode,
+      title: finalTitle,
+      description: finalDesc,
+      make: makeVal,
+      qty: hasQty ? qtySum : 1,
+      unit: unitVal || "Nos.",
+      rate: hasRate ? rateNum : 0,
+      gstPct: !isNaN(gstNum) ? gstNum : ""
+    });
+  }
+
+  if (items.length === 0) {
+    throw new Error("No BOQ items could be extracted from this sheet.");
+  }
+
+  return {
+    sheetName: sheetName || "",
+    clientName: clientName,
+    recipientHeader: recipientLines.length ? recipientLines.join("\n") : "",
+    quotationTitle: quotationTitle,
+    gstNote: gstNote || preNote,
+    terms: termsLines.join("\n"),
+    items: items
+  };
+}
+
+function applyParsedBoqToQuotation(parsed) {
+  if (!parsed || !Array.isArray(parsed.items)) return;
+  QT_SUBMIT_REQ_ID = "";
+  QT_ITEMS = parsed.items;
+  renumberQuotationItems(false);
+
+  if (parsed.quotationTitle) {
+    var titleEl = document.getElementById('qtTitleInput');
+    if (titleEl) {
+      titleEl.value = parsed.quotationTitle;
+      QT_LAST_AUTO_TITLE = parsed.quotationTitle;
+    }
+  }
+  if (parsed.clientName) {
+    var clientEl = document.getElementById('qtClientNameLink');
+    if (clientEl && !clientEl.value.trim()) clientEl.value = parsed.clientName;
+  }
+  if (parsed.recipientHeader) {
+    var recEl = document.getElementById('qtRecipientHeader');
+    if (recEl) {
+      var curRec = recEl.value.trim();
+      if (!curRec || curRec === "To,\nThe Managing Director") {
+        recEl.value = parsed.recipientHeader;
+        autoSizeTextarea(recEl);
+      }
+    }
+  }
+  if (parsed.gstNote) {
+    var gstEl = document.getElementById('qtGstNote');
+    if (gstEl && !gstEl.value.trim()) gstEl.value = parsed.gstNote;
+  }
+  if (parsed.terms) {
+    var termsEl = document.getElementById('qtTerms');
+    if (termsEl) {
+      termsEl.value = parsed.terms;
+      autoSizeTextarea(termsEl);
+    }
+  }
+
+  var selAll = document.getElementById('qtSelectAllCb');
+  if (selAll) selAll.checked = false;
+  renderQuotationItems();
+  saveQuotationDraftCache();
+}
+
+var QT_PENDING_BOQ_SHEETS = [];
+
+function openBoqSheetPickerModal(parsedSheets) {
+  QT_PENDING_BOQ_SHEETS = parsedSheets || [];
+  var modal = document.getElementById('qtBoqSheetModal');
+  var body = document.getElementById('qtBoqSheetModalBody');
+  if (!modal || !body) return;
+  var buttonsHtml = QT_PENDING_BOQ_SHEETS.map(function(entry, idx) {
+    var itemCount = entry.parsed.items.filter(function(it) { return !it.isSection; }).length;
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#f8fafc">' +
+      '<div style="min-width:0">' +
+        '<div style="font-weight:700;font-size:13.5px;color:#0f172a">' + esc(entry.sheetName) + '</div>' +
+        '<div class="edit-view-help">' + itemCount + ' items' + (entry.parsed.quotationTitle ? (' • ' + esc(entry.parsed.quotationTitle)) : '') + '</div>' +
+      '</div>' +
+      '<button type="button" class="btn-primary" style="white-space:nowrap" onclick="pickBoqSheetResult(' + idx + ')">Import Sheet</button>' +
+    '</div>';
+  }).join("");
+  body.innerHTML = buttonsHtml +
+    '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">' +
+      '<button type="button" class="btn-boq-upload" onclick="importAllBoqSheetResults()">Import All (' + QT_PENDING_BOQ_SHEETS.length + ' Sheets)</button>' +
+    '</div>';
+  modal.hidden = false;
+}
+
+function closeBoqSheetPickerModal() {
+  var modal = document.getElementById('qtBoqSheetModal');
+  if (modal) modal.hidden = true;
+  QT_PENDING_BOQ_SHEETS = [];
+}
+
+function pickBoqSheetResult(idx) {
+  var entry = QT_PENDING_BOQ_SHEETS[idx];
+  if (!entry || !entry.parsed) return;
+  var name = entry.sheetName;
+  var parsed = entry.parsed;
+  closeBoqSheetPickerModal();
+  applyParsedBoqToQuotation(parsed);
+  toast("Imported " + parsed.items.length + " BOQ rows from \"" + name + "\" (browser-only, not saved).");
+}
+
+function importAllBoqSheetResults() {
+  if (!QT_PENDING_BOQ_SHEETS.length) return;
+  var combinedItems = [];
+  var first = QT_PENDING_BOQ_SHEETS[0].parsed;
+  QT_PENDING_BOQ_SHEETS.forEach(function(entry) {
+    combinedItems.push({
+      selected: false,
+      sno: "",
+      isSection: true,
+      isSubItem: false,
+      manualSno: false,
+      title: entry.sheetName,
+      description: "",
+      make: "",
+      qty: 0,
+      unit: "",
+      rate: 0
+    });
+    combinedItems = combinedItems.concat(entry.parsed.items);
+  });
+  var merged = {
+    sheetName: QT_PENDING_BOQ_SHEETS.map(function(e) { return e.sheetName; }).join(" + "),
+    clientName: first.clientName,
+    recipientHeader: first.recipientHeader,
+    quotationTitle: first.quotationTitle,
+    gstNote: first.gstNote,
+    terms: first.terms,
+    items: combinedItems
+  };
+  var count = QT_PENDING_BOQ_SHEETS.length;
+  closeBoqSheetPickerModal();
+  applyParsedBoqToQuotation(merged);
+  toast("Imported " + combinedItems.length + " BOQ rows across " + count + " sheets (browser-only, not saved).");
+}
+
+function triggerBoqExcelUpload() {
+  var inp = document.getElementById('qtBoqFileInput');
+  if (!inp) return;
+  inp.value = "";
+  inp.click();
+}
+
+function onQuotationBoqFileSelected(inputEl) {
+  var file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  var name = String(file.name || "");
+  var isCsv = /\.csv$/i.test(name);
+  var btn = document.getElementById('qtUploadBoqBtn');
+  var prevBtnText = btn ? btn.innerText : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = "⏳ Reading BOQ...";
+  }
+
+  var finishReset = function() {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerText = prevBtnText || "📊 Upload BOQ (Excel)";
+    }
+    if (inputEl) inputEl.value = "";
+  };
+
+  if (isCsv) {
+    var readerCsv = new FileReader();
+    readerCsv.onload = function(ev) {
+      try {
+        var matrix = parseCsvToMatrix(ev.target.result);
+        var parsed = parseBoqMatrix(matrix, name.replace(/\.csv$/i, ""));
+        applyParsedBoqToQuotation(parsed);
+        toast("Imported " + parsed.items.length + " BOQ rows from " + name + " (not saved to Drive).");
+      } catch (err) {
+        alert("BOQ Import Error: " + (err && err.message ? err.message : err));
+      } finally {
+        finishReset();
+      }
+    };
+    readerCsv.onerror = function() {
+      finishReset();
+      alert("Could not read CSV file.");
+    };
+    readerCsv.readAsText(file);
     return;
   }
-  loadAllCategoryProducts();
+
+  loadSheetJsLibrary().then(function(XLSX) {
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      try {
+        var data = new Uint8Array(ev.target.result);
+        var wb = XLSX.read(data, { type: "array" });
+        var parsedSheets = [];
+        for (var i = 0; i < wb.SheetNames.length; i++) {
+          var sName = wb.SheetNames[i];
+          var ws = wb.Sheets[sName];
+          var rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false });
+          if (!rows || !rows.some(function(r) { return Array.isArray(r) && r.some(Boolean); })) continue;
+          try {
+            var p = parseBoqMatrix(rows, sName);
+            if (p && p.items && p.items.length > 0) {
+              parsedSheets.push({ sheetName: sName, parsed: p });
+            }
+          } catch (ignoreNonBoqSheet) { }
+        }
+        if (parsedSheets.length === 0) {
+          throw new Error("No BOQ table could be detected in any sheet of this workbook.");
+        }
+        if (parsedSheets.length === 1) {
+          var only = parsedSheets[0];
+          applyParsedBoqToQuotation(only.parsed);
+          toast("Imported " + only.parsed.items.length + " BOQ rows from \"" + only.sheetName + "\" (browser-only, not saved).");
+        } else {
+          // Prefer sheets explicitly named BOQ if there are also non-BOQ reference tabs
+          var boqNamed = parsedSheets.filter(function(s) { return /\bboq\b/i.test(s.sheetName); });
+          var candidates = boqNamed.length > 0 ? boqNamed : parsedSheets;
+          if (candidates.length === 1) {
+            applyParsedBoqToQuotation(candidates[0].parsed);
+            toast("Imported " + candidates[0].parsed.items.length + " BOQ rows from \"" + candidates[0].sheetName + "\" (browser-only, not saved).");
+          } else {
+            openBoqSheetPickerModal(candidates);
+          }
+        }
+      } catch (err) {
+        alert("BOQ Import Error: " + (err && err.message ? err.message : err));
+      } finally {
+        finishReset();
+      }
+    };
+    reader.onerror = function() {
+      finishReset();
+      alert("Could not read Excel file.");
+    };
+    reader.readAsArrayBuffer(file);
+  }).catch(function(err) {
+    finishReset();
+    alert(err && err.message ? err.message : String(err));
+  });
 }
 
 function toggleMotCalculatorVisibility() {
@@ -7085,6 +8113,7 @@ function renderQuotationItems() {
   if (QT_ITEMS.length === 0) {
     body.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#5f6368;padding:16px">No items added. Choose a category, add a product, or click + Custom Row.</td></tr>';
     updateQuotationGrandTotal();
+    scheduleQuotationDraftSave();
     return;
   }
   renumberQuotationItems();
@@ -7138,6 +8167,7 @@ function renderQuotationItems() {
     '</tr>';
   }).join("");
   updateQuotationGrandTotal();
+  scheduleQuotationDraftSave();
 }
 
 function buildLocalPrintHtml() {
@@ -7156,7 +8186,7 @@ function buildLocalPrintHtml() {
   }
   var recLines = rawRecLines.map(function(l, i) {
     var text = l.trim() ? esc(l) : "&nbsp;";
-    return '<div style="' + (i === 0 ? 'color:#475569;font-weight:600;margin-bottom:2px;' : 'color:#0f172a;font-weight:700;') + 'word-break:break-word;overflow-wrap:anywhere;">' + text + '</div>';
+    return '<div style="' + (i === 0 ? 'color:#333333;font-weight:600;margin-bottom:2px;' : 'color:#000000;font-weight:700;') + 'word-break:break-word;overflow-wrap:anywhere;">' + text + '</div>';
   }).join("");
   var fmtM = function(n) { return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   var hasItemGst = QT_ITEMS.some(function(it) {
@@ -7170,27 +8200,37 @@ function buildLocalPrintHtml() {
   var rowsHtml = QT_ITEMS.map(function(it, idx) {
     var snoLabel = it.sno || (idx + 1);
     if (it.isSection) {
-      return '<tr style="background:#f1f5f9;font-weight:700;color:#0f2942"><td style="text-align:center">' + esc(snoLabel) + '</td>' +
+      return '<tr style="background:#d9d9d9;font-weight:700;color:#000000"><td style="text-align:center">' + esc(snoLabel) + '</td>' +
         '<td style="font-weight:700">' + esc(it.title || it.description) + '</td><td></td><td></td><td></td><td></td>' +
         (hasItemGst ? '<td></td>' : '') + '<td></td></tr>';
     }
     var amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
     if (isMgps) {
-      var detailText = [it.title, it.description].filter(Boolean).join(" - ");
-      return '<tr><td style="text-align:center;font-weight:700">' + esc(snoLabel) + '</td>' +
-        '<td style="font-size:10px;line-height:1.4">' + esc(detailText) + '</td>' +
-        '<td style="text-align:center">' + esc(it.make) + '</td><td style="text-align:center">' + esc(it.qty) + '</td>' +
-        '<td style="text-align:center">' + esc(it.unit) + '</td><td class="num">' + fmtM(it.rate || 0) + '</td>' +
+      if (it.title) {
+        return '<tr><td style="text-align:center;vertical-align:top;font-weight:700;color:#000000">' + esc(snoLabel) + '</td>' +
+          '<td style="vertical-align:top;padding:0">' +
+            '<div class="item-title">' + esc(it.title) + '</div>' +
+            (it.description ? '<div class="item-desc">' + esc(it.description) + '</div>' : '') +
+          '</td>' +
+          '<td style="text-align:center;color:#000000">' + esc(it.make) + '</td><td style="text-align:center;color:#000000">' + esc(it.qty) + '</td>' +
+          '<td style="text-align:center;color:#000000">' + esc(it.unit) + '</td><td class="num" style="color:#000000">' + fmtM(it.rate || 0) + '</td>' +
+          gstCol(it) +
+          '<td class="num" style="font-weight:700;color:#000000">' + fmtM(amt) + '</td></tr>';
+      }
+      return '<tr><td style="text-align:center;font-weight:700;color:#000000">' + esc(snoLabel) + '</td>' +
+        '<td style="font-size:10px;line-height:1.4;color:#000000;white-space:pre-line">' + esc(it.description || "") + '</td>' +
+        '<td style="text-align:center;color:#000000">' + esc(it.make) + '</td><td style="text-align:center;color:#000000">' + esc(it.qty) + '</td>' +
+        '<td style="text-align:center;color:#000000">' + esc(it.unit) + '</td><td class="num" style="color:#000000">' + fmtM(it.rate || 0) + '</td>' +
         gstCol(it) +
-        '<td class="num" style="font-weight:700;color:#0f172a">' + fmtM(amt) + '</td></tr>';
+        '<td class="num" style="font-weight:700;color:#000000">' + fmtM(amt) + '</td></tr>';
     }
-    return '<tr><td style="text-align:center;vertical-align:top;font-weight:700;color:#334155">' + esc(snoLabel) + '</td>' +
+    return '<tr><td style="text-align:center;vertical-align:top;font-weight:700;color:#000000">' + esc(snoLabel) + '</td>' +
       '<td style="vertical-align:top;padding:0">' + (it.title ? '<div class="item-title">' + esc(it.title) + '</div>' : '') +
       '<div class="item-desc">' + esc(it.description) + '</div></td>' +
-      '<td style="text-align:center">' + esc(it.make) + '</td><td style="text-align:center;font-weight:600">' + esc(it.qty) + '</td>' +
-      '<td style="text-align:center">' + esc(it.unit) + '</td><td class="num">' + fmtM(it.rate || 0) + '</td>' +
+      '<td style="text-align:center;color:#000000">' + esc(it.make) + '</td><td style="text-align:center;font-weight:600;color:#000000">' + esc(it.qty) + '</td>' +
+      '<td style="text-align:center;color:#000000">' + esc(it.unit) + '</td><td class="num" style="color:#000000">' + fmtM(it.rate || 0) + '</td>' +
       gstCol(it) +
-      '<td class="num" style="font-weight:700;color:#0f172a">' + fmtM(amt) + '</td></tr>';
+      '<td class="num" style="font-weight:700;color:#000000">' + fmtM(amt) + '</td></tr>';
   }).join("");
   var t = computeQuotationTotals();
   var totalsHtml = "";
@@ -7206,48 +8246,51 @@ function buildLocalPrintHtml() {
   } else {
     totalsHtml = '<tr class="total-net"><td colspan="' + (hasItemGst ? 7 : 6) + '" style="text-align:right">Total (₹)</td><td class="num">' + fmtM(t.subTotal) + '</td></tr>';
   }
-  var amountInWordsHtml = '<div style="margin-top:5px;padding:5px 8px;border:1px solid #cbd5e1;background:#f8fafc;font-size:10px;font-weight:700;color:#0f2942"><b>Amount in Words:</b> ' + esc(quotationAmountInWords(t.netTotal)) + '</div>';
+  var amountInWordsHtml = '<div style="margin-top:5px;padding:5px 8px;border:1px solid #000000;background:#f2f2f2;font-size:10px;font-weight:700;color:#000000"><b>Amount in Words:</b> ' + esc(quotationAmountInWords(t.netTotal)) + '</div>';
   var rawTerms = document.getElementById('qtTerms').value || "";
   var termsLines = String(rawTerms || "").split(/\r?\n/).map(function(l) {
     return l.replace(/^\s*[•●\-*]\s*/, "").trim();
   }).filter(Boolean);
   var termsHtml = '<ul class="terms-list">' + termsLines.map(function(line) {
     var isNoteLine = isMgps && /^\s*(note\s*:|2\.\s*this quotation)/i.test(line);
-    return '<li style="' + (isNoteLine ? 'background:#fef9c3;color:#713f12;padding:2px 6px;border-left:3px solid #ca8a04;margin:2px 0;' : 'margin:2px 0;') + '">' + esc(line) + '</li>';
+    return '<li style="' + (isNoteLine ? 'background:#e5e5e5;color:#000000;padding:2px 6px;border-left:3px solid #000000;margin:2px 0;' : 'margin:2px 0;') + '">' + esc(line) + '</li>';
   }).join("") + '</ul>';
   var spacerHeight = (QT_ITEMS.length > 0 && QT_ITEMS.length <= 3) ? ((4 - QT_ITEMS.length) * 68) : 0;
   var spacerRowHtml = spacerHeight > 0
     ? '<tr><td style="height:' + spacerHeight + 'px"></td><td></td><td></td><td></td><td></td><td></td>' + (hasItemGst ? '<td></td>' : '') + '<td></td></tr>'
     : '';
-  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>MedGenz Quotation</title><style>' +
-    '@page{size:A4 portrait;margin:5mm 5mm 7mm 5mm;}' +
+  var cssSafeQNo = String(qNo || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
+    '@page{size:A4 portrait;margin:5mm 5mm 10mm 5mm;@bottom-right{content:"' + cssSafeQNo + ' page " counter(page) ".";font-family:"Segoe UI",Calibri,Arial,Helvetica,sans-serif;font-size:9px;font-weight:700;color:#000000;vertical-align:top;padding-top:2mm;}}' +
     '*{box-sizing:border-box;}' +
-    'body{font-family:"Segoe UI",Calibri,Arial,Helvetica,sans-serif;font-size:10.5px;color:#0f172a;margin:0;padding:0;background:#ffffff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+    'body{font-family:"Segoe UI",Calibri,Arial,Helvetica,sans-serif;font-size:10.5px;color:#000000;margin:0;padding:0;background:#ffffff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
     'table{width:100%;border-collapse:collapse;}thead{display:table-row-group;}tr{break-inside:avoid;page-break-inside:avoid;}' +
     '.qt-totals-group,.qt-footer-block{break-inside:avoid;page-break-inside:avoid;}' +
-    'th,td{border:1px solid #cbd5e1;padding:4px 6px;vertical-align:middle;}' +
-    '.hdr-tbl{table-layout:fixed;border:1px solid #94a3b8;border-top:3px solid #1e3a5f;background:#ffffff;}' +
+    'th,td{border:1px solid #000000;padding:4px 6px;vertical-align:middle;}' +
+    '.hdr-tbl{table-layout:fixed;border:1px solid #000000;border-top:3px solid #000000;background:#ffffff;}' +
     '.hdr-tbl td{border:none;padding:8px 6px;}' +
-    '.hdr-title{font-size:32px;font-weight:800;letter-spacing:0.6px;margin:0 0 4px;text-align:center;line-height:1.12;color:#0f2942;}' +
-    '.sub{font-size:9.8px;margin-top:2px;line-height:1.45;text-align:center;font-weight:600;color:#475569;}' +
-    '.meta{border-left:1px solid #94a3b8;border-right:1px solid #94a3b8;}' +
-    '.meta > tbody > tr > td{border-top:none;border-color:#94a3b8;}' +
-    '.meta-kv td{padding:3.5px 8px;font-size:10px;border-color:#e2e8f0;}' +
-    '.meta-lbl{background:#f8fafc;color:#475569;font-weight:700;width:38%;white-space:nowrap;}' +
-    '.meta-val{color:#0f172a;font-weight:600;word-break:break-word;overflow-wrap:anywhere;}' +
-    '.titlebar{text-align:center;font-weight:700;font-size:13.5px;letter-spacing:0.4px;border:1px solid #94a3b8;border-top:none;border-bottom:1.5px solid #1e3a5f;padding:6px 10px;background:#eaf1f8;color:#0f2942;word-break:break-word;}' +
-    '.items-tbl{border:1px solid #94a3b8;border-top:none;}' +
-    '.items-tbl thead th{background:#f1f5f9;color:#0f2942;font-weight:700;font-size:10.2px;padding:6px 5px;border-color:#94a3b8;border-bottom:1.5px solid #1e3a5f;text-align:center;}' +
-    '.item-title{font-weight:700;color:#0f2942;background:#f8fafc;border-bottom:1px solid #e2e8f0;padding:4px 8px;font-size:10.5px;text-align:left;word-break:break-word;}' +
-    '.item-desc{white-space:pre-line;font-size:10px;line-height:1.42;color:#1e293b;padding:5px 8px;word-break:break-word;overflow-wrap:anywhere;}' +
+    '.hdr-title{font-size:32px;font-weight:800;letter-spacing:0.6px;margin:0 0 4px;text-align:center;line-height:1.12;color:#000000;}' +
+    '.sub{font-size:9.8px;margin-top:2px;line-height:1.45;text-align:center;font-weight:600;color:#222222;}' +
+    '.meta{border-left:1px solid #000000;border-right:1px solid #000000;}' +
+    '.meta > tbody > tr > td{border-top:none;border-color:#000000;}' +
+    '.meta-kv td{padding:3.5px 8px;font-size:10px;border-color:#000000;}' +
+    '.meta-lbl{background:#f2f2f2;color:#222222;font-weight:700;width:38%;white-space:nowrap;}' +
+    '.meta-val{color:#000000;font-weight:600;word-break:break-word;overflow-wrap:anywhere;}' +
+    '.titlebar{text-align:center;font-weight:700;font-size:13.5px;letter-spacing:0.4px;border:1px solid #000000;border-top:none;border-bottom:1.5px solid #000000;padding:6px 10px;background:#e5e5e5;color:#000000;word-break:break-word;}' +
+    '.items-tbl{border:1px solid #000000;border-top:none;}' +
+    '.items-tbl thead th{background:#e5e5e5;color:#000000;font-weight:700;font-size:10.2px;padding:6px 5px;border-color:#000000;border-bottom:1.5px solid #000000;text-align:center;}' +
+    '.item-title{font-weight:700;color:#000000;background:#f2f2f2;border-bottom:1px solid #000000;padding:4px 8px;font-size:10.5px;text-align:left;word-break:break-word;}' +
+    '.item-desc{white-space:pre-line;font-size:10px;line-height:1.42;color:#111111;padding:5px 8px;word-break:break-word;overflow-wrap:anywhere;}' +
     '.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}' +
-    '.total-sub td{background:#f8fafc;color:#1e293b;}' +
-    '.total-net td{background:#eaf1f8;color:#0f2942;font-weight:800;font-size:11.5px;border-top:1.5px solid #64748b;border-bottom:1.5px solid #64748b;padding:6px 6px;}' +
-    '.gstbar{border:1px solid #94a3b8;border-top:none;border-left:3px solid #ca8a04;padding:5px 10px;font-weight:700;font-size:10.5px;background:#fefce8;color:#713f12;}' +
-    '.terms{border:1px solid #94a3b8;border-top:none;padding:7px 10px;font-size:10px;font-weight:700;color:#1e293b;line-height:1.45;}' +
+    '.total-sub td{background:#f2f2f2;color:#000000;}' +
+    '.total-net td{background:#e5e5e5;color:#000000;font-weight:800;font-size:11.5px;border-top:1.5px solid #000000;border-bottom:1.5px solid #000000;padding:6px 6px;}' +
+    '.gstbar{border:1px solid #000000;border-top:none;border-left:3px solid #000000;padding:5px 10px;font-weight:700;font-size:10.5px;background:#f2f2f2;color:#000000;}' +
+    '.terms{border:1px solid #000000;border-top:none;padding:7px 10px;font-size:10px;font-weight:700;color:#111111;line-height:1.45;}' +
     '.terms-list{margin:4px 0 0 0;padding-left:16px;list-style-type:disc;}' +
-    '.terms-list li{font-weight:700;color:#0f172a;line-height:1.45;}' +
-    '.bank-tbl td{border:1px solid #94a3b8;border-top:none;}' +
+    '.terms-list li{font-weight:700;color:#000000;line-height:1.45;}' +
+    '.bank-tbl td{border:1px solid #000000;border-top:none;}' +
+    '.qt-end-ref{text-align:right;font-size:9.5px;font-weight:700;color:#000000;padding:4px 2px 0;letter-spacing:0.2px;}' +
+    '@media print{.qt-end-ref{display:none;}}' +
     '</style></head><body>' +
     '<table class="hdr-tbl"><tr>' +
       '<td style="width:17%;text-align:left;vertical-align:middle;padding:8px 4px 8px 10px"><img src="' + esc(logoUrl) + '" alt="MedGenz Logo" style="height:44px;width:auto;max-width:100%;display:block"></td>' +
@@ -7259,7 +8302,7 @@ function buildLocalPrintHtml() {
       '<tr><td class="meta-lbl" style="border-top:none;border-left:none">GSTIN :</td><td class="meta-val" style="border-top:none;border-right:none">07AARCM0666J1Z0</td></tr>' +
       '<tr><td class="meta-lbl" style="border-left:none">PAN No :</td><td class="meta-val" style="border-right:none">AARCM0666J</td></tr>' +
       '<tr><td class="meta-lbl" style="border-left:none">MSME No :</td><td class="meta-val" style="border-right:none">UDYAM-DL-10-0062114</td></tr>' +
-      '<tr><td class="meta-lbl" style="border-left:none">Quotation No. :</td><td class="meta-val" style="border-right:none;color:#0f2942"><b>' + esc(qNo) + '</b></td></tr>' +
+      '<tr><td class="meta-lbl" style="border-left:none">Quotation No. :</td><td class="meta-val" style="border-right:none;color:#000000"><b>' + esc(qNo) + '</b></td></tr>' +
       '<tr><td class="meta-lbl" style="border-left:none">Date :</td><td class="meta-val" style="border-right:none">' + esc(qDate) + '</td></tr>' +
       '<tr><td class="meta-lbl" style="border-bottom:none;border-left:none">Sales Spoke :</td><td class="meta-val" style="border-bottom:none;border-right:none">' + esc(spoke) + '</td></tr>' +
     '</table></td></tr></table>' +
@@ -7272,9 +8315,10 @@ function buildLocalPrintHtml() {
     '<div class="qt-footer-block">' +
     amountInWordsHtml +
     (isMgps || !document.getElementById('qtGstNote').value.trim() ? '' : '<div class="gstbar">' + esc(document.getElementById('qtGstNote').value.trim()) + '</div>') +
-    '<div class="terms"><b style="color:#0f2942;font-size:10.5px">Terms &amp; Conditions:</b>\n' + termsHtml + '</div>' +
-    '<table class="bank-tbl"><tr><td style="width:56%;vertical-align:top;font-size:10px;font-weight:600;line-height:1.5;background:#f8fafc;padding:8px 10px;color:#1e293b"><b style="color:#0f2942;font-size:10.5px">Company\'s Bank Detail:</b><br>Bank Name : ICICI Bank<br>Beneficiary Name : MEDGENZ INDIA PRIVATE LIMITED<br>Account No : 539305000064<br>IFSC Code : ICIC0005393<br>Branch Name : Plot No.29, Dwarka Sec-3, Delhi-110075</td>' +
-    '<td style="width:44%;text-align:center;vertical-align:middle;padding:8px 10px;background:#ffffff"><div style="font-weight:700;margin-bottom:4px">For Medgenz India Pvt Ltd</div><img src="' + esc(sigUrl) + '" alt="Authorized Signatory" style="height:58px;width:auto;display:inline-block;background:transparent"><div style="font-weight:700;margin-top:3px">Authorized Signatory</div></td></tr></table></div>' +
+    '<div class="terms"><b style="color:#000000;font-size:10.5px">Terms &amp; Conditions:</b>\n' + termsHtml + '</div>' +
+    '<table class="bank-tbl"><tr><td style="width:56%;vertical-align:top;font-size:10px;font-weight:600;line-height:1.5;background:#f2f2f2;padding:8px 10px;color:#111111"><b style="color:#000000;font-size:10.5px">Company\'s Bank Detail:</b><br>Bank Name : ICICI Bank<br>Beneficiary Name : MEDGENZ INDIA PRIVATE LIMITED<br>Account No : 539305000064<br>IFSC Code : ICIC0005393<br>Branch Name : Plot No.29, Dwarka Sec-3, Delhi-110075</td>' +
+    '<td style="width:44%;text-align:center;vertical-align:middle;padding:8px 10px;background:#ffffff"><div style="font-weight:700;margin-bottom:4px">For Medgenz India Pvt Ltd</div><img src="' + esc(sigUrl) + '" alt="Authorized Signatory" style="height:58px;width:auto;display:inline-block;background:transparent"><div style="font-weight:700;margin-top:3px">Authorized Signatory</div></td></tr></table>' +
+    '<div class="qt-end-ref">' + esc(qNo) + '</div></div>' +
     '</body></html>';
 }
 
@@ -7387,6 +8431,7 @@ function submitQuotation(openPrint) {
     QT_SUBMIT_REQ_ID = "";
     QT_REVISING_FROM = "";
     QT_REVISING_NEXT_NO = "";
+    clearQuotationDraftCache();
     var revBanner = document.getElementById('qtRevisionBanner');
     if (revBanner) revBanner.style.display = "none";
     syncQuotationApprovalUIState();

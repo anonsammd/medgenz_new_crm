@@ -983,7 +983,8 @@
                 <div class="edit-view-help" style="margin-top:2px">Plot No.87, 3rd Floor Kh No.31/25, Matiyala Village, Behind DPS Dwarka Sector 3, New Delhi-110059 • www.medgenz.com • contact@medgenz.com</div>
               </div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <span id="qtDraftStatusBadge" class="edit-view-help" style="font-size:11.5px;font-weight:600;color:#475569"></span>
               <button type="button" class="btn-secondary" id="qtManageCatalogBtn" style="display:none" onclick="toggleAdminCatalogPanel()">⚙️ Manage Catalog</button>
               <button type="button" class="btn-secondary" onclick="loadQuotationInit(true)">↻ Sync Catalog</button>
             </div>
@@ -1075,11 +1076,22 @@
               </div>
             </div>
             <div style="display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap">
+              <input type="file" id="qtBoqFileInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="onQuotationBoqFileSelected(this)">
+              <button type="button" id="qtUploadBoqBtn" class="btn-boq-upload" onclick="triggerBoqExcelUpload()" title="Import items, specs, make, unit, qty, title &amp; terms from Excel BOQ (parsed in browser, not saved)">📊 Upload BOQ (Excel)</button>
               <button type="button" class="btn-soft btn-soft-green" onclick="loadAllCategoryProducts()">Load All</button>
               <button type="button" class="btn-soft btn-soft-slate" onclick="addBlankQuotationRow()">+ Custom Row</button>
               <button type="button" class="btn-soft btn-soft-blue" onclick="addBlankQuotationSectionRow()">+ Section</button>
               <button type="button" class="btn-soft btn-soft-amber" onclick="removeSelectedQuotationRows()">Remove Selected</button>
               <button type="button" class="btn-soft btn-soft-red" onclick="clearAllQuotationRows()">Remove All</button>
+            </div>
+          </div>
+
+          <div id="qtBoqAllProductsHint" class="qt-boq-banner" style="display:none">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between">
+              <div>
+                <b>📊 BOQ Excel Smart Import:</b> Upload any BOQ Excel (<code>.xlsx</code> / <code>.xls</code> / <code>.csv</code>) to auto-extract Quotation Title, Client/Hospital, Sections, Items, Specifications, Make, Unit, Qty &amp; Terms directly in your browser.
+              </div>
+              <button type="button" class="btn-boq-upload qt-boq-pulse" onclick="triggerBoqExcelUpload()">📤 Choose BOQ Excel File</button>
             </div>
           </div>
 
@@ -1181,6 +1193,18 @@
         <button type="button" class="btn-secondary" style="min-height:32px;padding:4px 10px" onclick="closeQuotationDraftPreview()">✕ Close</button>
       </div>
       <iframe id="qtDraftPreviewFrame" title="Quotation draft preview" sandbox style="width:100%;flex:1;min-height:0;border:0;background:#fff"></iframe>
+    </div>
+  </div>
+  <div id="qtBoqSheetModal" class="qt-review-overlay" hidden onclick="if(event.target===this)closeBoqSheetPickerModal()">
+    <div class="qt-review-dialog" role="dialog" aria-modal="true" aria-labelledby="qtBoqSheetModalTitle" style="width:min(540px,94vw);height:auto;max-height:80vh">
+      <div class="qt-review-head">
+        <div>
+          <h3 id="qtBoqSheetModalTitle" style="margin:0;font-size:16px">📊 Select BOQ Sheet to Import</h3>
+          <div class="edit-view-help" style="margin-top:2px">Multiple BOQ tabs were detected in this Excel workbook.</div>
+        </div>
+        <button type="button" class="btn-secondary" style="min-height:32px;padding:4px 10px" onclick="closeBoqSheetPickerModal()">✕ Close</button>
+      </div>
+      <div id="qtBoqSheetModalBody" class="qt-review-body" style="padding:14px"></div>
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -32,11 +32,11 @@
     }
 
     function canApproveQuotations() {
-      return !!(IS_ADMIN || IS_SANJEEV);
+      return !!(IS_ADMIN || IS_SANJEEV || hasTabPermission('edits'));
     }
 
     function doesCurrentUserNeedQuoteApproval() {
-      return !(IS_ADMIN || IS_SANJEEV);
+      return !(IS_ADMIN || IS_SANJEEV || hasTabPermission('edits'));
     }
 
     function syncQuotationApprovalUIState() {
@@ -8447,9 +8447,13 @@ function submitQuotation(openPrint) {
         PENDING_QUOTATION_APPROVALS = [res.savedQuotation].concat(PENDING_QUOTATION_APPROVALS.filter(function(x) {
           return x && x.quotationNo !== res.savedQuotation.quotationNo;
         }));
-        renderPendingQuotationApprovals();
-        updatePendingApprovalsBadge();
+      } else {
+        PENDING_QUOTATION_APPROVALS = (PENDING_QUOTATION_APPROVALS || []).filter(function(x) {
+          return x && x.quotationNo !== res.savedQuotation.quotationNo;
+        });
       }
+      renderPendingQuotationApprovals();
+      updatePendingApprovalsBadge();
       renderRecentQuotations(QT_RECENT_QUOTATIONS);
     } else {
       loadQuotationInit(true);
@@ -8514,8 +8518,11 @@ function editSavedQuotation(idx, cloneAsNew) {
   var q = QT_RECENT_QUOTATIONS[idx];
   if (!q) { toast("Quotation details not found."); return; }
 
+  var isPendingUnapproved = !cloneAsNew && q.verification && String(q.verification.status || "").toUpperCase() !== "APPROVED";
   QT_REVISING_FROM = cloneAsNew ? "" : (q.quotationNo || "");
-  QT_REVISING_NEXT_NO = cloneAsNew ? "" : computeClientRevisionNo(QT_REVISING_FROM, QT_RECENT_QUOTATIONS);
+  QT_REVISING_NEXT_NO = cloneAsNew
+    ? ""
+    : (isPendingUnapproved ? (q.quotationNo || "") : computeClientRevisionNo(QT_REVISING_FROM, QT_RECENT_QUOTATIONS));
   QT_LINKED_LEAD_ROW = Number(q.leadRow || 0) || 0;
 
   var catSel = document.getElementById('qtCategory');
@@ -8589,6 +8596,9 @@ function editSavedQuotation(idx, cloneAsNew) {
   if (revBanner && revText) {
     if (cloneAsNew) {
       revBanner.style.display = "none";
+    } else if (isPendingUnapproved) {
+      revText.innerText = "✏️ Editing Pending Quotation " + QT_REVISING_FROM + " (Keeps same number until approved)";
+      revBanner.style.display = "flex";
     } else {
       revText.innerText = "✏️ Editing / Revising " + QT_REVISING_FROM + " → Will save as " + QT_REVISING_NEXT_NO;
       revBanner.style.display = "flex";
@@ -8600,7 +8610,9 @@ function editSavedQuotation(idx, cloneAsNew) {
   if (makerEl && makerEl.scrollIntoView) makerEl.scrollIntoView({ behavior: "smooth", block: "start" });
   toast(cloneAsNew
     ? "Cloned " + (q.quotationNo || "quotation") + " as a new quotation. Review and save it."
-    : "Loaded " + QT_REVISING_FROM + " for revision (" + QT_REVISING_NEXT_NO + ")");
+    : (isPendingUnapproved
+      ? "Loaded pending quotation " + QT_REVISING_FROM + " for editing (same number)."
+      : "Loaded " + QT_REVISING_FROM + " for revision (" + QT_REVISING_NEXT_NO + ")"));
 }
 
 function cloneSavedQuotation(idx) {

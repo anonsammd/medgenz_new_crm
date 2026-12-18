@@ -2351,7 +2351,7 @@ function assertQuotationAccess_(user) {
     throw new Error("Access Denied: Quotation Maker is available only to Sales, Purchase, and Admin users.");
   }
   if (typeof userHasTab_ === "function") {
-    if (user.role !== "ADMIN" && user.role !== "PURCHASE" && !userHasTab_(user, "sales_person") && !userHasTab_(user, "purchase")) {
+    if (user.role !== "ADMIN" && user.role !== "PURCHASE" && !userHasTab_(user, "sales_person") && !userHasTab_(user, "purchase") && !userHasTab_(user, "edits")) {
       throw new Error("Access Denied: Quotation Maker is available only to Sales, Purchase, and Admin users.");
     }
     return;
@@ -3353,6 +3353,7 @@ function generateQuotationCRM(payload) {
   var quotationDate = (payload && payload.quotationDate ? String(payload.quotationDate) : Utilities.formatDate(new Date(), "Asia/Kolkata", "dd-MMM-yy")).trim();
   var isAdminUser = user.role === "ADMIN";
   var isSanjeev = typeof isSanjeevUser_ === "function" && isSanjeevUser_(user, authenticated.email);
+  var canApproveEdits = typeof userHasTab_ === "function" && userHasTab_(user, "edits");
   var canChooseSpoke = isAdminUser || isSanjeev;
   var salesSpoke = (canChooseSpoke && payload && payload.salesSpoke)
     ? String(payload.salesSpoke).trim()
@@ -3390,8 +3391,18 @@ function generateQuotationCRM(payload) {
       existingNos = safeGetRange_(qSheet, 2, 1, qLast - 1, 1, "existing quotation numbers").getDisplayValues().map(function(r) { return r[0]; });
     }
     var quotationNo = "";
+    var existingPendingEntry = null;
     if (reviseFrom) {
-      quotationNo = computeRevisionQuotationNo_(reviseFrom, existingNos);
+      try {
+        var foundRev = findQuotationSheetEntryByNo_(ss, reviseFrom);
+        if (foundRev && foundRev.mapped && foundRev.mapped.verification &&
+            String(foundRev.mapped.verification.status || "").toUpperCase() !== "APPROVED") {
+          existingPendingEntry = foundRev;
+        }
+      } catch (ignoreRevLookup) { }
+      quotationNo = existingPendingEntry
+        ? existingPendingEntry.mapped.quotationNo
+        : computeRevisionQuotationNo_(reviseFrom, existingNos);
     } else {
       var usedMap = {};
       existingNos.forEach(function(n) {
@@ -3407,17 +3418,17 @@ function generateQuotationCRM(payload) {
       props.setProperty("CRM_QUOTATION_NEXT_SEQ", String(seq + 1));
     }
 
-    var requiresVerification = !isAdminUser && !isSanjeev;
+    var requiresVerification = !isAdminUser && !isSanjeev && !canApproveEdits;
     var nowVerifyStr = Utilities.formatDate(new Date(), "Asia/Kolkata", "dd-MMM-yy HH:mm");
     var verification = {
       status: requiresVerification ? "PENDING" : "APPROVED",
-      adminApproved: isAdminUser,
-      adminApprovedBy: isAdminUser ? user.displayName : "",
-      adminApprovedAt: isAdminUser ? nowVerifyStr : "",
+      adminApproved: isAdminUser || canApproveEdits,
+      adminApprovedBy: (isAdminUser || canApproveEdits) ? user.displayName : "",
+      adminApprovedAt: (isAdminUser || canApproveEdits) ? nowVerifyStr : "",
       sanjeevApproved: isSanjeev,
       sanjeevApprovedBy: isSanjeev ? user.displayName : "",
       sanjeevApprovedAt: isSanjeev ? nowVerifyStr : "",
-      autoApprovedReason: requiresVerification ? "" : (isAdminUser ? "Admin" : "Sanjeev"),
+      autoApprovedReason: requiresVerification ? "" : (isAdminUser ? "Admin" : (canApproveEdits ? "Edits Approver" : "Sanjeev")),
       rejectedBy: "",
       rejectedAt: "",
       rejectReason: ""
@@ -3451,16 +3462,22 @@ function generateQuotationCRM(payload) {
     }
 
     var createdAt = Utilities.formatDate(new Date(), "Asia/Kolkata", "dd-MM-yyyy HH:mm:ss");
+    var effectiveCreatedBy = (existingPendingEntry && existingPendingEntry.mapped && existingPendingEntry.mapped.createdBy)
+      ? existingPendingEntry.mapped.createdBy
+      : authenticated.email;
+    var effectiveRevisedFrom = existingPendingEntry
+      ? (existingPendingEntry.mapped.revisedFrom || "")
+      : reviseFrom;
     var metaJson = JSON.stringify({
       quotationTitle: quotationTitle,
       discountAmount: discountAmount,
       gstPct: gstPct,
       roundOff: roundOff,
       netTotal: netTotal,
-      revisedFrom: reviseFrom,
+      revisedFrom: effectiveRevisedFrom,
       verification: verification
     });
-    qSheet.appendRow([
+    var rowValues = [
       sanitizeSheetText_(quotationNo),
       createdAt,
       sanitizeSheetText_(quotationDate),
@@ -3474,9 +3491,14 @@ function generateQuotationCRM(payload) {
       sanitizeSheetText_(gstNote),
       sanitizeSheetText_(terms),
       pdfUrl,
-      authenticated.email,
+      effectiveCreatedBy,
       metaJson
-    ]);
+    ];
+    if (existingPendingEntry && existingPendingEntry.sheetRow >= 2) {
+      safeGetRange_(qSheet, existingPendingEntry.sheetRow, 1, 1, rowValues.length, "update pending quotation").setValues([rowValues]);
+    } else {
+      qSheet.appendRow(rowValues);
+    }
 
     if (leadRow >= 4) {
       try {
@@ -3515,13 +3537,13 @@ function generateQuotationCRM(payload) {
       gstNote: gstNote,
       terms: terms,
       pdfUrl: pdfUrl,
-      createdBy: authenticated.email,
+      createdBy: effectiveCreatedBy,
       quotationTitle: quotationTitle,
       discountAmount: discountAmount,
       gstPct: gstPct,
       roundOff: roundOff,
       netTotal: netTotal,
-      revisedFrom: reviseFrom,
+      revisedFrom: effectiveRevisedFrom,
       verification: verification
     };
     attachQuotationLeadDetails_([savedQuotation], ss);
@@ -3653,8 +3675,9 @@ function getPendingQuotationApprovalsCRM(payload) {
   var user = authenticated.user;
   var isAdmin = user.role === "ADMIN";
   var isSanjeev = typeof isSanjeevUser_ === "function" && isSanjeevUser_(user, authenticated.email);
-  if (!isAdmin && !isSanjeev) {
-    throw new Error("Only Admin or Sanjeev can view quotation approval requests.");
+  var canApproveEdits = typeof userHasTab_ === "function" && userHasTab_(user, "edits");
+  if (!isAdmin && !isSanjeev && !canApproveEdits) {
+    throw new Error("Only Admin, Sanjeev, or Edits-permitted users can view quotation approval requests.");
   }
   return {
     pendingQuotations: getPendingQuotationVerifications_(getCRMSpreadsheet_())
@@ -3666,8 +3689,9 @@ function reviewQuotationApprovalCRM(payload) {
   var user = authenticated.user;
   var isAdmin = user.role === "ADMIN";
   var isSanjeev = typeof isSanjeevUser_ === "function" && isSanjeevUser_(user, authenticated.email);
-  if (!isAdmin && !isSanjeev) {
-    throw new Error("Only Admin or Sanjeev can approve or reject quotations.");
+  var canApproveEdits = typeof userHasTab_ === "function" && userHasTab_(user, "edits");
+  if (!isAdmin && !isSanjeev && !canApproveEdits) {
+    throw new Error("Only Admin, Sanjeev, or Edits-permitted users can approve or reject quotations.");
   }
   var quotationNo = String(payload && payload.quotationNo || "").trim();
   var action = String(payload && payload.action || "APPROVE").toUpperCase().trim();
@@ -3695,7 +3719,7 @@ function reviewQuotationApprovalCRM(payload) {
       v.rejectReason = reason || "Rejected during verification";
     } else {
       var wasAlreadyApproved = (v.status === "APPROVED");
-      if (isAdmin) {
+      if (isAdmin || canApproveEdits) {
         v.adminApproved = true;
         v.adminApprovedBy = user.displayName;
         v.adminApprovedAt = nowStr;
@@ -3785,9 +3809,10 @@ function getApprovedQuotationPrintCRM(payload) {
   var v = mapped.verification;
   var isAdmin = user.role === "ADMIN";
   var isSanjeev = typeof isSanjeevUser_ === "function" && isSanjeevUser_(user, authenticated.email);
+  var canApproveEdits = typeof userHasTab_ === "function" && userHasTab_(user, "edits");
 
   if (v.status !== "APPROVED") {
-    if (isAdmin || isSanjeev) {
+    if (isAdmin || isSanjeev || canApproveEdits) {
       return {
         success: true,
         isApproved: false,

@@ -5318,10 +5318,11 @@ function setProjectDetailTab(tabName) {
   var chatCard = document.getElementById('projectDailyChatCard');
   var deptChatCard = document.getElementById('deptChatCard');
   var histCard = document.getElementById('leadHistoryCard');
+  var alwaysShowHistory = !!(IS_ADMIN || IS_PURCHASE || hasTabPermission('sales_person'));
   if (purCard) purCard.style.display = (PROJECT_DETAIL_TAB === "items") ? "block" : "none";
   if (chatCard) chatCard.style.display = (PROJECT_DETAIL_TAB === "chat") ? "block" : "none";
   if (deptChatCard) deptChatCard.style.display = (PROJECT_DETAIL_TAB === "deptchat") ? "block" : "none";
-  if (histCard) histCard.style.display = (PROJECT_DETAIL_TAB === "history") ? "block" : "none";
+  if (histCard) histCard.style.display = (alwaysShowHistory || PROJECT_DETAIL_TAB === "history") ? "block" : "none";
 }
 
 function onPrjChatFilesSelected() {
@@ -5678,7 +5679,7 @@ function renderOrderSlaAndAlerts(lead) {
   }
 
   if (hoBar) {
-    if (isConverted && (IS_PROJECT || isEffectiveProjectMode())) {
+    if (isConverted && (IS_PROJECT || isEffectiveProjectMode() || IS_ADMIN)) {
       hoBar.style.display = "flex";
       if (lead.projectHandedOver) {
         hoBar.className = "handover-bar done";
@@ -8467,6 +8468,7 @@ function submitQuotation(openPrint) {
       }
     }
     if (QT_LINKED_LEAD_ROW) reloadLeads(QT_LINKED_LEAD_ROW);
+    QT_LINKED_LEAD_ROW = 0;
   }).catch(function(err) {
     btn.disabled = false;
     syncQuotationApprovalUIState();
@@ -8622,6 +8624,7 @@ function cloneSavedQuotation(idx) {
 function cancelQuotationRevision() {
   QT_REVISING_FROM = "";
   QT_REVISING_NEXT_NO = "";
+  QT_LINKED_LEAD_ROW = 0;
   var revBanner = document.getElementById('qtRevisionBanner');
   if (revBanner) revBanner.style.display = "none";
   document.getElementById('qtNoDisplay').innerText = QT_COUNTER.nextQuotationNo || "";

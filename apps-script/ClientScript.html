@@ -2371,8 +2371,9 @@ function openQuotationReviewModal(quotationNo) {
   var selfApproved = (IS_ADMIN && v.adminApproved) || (IS_SANJEEV && v.sanjeevApproved);
   var fmtM = function(n) { return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
 
+  var recDisplay = extractQuotationRecipientDisplay(q);
   if (titleEl) titleEl.innerText = "📄 Review Quotation: " + (q.quotationNo || "");
-  if (subEl) subEl.innerText = (q.category || "") + (q.clientName ? (" • " + q.clientName) : "") + " • Spoke: " + (q.salesSpoke || "—") + " • Created By: " + (q.createdBy || "—");
+  if (subEl) subEl.innerText = (q.category || "") + (recDisplay.client ? (" • " + recDisplay.client) : "") + (recDisplay.hospital ? (" • " + recDisplay.hospital) : "") + " • Spoke: " + (q.salesSpoke || "—") + " • Created By: " + (q.createdBy || "—");
 
   var items = Array.isArray(q.items) ? q.items : [];
   var hasItemGst = items.some(function(it) {
@@ -2483,9 +2484,10 @@ function renderPendingQuotationApprovals() {
     var v = q.verification || {};
     var selfApproved = (IS_ADMIN && v.adminApproved) || (IS_SANJEEV && v.sanjeevApproved);
     var displayAmt = (q.netTotal !== undefined && q.netTotal !== null && !isNaN(q.netTotal)) ? q.netTotal : q.totalAmount;
+    var recDisplay = extractQuotationRecipientDisplay(q);
     return '<div class="admin-svc-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">' +
       '<div style="min-width:220px;flex:1">' +
-        '<div><b>' + esc(q.quotationNo) + '</b> • ' + esc(q.category) + (q.clientName ? (' • <b>' + esc(q.clientName) + '</b>') : '') + '</div>' +
+        '<div><b>' + esc(q.quotationNo) + '</b> • ' + esc(q.category) + (recDisplay.client ? (' • <b>' + esc(recDisplay.client) + '</b>') : '') + (recDisplay.hospital ? (' • <b>' + esc(recDisplay.hospital) + '</b>') : '') + '</div>' +
         '<div class="edit-view-help">Spoke: <b>' + esc(q.salesSpoke || "—") + '</b> • ₹' + Number(displayAmt || 0).toLocaleString('en-IN') + ' • By: ' + esc(q.createdBy || "—") + '</div>' +
         '<div style="margin-top:4px">' + buildQuotationVerificationBadgeHtml(q) + '</div>' +
       '</div>' +
@@ -8540,7 +8542,7 @@ function editSavedQuotation(idx, cloneAsNew) {
   QT_REVISING_NEXT_NO = cloneAsNew
     ? ""
     : (isPendingUnapproved ? (q.quotationNo || "") : computeClientRevisionNo(QT_REVISING_FROM, QT_RECENT_QUOTATIONS));
-  QT_LINKED_LEAD_ROW = Number(q.leadRow || 0) || 0;
+  QT_LINKED_LEAD_ROW = cloneAsNew ? 0 : (Number(q.leadRow || 0) || 0);
 
   var catSel = document.getElementById('qtCategory');
   if (catSel && q.category) {
@@ -8670,6 +8672,29 @@ function loadMoreSavedQuotations() {
   renderRecentQuotations(QT_RECENT_QUOTATIONS);
 }
 
+function extractQuotationRecipientDisplay(q) {
+  var raw = String((q && q.recipientHeader) || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  var parts = raw.map(function(line) { return String(line || "").trim(); }).filter(function(line) {
+    if (!line) return false;
+    var clean = line.replace(/[,.:;]+$/g, "").trim();
+    if (!clean) return false;
+    if (/^(to|the\s+managing\s+director|managing\s+director|the\s+director|director|the\s+purchase\s+(manager|head|officer)|purchase\s+(manager|head|officer)|medical\s+superintendent|the\s+administrator|administrator|the\s+chairman|chairman|the\s+head|respected\s+sir|dear\s+sir|sir\s*\/?\s*madam|attn|attention|kind\s+attention|m\/s)$/i.test(clean)) return false;
+    return true;
+  });
+  var recPrimary = parts[0] || "";
+  var recSecondary = parts[1] || "";
+  if (recPrimary) {
+    return {
+      client: recPrimary,
+      hospital: (recSecondary && recSecondary.toLowerCase() !== recPrimary.toLowerCase()) ? recSecondary : ""
+    };
+  }
+  return {
+    client: String((q && (q.clientName || q.leadName)) || "").trim(),
+    hospital: String((q && q.hospitalName) || "").trim()
+  };
+}
+
 function renderRecentQuotations(list) {
   var box = document.getElementById('qtRecentList');
   if (!box) return;
@@ -8704,7 +8729,9 @@ function renderRecentQuotations(list) {
     : visible.map(function(entry) {
         var q = entry.q;
         var displayAmt = (q.netTotal !== undefined && q.netTotal !== null && !isNaN(q.netTotal)) ? q.netTotal : q.totalAmount;
-        var clientDisplay = q.clientName || q.leadName || "";
+        var recDisplay = extractQuotationRecipientDisplay(q);
+        var clientDisplay = recDisplay.client;
+        var hospitalDisplay = recDisplay.hospital;
         var creatorName = getQuotationCreatorName(q);
         var tailPart = String(q.quotationNo || "").split("/").pop() || "";
         var isRev = /^R\d+/i.test(tailPart) || /R\d+$/i.test(tailPart) || !!q.revisedFrom;
@@ -8734,7 +8761,7 @@ function renderRecentQuotations(list) {
               (isRev ? ' <span class="mot-stat-chip" style="background:#eef6ff;border-color:#93c5fd;color:#0f2942;padding:1px 6px;font-size:10.5px">REVISED</span>' : '') +
               ' • ' + esc(q.category) +
               (clientDisplay ? (' • Client: <b>' + esc(clientDisplay) + '</b>') : '') +
-              (q.hospitalName ? (' • Hospital: <b>' + esc(q.hospitalName) + '</b>') : '') +
+              (hospitalDisplay ? (' • Hospital: <b>' + esc(hospitalDisplay) + '</b>') : '') +
             '</div>' +
             '<div class="edit-view-help" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">' + esc(q.quotationDate) +
               (q.salesSpoke ? (' • Spoke ' + quotationUserChip(q.salesSpoke, q.salesSpoke)) : '') +

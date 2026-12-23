@@ -3051,6 +3051,22 @@ function mapQuotationSheetRow_(qr, sheetRow) {
   };
 }
 
+function extractRecipientDisplayParts_(recipientHeader) {
+  var raw = String(recipientHeader || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  var parts = raw.map(function(line) { return String(line || "").trim(); }).filter(function(line) {
+    if (!line) return false;
+    var clean = line.replace(/[,.:;]+$/g, "").trim();
+    if (!clean) return false;
+    if (/^(to|the\s+managing\s+director|managing\s+director|the\s+director|director|the\s+purchase\s+(manager|head|officer)|purchase\s+(manager|head|officer)|medical\s+superintendent|the\s+administrator|administrator|the\s+chairman|chairman|the\s+head|respected\s+sir|dear\s+sir|sir\s*\/?\s*madam|attn|attention|kind\s+attention|m\/s)$/i.test(clean)) return false;
+    return true;
+  });
+  return {
+    primary: parts[0] || "",
+    secondary: parts[1] || "",
+    allText: parts.join(" ")
+  };
+}
+
 function attachQuotationLeadDetails_(quotations, ss) {
   var linked = (quotations || []).filter(function(q) {
     return q && Number(q.leadRow || 0) >= 4;
@@ -3063,8 +3079,19 @@ function attachQuotationLeadDetails_(quotations, ss) {
   linked.forEach(function(q) {
     var rowIndex = Number(q.leadRow) - 4;
     if (rowIndex < 0 || rowIndex >= rows.length) return;
-    q.leadName = q.leadName || String(rows[rowIndex][0] || "").trim();
-    q.hospitalName = q.hospitalName || String(rows[rowIndex][2] || "").trim();
+    var leadName = String(rows[rowIndex][0] || "").trim();
+    var hospitalName = String(rows[rowIndex][2] || "").trim();
+    var recParts = extractRecipientDisplayParts_(q.recipientHeader);
+    var ownText = (String(q.clientName || "") + " " + recParts.allText).toLowerCase().trim();
+    // Do not attach a stale/mismatched lead's name or hospital when the quotation's own text refers to someone else.
+    if (ownText) {
+      var lLow = leadName.toLowerCase();
+      var hLow = hospitalName.toLowerCase();
+      var matchesLead = (lLow && ownText.indexOf(lLow) !== -1) || (hLow && hLow !== "na" && ownText.indexOf(hLow) !== -1);
+      if (!matchesLead) return;
+    }
+    q.leadName = q.leadName || leadName;
+    q.hospitalName = q.hospitalName || (hospitalName && hospitalName.toUpperCase() !== "NA" ? hospitalName : "");
   });
 }
 

@@ -2,7 +2,7 @@ var MEDGENZ_LOGO_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPEAA
 var MEDGENZ_SIG_DATA_URI = "data:image/png;base64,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";
 var PRODUCT_CATALOG_SHEET_NAME = "Product Catalog";
 var QUOTATIONS_SHEET_NAME = "Quotations";
-var QUOTATION_CATEGORIES = ["Modular OT", "MGPS", "CSSD", "Hospital Furniture", "OT Table", "OT Light"];
+var QUOTATION_CATEGORIES = ["Modular OT", "Full MOT", "MGPS", "CSSD", "Hospital Furniture", "OT Table", "OT Light"];
 
 var PRODUCT_CATALOG_HEADERS = [
   "Product ID",
@@ -36,13 +36,20 @@ var QUOTATIONS_HEADERS = [
 ];
 
 var DEFAULT_QUOTATION_TERMS = [
-  "• Note : We offer for operation theatre which includes site survey, design, supply, supervision, Installation, Testing & commissioning.",
-  "• Lockable Store will be provided by customer.",
-  "• Electricity Near to OT to be provided by customer.",
-  "• Unloading & Material Shifting: Material Unloading and Shifting at Respective Floor near to 1 Mtr of site room will be in Buyer's scope.",
-  "• Putty work excluding panel will be in client scope.",
-  "• Standard Warranty 1 year on other accessories and after this we will provide four visits in a year at no cost.",
-  "• Payment Terms : 60% advance with the order, 20% before dispatch of the material and 20% after installation."
+  "• Note : 1. We offer for medical gas pipeline system which includes site survey, design, supply, supervision, Installation, Testing & commissioning.",
+  "• 1. Prices F.O.R Site, Including Installation, Freight Charges are inclusive, any EWay Bill, Permit, Road Permit, Challans or any other required documentation should be provided by client, Octroi/Entry Tax or any other taxes will be borne by client only",
+  "• 4. Erection, Commissioning will be done by Engineers/Team/Workforce of \"MedGenz India Pvt Ltd\"",
+  "• 5. Any kind of Civil, Plumbing Work/modifications will be in scope of client only",
+  "• 6. Electrical Supply up to the OT Project Site should be provided by the client",
+  "• 7. Delivery & Installation: 8 to 10 week, if site will be handed in working condition to start work, Material will be dispatched within 6-8 weeks from the receipt of Advance Money along with the related Purchase Order and any other document required at that time, once the material is dispatched from ex-works to client, the client responsibility will be automatically transferred in scope of client",
+  "• 8. For dispute, if any, will be subject to Delhi jurisdiction only",
+  "• 9. Extra Work/ Others Any extra work apart from scope of work shall be at extra cost. The quote for such work can be provided on request. Any arrangement & execution whether Civil, Structural, Electrical, Plumbing, Carpentry, Air Conditioning, Readiness of Manifold Room/ Plant Room or any other type of arrangement/execution required for timely completion of project, to be provided by the client at the cost of the client, as and when required. Local provision of Logistics, providing space for safe storage at the site for keeping the supplied equipment, providing equipment, props/aids at the site for commissioning/installation, providing site ready for commissioning/installation shall be the responsibility of the client.",
+  "• 10. Payment 50% Advance along Purchase Order.",
+  "• 40% payment before dispatch of goods on Pro-rata basis.",
+  "• 10% immediately upon Installation, Testing and Commissioning of the supplied material.",
+  "• 11. Warranty - 365 days from the day of Installation Handing Over",
+  "• 12. Validity of offer 30 days for the submission of this offer to client",
+  "• 13. Force Majeure All orders are subject to circumstances beyond our control such as acts of God, War, Strikes, Fire Accidents, Epidemics, Electric Supply Interruption, Shortage of Raw Material, Labor Problems, Order of Government or any other duly Constituted Authorities etc."
 ].join("\n");
 
 var DEFAULT_MODULAR_OT_PRODUCTS = [
@@ -208,15 +215,7 @@ var DEFAULT_MODULAR_OT_PRODUCTS = [
   }
 ];
 
-var DEFAULT_MGPS_TERMS = [
-  "• Note : 1. We offer for medical gas pipeline system which includes site survey, design, supply, supervision, Installation, Testing & commissioning.",
-  "• 2. This quotation is valid for 10 days from the date of issue.",
-  "• Lockable Store will be provided by customer.",
-  "• Electricity near to site to be provided by customer.",
-  "• Warranty : 1 year on other accessories.",
-  "• Payment Terms : 60% advance with the order, 30% before dispatch of the material and 10% after installation.",
-  "• Including : Freight Charges."
-].join("\n");
+var DEFAULT_MGPS_TERMS = DEFAULT_QUOTATION_TERMS;
 
 var DEFAULT_MGPS_PRODUCTS = [
   { id: "MGPS-1", sno: "1", category: "MGPS", title: "OXYGEN SYSTEM", description: "", make: "", qty: 0, unit: "", rate: 0 },
@@ -2346,6 +2345,307 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
   }
 ];
 
+var DEFAULT_FULL_MOT_PRODUCTS = [
+  {
+    id: "FMOT-1",
+    sno: "1",
+    category: "Full MOT",
+    title: "Construction material for Wall Cladding & Ceiling",
+    description: "The Pre-fabricated Operating Room , are freestanding structure, constructed from composite, free standing insulated steel wall puff panels.\nThe pre-fabricated Operating Room will be constructed by Wall Cladding panels . The wall panels height will be of 2700mm , thickness of 50mm & the width will be maximun of 1200mm and minimum of 200mm , also each corner of the wall will be constructed by a special corner wall panel of 135°, allows ceiling panel of havig thickness of 50mm to be placed at an height of 2600mm from finished floor level, similarly, the ceiling will beconstructed/made by the same quality material of 50/30mm thick puff panels having 0.8 thick EGP sheet on front and 0.5mm thick sheet of PPGI on backside of panel\nAll puff panels are produced in a double band laminator, in which two continuously moving belts of 120 GSM galvanized steel sheets of 0.80mm are firmly bonded together , the core consists of rigid polyurethane foam, which has been injected under high pressure, with a minimum density of 40kg/m3 having insulation properties (K values) of 0.023 W/m3 K for. 8mm thick and 0.025W/m3 K for 50mm thick puff panel.",
+    make: "Steel from JINDAL/ TATA STEEL/SAIL/ EQUIVALENT",
+    qty: 105,
+    unit: "Sqmt",
+    rate: 3890
+  },
+  {
+    id: "FMOT-2",
+    sno: "2",
+    category: "Full MOT",
+    title: "Anti-bacterial paint within OT on EGP Walls, Ceiling:",
+    description: "The surface of each walls & ceiling of operating theatre is seamless, free from visible joints and sharp edges. All internal corners and panel joints are filled with a proprietary filler and sanded flush, or radiused (for corners) on site, ready to receive a sterile plastic finish.All panel joints in each operation / Periferal room and corridors are invisible when the final plastic coating is applied. The surfaces of walls and Operation theater sloping & ceiling will be painted by roller with water -based non-reflective liquid plastic, approved color , to a minimum dry film thickness of 350 microns. The plastic finish coating overlaps the floor covering, ceiling system and doorframes by 25mm to provide a continuous sealed surface. Sterile Coating applied is water resistant, does not support bacteriological or fungicidal growth and is resistant to most chemicals commonly used in hospital departments. The sterile coating remains unaffected by radiation and fire. The anti-bacterial activity has been tested and the report is available on request. The coating system can be easily maintained and can withstand repeated cleaning with alkaline detergents, antiseptics and fumigation agents without any degradation to the surface finish or performance. ( Installation:- 2 coat paint & 2 coat water base Primer )",
+    make: "LIQUID PLASTIC- UK/SKK/)/ EQUIVALLENT",
+    qty: 105,
+    unit: "Sqmt",
+    rate: 980
+  },
+  {
+    id: "FMOT-3",
+    sno: "3",
+    category: "Full MOT",
+    title: "Laminar AirFlow Celling Operation Room Air Purifier With Hepa Filer",
+    description: "Providing, Fixing, Supply, Installation and Commissioning of Plenum Ceiling System, standard of size 2.4 X 2.4mtr( OR less size , OR as per the requirement of OT at project site)\nPLENUM UNIT -Plenum unit for laminar flow diffuser is made of 22 SWG aluminum sheet.The complete unit will have factory prepared fine sealing system. The laminar flow system have such design that it provides air Cleanliness of class 100.\nHEPA FILTERS- These absolute filters will be H14 'S' Cleass\" HEPA Filters/ Minipleat HEPA filters having anodized aluminum,690mm depth/adequate depth, as per requirement of OT. The filter section is made of class H14 'S'Cleass (EN 1822 class) or Mini Pleat , as required. Each plenum will have 6 HEPA filters.\nFILTER MEDIA :Micro Fibre Glass, Separators :Continous thermoplastic cord.\n\nSealent Gasket:Polyurethane.The filter housing terminals are made of a one peice frame and plenum ,with perfect tightness features. 6 NOS HEPA FILLTER MAKE THERMODYN / EQUIVALLENT",
+    make: "MedGenz/ INDEGENOUS",
+    qty: 1,
+    unit: "No.",
+    rate: 250000
+  },
+  {
+    id: "FMOT-4",
+    sno: "4",
+    category: "Full MOT",
+    title: "Electrical Work including Industrial Switch Socket",
+    description: "Laying conduits and wiring as per approved design. Wiring with Low Leakage Current wires of FRLS wires of R&R/Finolex or equivalent make or as per the requirements including providing and fixing of conduit and boxes etc. to complete the work in all respect. Wiring for 250 volts single phase & nutral 6/16 amps switched socket with 4 Sqmm PVC insulated copper conductor 1100 volts grade standard flexible wires in concealed surface mounted 25mm dia 16 gauge PVC conduit including providing and fixing of 6/16 amps 5 pin switch socket of approved make and design in 1mm thk.G.I box with grid plate plates and earthing the third pin of each socket outlet with 4 Sqmm PVC insulated copper conductor tranded flexible wire. Electric Distribution Box, Wiring, Conduiting, Electrical Boards & Other Electrical Fittings - upto the Distribution Box Providing & fixing of distribution box outside ot area for control electricity inside O,T size:- 600 x 600 & 150mm\nElectrical Distribution Board will have all high voltage equipment should be installed in a separate enclosure. The remote cabinet should house the operating lamp transformers, mains failure relays, electrical distribution equipment and circuit protection equipment for all circuits within the operating theatre. All internal wiring should terminate in connectors with screw and clamp spring connections of the Clip-on type mounted, on a DIN rail. Individual fuses or miniature circuit breakers should protect all internal circuits.",
+    make: "(WIRE-BONTON / HAVELL / SKYTONE / RR KABEL / FINOLEX OR EQUIVALENT) (SWITCH SOCKET NORTH-WEST/ ANCHOR/ROMA OR EQUIVALENT)/ EQUIVALLENT QUALITY",
+    qty: 1,
+    unit: "Lot",
+    rate: 115000
+  },
+  {
+    id: "FMOT-5",
+    sno: "5",
+    category: "Full MOT",
+    title: "Manual Hermetically Sealing Sliding door",
+    description: "The Hermetic sliding door of single leaf having size of 1500mm x 2100mm, provides hermetic sealed locking system with system to minimise leakage of precious positive fresh air of inside OT environment, improving sterile environment and minimse cross-connection interfarence of Fresh Air with Negative outside Air. the same will have provision to install Automation for future use\nThe track should be of stainless steel/Aluminum and the running surface for the top rollers should be suitably angled to reduce resistance to movement\nThe door leaf should be hung by means of hard plastic rollers of high quality with double bearing at the top. Rollers should be provided under the stainless steel/Aluminium track to enable smooth and noiseless movement.\nOpening and closing of the door should be manual mechanical movement.\nThe door material should be of HPL Color should match the interior and care should be taken to make the leaf strong and light weight.\nin future, if automation installed, thiswill be able to open and close the door effortlessly incase of failure of automatic mechanism.\nDoor opening handle should be strong and sturdy. Material should be of SS (gloss finish). Should be provided with high quality cylindrical lock.\nThe finished floor on either side of the door should be perfectly level (maximum permissible difference +1mm).\nThe overall thickness of the finished door should be 55 to 60mm. The inner part of the door should be filled with CFC free polyurethane foam thickness of 48mm or nearby. (Sealed airtight to prevent further ingress of any microbial organism).\n\"Door should be with vision window 300 mm x 300 mm with double glazed panels and hermetically sealed.\"\nDoor movement should have minimum noise.\nThe door controller should be CE marked.\nTest certificate for hermetically sealed door frame (factory test certificate) should be enclosed with the pre dispatch documents.\nhermetic seal is achieved. with provision for Automation unit is provided, provision for single-phase electronic type mounted, directly to the door track. The provision for automation unit, if automation provides/installed lateron seperateley, consists of provision for a computer electronic controller and motor and the drive mechanism will be heavy-duty steel reinforced toothed fabric belt. The controller includes the facility to individually set opening speed, partial opening, closing speed, time delays and a variety of locking and interlocking options, within factory pre-set limits. (FURUTE PROVISION FOR AUTOMATION, COST OF SAME IS NOT INCULDED IN THIS ITEMS)",
+    make: "METAFLEX/ REBBON/ HERMED / EQUIVALLENT",
+    qty: 1,
+    unit: "No.",
+    rate: 245000
+  },
+  {
+    id: "FMOT-6",
+    sno: "6",
+    category: "Full MOT",
+    title: "Peripheral Lighting for OT size 1'x2'",
+    description: "Recess mounted Ceiling light of size 1 ft x 2 ft, with powder coted finish. The light LED based Peripheral Lights to be mounted on falce ceiling for clean room application and digital dimmable ballast. Make:- philips,havells/indegenous equivallent make.",
+    make: "make:- Philips, Havells./wipro /equivallent",
+    qty: 8,
+    unit: "Nos.",
+    rate: 6500
+  },
+  {
+    id: "FMOT-7",
+    sno: "7",
+    category: "Full MOT",
+    title: "Surgeon Control Panel",
+    description: "Supply, Installation, Testing and Commissioning of membrane touch type Operation Theatre Control Panel (6 service Tiles) mounted flush in the theatre wall with Distribution Board complete with all accessories etc. The control panel comprising of the following :-\n* 1 no Day Time Digital Clock * 1 no Elapsed Time Digital Clock * 1 no Hands Free Telephone * Medical Gas Alarm ( 5 gas ) * Temperature & Humidity display only * Peripheral Light Control",
+    make: "MedGenz/INDEGENOUS/ EQUIVALENT",
+    qty: 1,
+    unit: "No.",
+    rate: 120000
+  },
+  {
+    id: "FMOT-8",
+    sno: "8",
+    category: "Full MOT",
+    title: "X Ray View Box",
+    description: "The theatre will be equipped with a 2-plate X-Ray viewing screen. It will be designed to provide flicker free luminance for the film viewing purpose. It is installed flushed with the theatre wall for hygienic and ease of cleaning purpose. The X-Ray viewing screen is designed for the purpose of front access. The X-Ray viewing screen will be illuminated by 4 pieces of high frequency fluorescent lamps and the dimming will controlled by the usage of dimming ballast with Philips make rotary control. The diffuser is able to diffuse the light evenly and to provide enough luminance for film viewing. It is made of high quality opaque acrylic sheet. The film is held firmly by using spring- loaded clips for ease of mounting and demounting. The body is built by using electrolyzed steel with powder coated to BS standards.",
+    make: "MedGenz/INDEGENOUS",
+    qty: 1,
+    unit: "No.",
+    rate: 65000
+  },
+  {
+    id: "FMOT-9",
+    sno: "9",
+    category: "Full MOT",
+    title: "Pressure Relief Damper",
+    description: "All operation rooms are supplied with a multi bladed damper unit specifically designed to control room air pressures and protect the doors.Each stabiliser comprises of a matching slip over rear flange coated in white Polyester to RAL- 9010 and exterior grills. Pressure Relief Dampers ( PRD ) is made out EGP -1.5mm thk. with powder coted finish and the multiple blades will be SS304, 1.5mm thick with sleeve & aluminum grill for maintaining the positive pressure inside the ot.",
+    make: "MedGenz/INDEGENOUS",
+    qty: 1,
+    unit: "No.",
+    rate: 15600
+  },
+  {
+    id: "FMOT-10",
+    sno: "10",
+    category: "Full MOT",
+    title: "Conductive Flooring",
+    description: "Flooring in each operation theater room , and other areas are seamless with perfectly curved flash-covings, resistance to mechanical stress and dynamic loads and having ESD/EMI (Conductive) protection characteristics, 2mm thick, washable vinyl.It has anti-bacterial and fungicidal properties.Flooring is a static-conductive, flexible homogeneous vinyl floor covering with an electrical resistance of 5 x Flooring is a static-conductive, flexible homogeneous vinyl floor covering with an electrical resistance of 5 x 104 < Rt< 106 (EN 1081) in tiles for operation theater and rolls for other areas. The conductive carbon coated PVC pellets create the permanent static-conductive properties.\nIt complies with EN 649.\nTotal Thickness : 2mm – EN 428\nWeight : 3400 g/m2 - EN 430\nRoll /Tile Size : 608 X 608 mm or as per Role sheet adequate to OT floor size – EN 427\nClassification / European : 34-43 – K5- EN 685 /EN 649\nFire Rating : Bfl – s1 - EN13501-1\nStatic Electrical Propensity : < 20 - EN 1815 CEI 61340-4-5\nElectrical Resistance : 5 x 104 < Rt< 106 -EN 1081 : Rt< 106 CEI 61340-4-1: 2.5x 104< Rt <106 CEI 61340-4-5\nAbrasion resistance : <= 0.15 - EN 660.1 mm\nThermal Conductivity : 0.25 W/(m.K) – EN 12524\nAbrasion group : P - EN 649\nDimensional stability : <= 0.25% (tile)- EN 434\nBefore laying the Flooring inside the Operation theater a copper strip of width of 15mm and thickness of 0.05mm is placed in such a way that each flooring tiles get cunnected to earthing .\nWITH SLV IMPLECATION ON FLOOW FOR ZERO LEVEL",
+    make: "GERFLOOR/ TARKETT/POLYMER/FORBO/ EQUIVALLENT",
+    qty: 50,
+    unit: "Sqmt",
+    rate: 3300
+  },
+  {
+    id: "FMOT-11",
+    sno: "11",
+    category: "Full MOT",
+    title: "Self Leveling Compound",
+    description: "Base work of the OT has to be covered Self Leveling Compound to make the flooring plane and Zero/ Zero for long life of the PVC Homogenous Flooring",
+    make: "Indegenous",
+    qty: 50,
+    unit: "Sqmt",
+    rate: 565
+  },
+  {
+    id: "FMOT-12",
+    sno: "12",
+    category: "Full MOT",
+    title: "Writing List Board",
+    description: "The Operating List/Writing list board comprise a flush mounted, 1.50mm thick, white laminate board, bonded to a 20mm high density fiberboard sheet for additional rigidity. Writing Board should be flush mounted with a sterile jointing system, The Color of Writing Board should be White on front surface for dry wipe marker and green back for chalk, used material should be Rubber Magnet + Paper, the Operating List-Writing Board can bear Temperature up to 800◦ Celsius, The used sheet should be of Triple Acrylic Resin Coated Imported Steel Surface, while the writing board should have surface being 0.40mm. It attracts magnet, Smooth & One Stroke Erasing surface, Writing Board surface should have Chemical treatment surface totally Rust free/Crack Proof/Stain Resistance and should have Eco Friendly characteristics.",
+    make: "MedGenz/INDEGENOUS",
+    qty: 1,
+    unit: "No.",
+    rate: 10500
+  },
+  {
+    id: "FMOT-13",
+    sno: "13",
+    category: "Full MOT",
+    title: "Operation Room Wall Cabinet/Storage",
+    description: "Providing & fixing of glass cupboard size:- 865x1665 &350mm deep. 12mm thick clear toughened glass shelve & leafs with locking provision.",
+    make: "MedGenz/INDEGENOUS",
+    qty: 1,
+    unit: "Nos.",
+    rate: 65000
+  },
+  {
+    id: "FMOT-14",
+    sno: "14",
+    category: "Full MOT",
+    title: "Ceiling suspended SINGLE ARM ANESTHESIA Pendant",
+    description: "Single Arm Pendent is having new design Single Arm and load bearing capacity of 100 kg. The arm can be rotated upto 330º-340ºwith adjustable stopper.. The large interior cross section for supply lines offers completely new applications with 120 mm diameter. The stoppers are infinitely variable from 0-330º-340º, comes equipped with double bearing system for durability & hastle free lifetime handling\nservice head is provided with the modular design to achieve maximum supply with minimum required space.service head is designed to hosts, Base, Gas Module, Electric Module and shelves . Upto 8 Gas outlets & 8 Electrical switches. shelves are provided to mount the equipments like monitor etc. Surgeon pendent will have one arms with shelves as per following details:\na. Arm system - 1 ( Single Arm of 1000mm)\nb. Weight carrying capacity - 100+kg\nc. 16 Amp. Electrical sockets without switches - 6Nos. (Anchor/Finolex/equivalent)\nd.Shelfs with side rails - 2 Nos.\ne.Provision to fix Gas outlets(i.e.) OXY 2,N2O 1, MA4 2, , VAC 2,, or as required by client\nf.Ceiling mounting system for interin ceiling upto 1000 - 1\ng. Ceiling cover for interin ceiling - 1\nh. Infusion Pump pole and IV stand installed\nProvision for LCD Monitor from Anesthesia Pendant",
+    make: "MedGenz/INDEGENOUS",
+    qty: 1,
+    unit: "NOS",
+    rate: 215000
+  },
+  {
+    id: "FMOT-15",
+    sno: "15",
+    category: "Full MOT",
+    title: "PASS BOX",
+    description: "Supply & Installation of PASS BOX 600X 600 600 WITH UV LIGHT",
+    make: "MedGenz/INDEGENOUS",
+    qty: 1,
+    unit: "NOS",
+    rate: 65000
+  },
+  {
+    id: "FMOT-16",
+    sno: "16",
+    category: "Full MOT",
+    title: "Scrub for OT Team",
+    description: "Supply & Installation of 2-Bay Scrub sink size of 1450/1600mm long, & made out of SS304 1.5mm thick PVC coated sheet with brush type hairline finish with timer control complete with all accessories i.e. touchless sensors with timer, thermostatic mixing valve & bypass system etc. It consist openable panel entry with Single/two latches for maintenance purposes\n2 Bay/ 2 Users",
+    make: "MedGenz/INDEGENOUS",
+    qty: 1,
+    unit: "NOS",
+    rate: 135000
+  },
+  {
+    id: "FMOT-17",
+    sno: "17",
+    category: "Full MOT",
+    title: "Return Grill",
+    description: "Supply & Installation of Return Grill 300 x 450",
+    make: "MedGenz/INDEGENOUS",
+    qty: 4,
+    unit: "NOS",
+    rate: 2500
+  },
+  {
+    id: "FMOT-18",
+    sno: "18",
+    category: "Full MOT",
+    title: "Duct",
+    description: "Supply, Installation, Testing and Commissioning of 20”/22” Aluminum Ducting for HVAC with 12mm nitrile insulation for each OT : 3500 CFM",
+    make: "JOB WORK",
+    qty: 1,
+    unit: "Lot",
+    rate: 236000
+  },
+  {
+    id: "FMOT-19",
+    sno: "19",
+    category: "Full MOT",
+    title: "Condensing Unit",
+    description: "Condensing Unit 8.5 +8.5 TR\nhermetically sealed scroll compressor, refrigerant, motor, condenser, fan 3-phase (VOLTAS/BLUESTAR/DAIKIN",
+    make: "",
+    qty: 2,
+    unit: "NOS",
+    rate: 185000
+  },
+  {
+    id: "FMOT-20",
+    sno: "20",
+    category: "Full MOT",
+    title: "AHU with Air conditioning",
+    description: "AHU System & Condensing Unit with consisting FOLLOWING CHARACTERISTICS:\nAHU Unit: floor mounted air-cooled, double skinned AHU with 4000CFM\ncapacities of GI casing, 0.6mm outer/inside layer, with 25mm polyurethane\ninsulation, mixing chamber, 6 RD cooling coil, 0.1mm aluminum fins, 50mm\naluminum/washable pre and fine filter, belt drive motor 50Hz 3-phase AC\nsupply, drain connection with 80-20% Fresh Air, Static Pressure - 125. FAN\nSECTION - KRUGER/NIKOTRA, MOTOR - ABB/CG.\nCondensing Unit: Microprocessor controlled Air Cooled Condensing Unit of\nMAKE).\nNote : Including AHU Control Panel, Copper Pipe with All required fittings as\nper the site, Remote, Drier, Expansion Valve etc.",
+    make: "",
+    qty: 1,
+    unit: "Nos.",
+    rate: 546000
+  },
+  {
+    id: "FMOT-21",
+    sno: "21",
+    category: "Full MOT",
+    title: "Magnehelic Gauge",
+    description: "Magnehelic Differential Pressure Gauge (Analogue Type) to install outside of\nOT to show Pressure Difference, with required Pipes & Nipples.",
+    make: "",
+    qty: 1,
+    unit: "NOS",
+    rate: 32000
+  },
+  {
+    id: "FMOT-22",
+    sno: "22",
+    category: "Full MOT",
+    title: "Supply/Installation/Erection & Commissioning Job Work Contract",
+    description: "Installation charges for Installation/Supply/Testing/Erection & Commissioning of Modular OT project (as per the offer mutually agreed at the time of finalisation of order)",
+    make: "JOB WORK",
+    qty: 1,
+    unit: "Lot",
+    rate: 248000
+  },
+  {
+    id: "FMOT-23",
+    sno: "23",
+    category: "Full MOT",
+    title: "OPTIONAL ITEMS",
+    description: "",
+    make: "",
+    qty: 0,
+    unit: "",
+    rate: 0,
+    isSection: true
+  },
+  {
+    id: "FMOT-23.1",
+    sno: "23.1",
+    category: "Full MOT",
+    title: "42\" 4K WALL MONITOR",
+    description: "",
+    make: "SAMSUNG/MI/LG",
+    qty: 1,
+    unit: "Nos.",
+    rate: 0
+  },
+  {
+    id: "FMOT-23.2",
+    sno: "23.2",
+    category: "Full MOT",
+    title: "Glass Construction material for one-wall",
+    description: "(WITH PICTURE)",
+    make: "MedGenz/INDEGENOUS",
+    qty: 1,
+    unit: "Sqmt",
+    rate: 16700
+  },
+  {
+    id: "FMOT-23.3",
+    sno: "23.3",
+    category: "Full MOT",
+    title: "MG-304 (E&M) Advance C-Arm Compatible O.T. Table",
+    description: "TECHNICAL DATA:\n• Length of Table: 2000 mm\n• Width of Table Top: 540 mm\n• Height Adjustment: 750 mm - 1000 mm\n• Trendelenburg: 25°\n• Reverse Trendelenburg: 25°\n• Lateral Tilt: +20°\n• Back Section: +70°\n• Head Section: +60°\n• Leg Section: 0°-90°\n• Floor Locking System: Center Floor Locking\nSPECIAL FEATURES: Memory function; Additional control panel; Manual override; Zero position (one touch); Inbuilt battery backup; Wired remote; Sliding top; SMPS based control box with zero idle current; Ergonomic LED back-lit remote with spiral cable; Patient reverse orientation mode; 2 memory functions; Battery backup indication on second handset; Head and foot section manually operated by ratchet system; Stainless steel covered base and column; Anti-bacterial and anti-fungal mattress\nFEATURES: Nurse panel; Split leg section; Floor locking; Compatible with C-Arm; Lockable swivel castor wheels; Function locking system; Dual memory setup; Gas spring (leg section); Stainless fitting; Detachable head, leg & pelvic section; In-built kidney bridge; Five sectional radio-translucent top; Base & cover made of attractive, easy-to-clean stainless steel; Smooth, stepless articulation of the table top for precise patient positioning; Standby battery backup with recharging circuit\nMATERIAL: Stainless steel 304 medical grade.",
+    make: "Medgenz",
+    qty: 1,
+    unit: "Nos.",
+    rate: 550000
+  },
+  {
+    id: "FMOT-23.4",
+    sno: "23.4",
+    category: "Full MOT",
+    title: "Petal 44 - Ceiling Double Dome OT Light",
+    description: "TECHNICAL DATA:\n• Intensity: 160000 Lux + 160000 Lux\n• CCT: 3500K - 5000 Kelvin\n• CRI: 93 rA ± 5 rA\n• LEDs: 24 (German LEDs)\n• Focus: Fixed\n• LED Life: ≥ 50000 Hours\n• Control Panel: Digital with Window remote\n• Power Supply: 220V / 50Hz AC\n• No. of LEDs: 80 + 80 Bulbs\nFEATURES: LED shadowless surgical lamp; Laminar flow compatible; HD optics; Endoscopy & surgical mode; Aerodynamic design",
+    make: "Medgenz",
+    qty: 1,
+    unit: "Nos.",
+    rate: 749982
+  }
+];
+
 function assertQuotationAccess_(user) {
   if (!user) {
     throw new Error("Access Denied: Quotation Maker is available only to Sales, Purchase, and Admin users.");
@@ -2361,7 +2661,7 @@ function assertQuotationAccess_(user) {
   }
 }
 
-var PRODUCT_CATALOG_SEED_FLAG_ = "CRM_CATALOG_SEEDED_V7";
+var PRODUCT_CATALOG_SEED_FLAG_ = "CRM_CATALOG_SEEDED_V8";
 var PRODUCT_CATALOG_CACHE_PREFIX_ = "CRM_PROD_CAT_V1_";
 
 function invalidateProductCatalogCache_() {
@@ -2413,6 +2713,7 @@ function getProductCatalogSheet_(ss) {
     var lastRow = sheet.getLastRow();
     if (lastRow < 2) {
       var allSeed = DEFAULT_MODULAR_OT_PRODUCTS.concat(
+        DEFAULT_FULL_MOT_PRODUCTS,
         DEFAULT_MGPS_PRODUCTS,
         DEFAULT_CSSD_PRODUCTS,
         DEFAULT_HOSPITAL_FURNITURE_PRODUCTS,
@@ -2472,6 +2773,9 @@ function getProductCatalogSheet_(ss) {
       }
       if (!existingCats["OT Light"]) {
         DEFAULT_OT_LIGHT_PRODUCTS.forEach(function(p) { if (!existingIds[p.id]) missingProducts.push(p); });
+      }
+      if (!existingCats["Full MOT"]) {
+        DEFAULT_FULL_MOT_PRODUCTS.forEach(function(p) { if (!existingIds[p.id]) missingProducts.push(p); });
       }
       DEFAULT_HOSPITAL_FURNITURE_PRODUCTS.forEach(function(p) {
         if (!existingIds[p.id]) {
@@ -3047,6 +3351,7 @@ function quotationAmountInWords_(amount) {
 
 function getDefaultQuotationTitle_(cat) {
   if (cat === "All Products") return "Quotation - All Products";
+  if (cat === "Full MOT") return "Modern OPERATION ROOM - Bill Of Quantities for 1 Nos of Modular OTs";
   if (cat === "MGPS") return "Quotation - Medical Gas Pipeline System";
   if (cat === "CSSD") return "Quotation - CSSD Equipment";
   if (cat === "Hospital Furniture") return "Quotation - Hospital Furniture";
@@ -3095,7 +3400,7 @@ function buildQuotationPdfHtml_(q) {
     var snoLabel = it.sno ? String(it.sno) : String(idx + 1);
     var isSec = !!it.isSection || (Number(it.qty) === 0 && Number(it.rate) === 0 && !it.unit);
     if (isSec) {
-      return '<tr style="background:#d9d9d9;font-weight:bold;color:#000000">' +
+      return '<tr class="qt-section-row" style="background:#d9d9d9;font-weight:bold;color:#000000">' +
         '<td style="text-align:center;vertical-align:middle">' + escQuotationHtml_(snoLabel) + '</td>' +
         '<td style="font-weight:bold;text-align:left;vertical-align:middle">' + escQuotationHtml_(it.title || it.description) + '</td>' +
         '<td></td><td></td><td></td><td></td>' + (hasItemGst ? '<td></td>' : '') + '<td></td>' +
@@ -3104,43 +3409,43 @@ function buildQuotationPdfHtml_(q) {
     var amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
     if (isMgps) {
       if (it.title) {
-        return '<tr>' +
+        return '<tr class="qt-item-row">' +
           '<td style="text-align:center;vertical-align:top;font-weight:bold;color:#000000">' + escQuotationHtml_(snoLabel) + '</td>' +
           '<td style="vertical-align:top;padding:0">' +
             '<div class="item-title">' + escQuotationHtml_(it.title) + '</div>' +
             (it.description ? '<div class="item-desc">' + escQuotationHtml_(it.description) + '</div>' : '') +
           '</td>' +
-          '<td style="text-align:center;vertical-align:middle;color:#000000">' + escQuotationHtml_(it.make || "") + '</td>' +
-          '<td style="text-align:center;vertical-align:middle;color:#000000">' + escQuotationHtml_(it.qty) + '</td>' +
-          '<td style="text-align:center;vertical-align:middle;color:#000000">' + escQuotationHtml_(it.unit || "") + '</td>' +
-          '<td class="num" style="color:#000000">' + fmtMoney(it.rate || 0) + '</td>' +
-          (hasItemGst ? '<td class="num" style="color:#000000">' + (it.gstPct === "" || it.gstPct === undefined || it.gstPct === null ? "" : escQuotationHtml_(it.gstPct) + '%') + '</td>' : '') +
-          '<td class="num" style="font-weight:bold;color:#000000">' + fmtMoney(amt) + '</td>' +
+          '<td style="text-align:center;vertical-align:top;color:#000000">' + escQuotationHtml_(it.make || "") + '</td>' +
+          '<td style="text-align:center;vertical-align:top;color:#000000">' + escQuotationHtml_(it.qty) + '</td>' +
+          '<td style="text-align:center;vertical-align:top;color:#000000">' + escQuotationHtml_(it.unit || "") + '</td>' +
+          '<td class="num" style="vertical-align:top;color:#000000">' + fmtMoney(it.rate || 0) + '</td>' +
+          (hasItemGst ? '<td class="num" style="vertical-align:top;color:#000000">' + (it.gstPct === "" || it.gstPct === undefined || it.gstPct === null ? "" : escQuotationHtml_(it.gstPct) + '%') + '</td>' : '') +
+          '<td class="num" style="vertical-align:top;font-weight:bold;color:#000000">' + fmtMoney(amt) + '</td>' +
         '</tr>';
       }
-      return '<tr>' +
-        '<td style="text-align:center;vertical-align:middle;font-weight:bold;color:#000000">' + escQuotationHtml_(snoLabel) + '</td>' +
-        '<td style="vertical-align:middle;font-size:10px;line-height:1.4;color:#000000;white-space:pre-line">' + escQuotationHtml_(it.description || "") + '</td>' +
-        '<td style="text-align:center;vertical-align:middle;color:#000000">' + escQuotationHtml_(it.make || "") + '</td>' +
-        '<td style="text-align:center;vertical-align:middle;color:#000000">' + escQuotationHtml_(it.qty) + '</td>' +
-        '<td style="text-align:center;vertical-align:middle;color:#000000">' + escQuotationHtml_(it.unit || "") + '</td>' +
-        '<td class="num" style="color:#000000">' + fmtMoney(it.rate || 0) + '</td>' +
-        (hasItemGst ? '<td class="num" style="color:#000000">' + (it.gstPct === "" || it.gstPct === undefined || it.gstPct === null ? "" : escQuotationHtml_(it.gstPct) + '%') + '</td>' : '') +
-        '<td class="num" style="font-weight:bold;color:#000000">' + fmtMoney(amt) + '</td>' +
+      return '<tr class="qt-item-row">' +
+        '<td style="text-align:center;vertical-align:top;font-weight:bold;color:#000000">' + escQuotationHtml_(snoLabel) + '</td>' +
+        '<td style="vertical-align:top;font-size:10px;line-height:1.4;color:#000000;white-space:pre-line">' + escQuotationHtml_(it.description || "") + '</td>' +
+        '<td style="text-align:center;vertical-align:top;color:#000000">' + escQuotationHtml_(it.make || "") + '</td>' +
+        '<td style="text-align:center;vertical-align:top;color:#000000">' + escQuotationHtml_(it.qty) + '</td>' +
+        '<td style="text-align:center;vertical-align:top;color:#000000">' + escQuotationHtml_(it.unit || "") + '</td>' +
+        '<td class="num" style="vertical-align:top;color:#000000">' + fmtMoney(it.rate || 0) + '</td>' +
+        (hasItemGst ? '<td class="num" style="vertical-align:top;color:#000000">' + (it.gstPct === "" || it.gstPct === undefined || it.gstPct === null ? "" : escQuotationHtml_(it.gstPct) + '%') + '</td>' : '') +
+        '<td class="num" style="vertical-align:top;font-weight:bold;color:#000000">' + fmtMoney(amt) + '</td>' +
       '</tr>';
     }
-    return '<tr>' +
+    return '<tr class="qt-item-row">' +
       '<td style="text-align:center;vertical-align:top;font-weight:bold;color:#000000">' + escQuotationHtml_(snoLabel) + '</td>' +
       '<td style="vertical-align:top;padding:0">' +
         (it.title ? '<div class="item-title">' + escQuotationHtml_(it.title) + '</div>' : '') +
         '<div class="item-desc">' + escQuotationHtml_(it.description) + '</div>' +
       '</td>' +
-      '<td style="text-align:center;vertical-align:middle;color:#000000">' + escQuotationHtml_(it.make || "") + '</td>' +
-      '<td style="text-align:center;vertical-align:middle;font-weight:bold;color:#000000">' + escQuotationHtml_(it.qty) + '</td>' +
-      '<td style="text-align:center;vertical-align:middle;color:#000000">' + escQuotationHtml_(it.unit || "") + '</td>' +
-      '<td class="num" style="color:#000000">' + fmtMoney(it.rate || 0) + '</td>' +
-      (hasItemGst ? '<td class="num" style="color:#000000">' + (it.gstPct === "" || it.gstPct === undefined || it.gstPct === null ? "" : escQuotationHtml_(it.gstPct) + '%') + '</td>' : '') +
-      '<td class="num" style="font-weight:bold;color:#000000">' + fmtMoney(amt) + '</td>' +
+      '<td style="text-align:center;vertical-align:top;color:#000000">' + escQuotationHtml_(it.make || "") + '</td>' +
+      '<td style="text-align:center;vertical-align:top;font-weight:bold;color:#000000">' + escQuotationHtml_(it.qty) + '</td>' +
+      '<td style="text-align:center;vertical-align:top;color:#000000">' + escQuotationHtml_(it.unit || "") + '</td>' +
+      '<td class="num" style="vertical-align:top;color:#000000">' + fmtMoney(it.rate || 0) + '</td>' +
+      (hasItemGst ? '<td class="num" style="vertical-align:top;color:#000000">' + (it.gstPct === "" || it.gstPct === undefined || it.gstPct === null ? "" : escQuotationHtml_(it.gstPct) + '%') + '</td>' : '') +
+      '<td class="num" style="vertical-align:top;font-weight:bold;color:#000000">' + fmtMoney(amt) + '</td>' +
     '</tr>';
   }).join("");
 
@@ -3176,7 +3481,7 @@ function buildQuotationPdfHtml_(q) {
   } else {
     totalsHtml = '<tr class="total-net"><td colspan="' + (hasItemGst ? 7 : 6) + '" style="text-align:right">Total (₹)</td><td class="num">' + fmtMoney(subTotal) + '</td></tr>';
   }
-  var amountInWordsHtml = '<div style="margin-top:5px;padding:5px 8px;border:1px solid #000000;background:#f2f2f2;font-size:10px;font-weight:bold;color:#000000"><b>Amount in Words:</b> ' + escQuotationHtml_(quotationAmountInWords_(netTotal)) + '</div>';
+  var amountInWordsHtml = '<div style="margin-top:5px;padding:5px 8px;border:0.5pt solid #333333;background:#f2f2f2;font-size:10px;font-weight:bold;color:#000000"><b>Amount in Words:</b> ' + escQuotationHtml_(quotationAmountInWords_(netTotal)) + '</div>';
 
   var termsText = q.terms || (isMgps ? DEFAULT_MGPS_TERMS : DEFAULT_QUOTATION_TERMS);
   var termsLines = String(termsText || "").split(/\r?\n/).map(function(l) {
@@ -3193,42 +3498,54 @@ function buildQuotationPdfHtml_(q) {
 
   var spacerHeight = (q.items.length > 0 && q.items.length <= 3) ? ((4 - q.items.length) * 68) : 0;
   var spacerRowHtml = spacerHeight > 0
-    ? '<tr><td style="height:' + spacerHeight + 'px"></td><td></td><td></td><td></td><td></td><td></td>' + (hasItemGst ? '<td></td>' : '') + '<td></td></tr>'
+    ? '<tr class="qt-spacer-row"><td style="height:' + spacerHeight + 'px"></td><td></td><td></td><td></td><td></td><td></td>' + (hasItemGst ? '<td></td>' : '') + '<td></td></tr>'
     : '';
 
   var cssSafeQNo = String(q.quotationNo || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
-    '@page{size:A4 portrait;margin:5mm 5mm 10mm 5mm;@bottom-right{content:"' + cssSafeQNo + ' page " counter(page) ".";font-family:"Segoe UI",Calibri,Arial,Helvetica,sans-serif;font-size:9px;font-weight:bold;color:#000000;vertical-align:top;padding-top:2mm;}}' +
+    '@page{size:A4 portrait;margin:5mm 5mm 10mm 5mm;@bottom-right{content:"' + cssSafeQNo + ' page " counter(page) "/" counter(pages);font-family:"Segoe UI",Calibri,Arial,Helvetica,sans-serif;font-size:9px;font-weight:bold;color:#000000;vertical-align:top;padding-top:2mm;}}' +
     '*{box-sizing:border-box;}' +
     'body{font-family:"Segoe UI",Calibri,Arial,Helvetica,sans-serif;font-size:10.5px;color:#000000;margin:0;padding:0;background:#ffffff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
     'table{width:100%;border-collapse:collapse;}' +
-    'thead{display:table-row-group;}' +
-    'tr{break-inside:avoid;page-break-inside:avoid;}' +
+    '.hdr-tbl tr,.meta tr,.bank-tbl tr,.qt-totals-group tr,.qt-footer-block tr{break-inside:avoid;page-break-inside:avoid;}' +
     '.qt-totals-group,.qt-footer-block{break-inside:avoid;page-break-inside:avoid;}' +
-    'th,td{border:1px solid #000000;padding:4px 6px;vertical-align:middle;}' +
-    '.hdr-tbl{table-layout:fixed;border:1px solid #000000;border-top:3px solid #000000;background:#ffffff;}' +
+    'th,td{border:0.5pt solid #333333;padding:4px 6px;vertical-align:middle;}' +
+    '.hdr-tbl{table-layout:fixed;border:0.5pt solid #333333;border-top:1.5pt solid #111111;background:#ffffff;}' +
     '.hdr-tbl td{border:none;padding:8px 6px;}' +
     '.hdr-title{font-size:32px;font-weight:800;letter-spacing:0.6px;margin:0 0 4px;text-align:center;line-height:1.12;color:#000000;}' +
     '.sub{font-size:9.8px;margin-top:2px;line-height:1.45;text-align:center;font-weight:600;color:#222222;}' +
-    '.meta{border-left:1px solid #000000;border-right:1px solid #000000;}' +
-    '.meta > tbody > tr > td{border-top:none;border-color:#000000;}' +
-    '.meta-kv td{padding:3.5px 8px;font-size:10px;border-color:#000000;}' +
+    '.meta{border-left:0.5pt solid #333333;border-right:0.5pt solid #333333;}' +
+    '.meta > tbody > tr > td{border-top:none;border-color:#333333;}' +
+    '.meta-kv td{padding:3.5px 8px;font-size:10px;border-color:#333333;}' +
     '.meta-lbl{background:#f2f2f2;color:#222222;font-weight:bold;width:38%;white-space:nowrap;}' +
     '.meta-val{color:#000000;font-weight:600;word-break:break-word;overflow-wrap:anywhere;}' +
-    '.titlebar{text-align:center;font-weight:bold;font-size:13.5px;letter-spacing:0.4px;border:1px solid #000000;border-top:none;border-bottom:1.5px solid #000000;padding:6px 10px;background:#e5e5e5;color:#000000;word-break:break-word;}' +
-    '.items-tbl{border:1px solid #000000;border-top:none;}' +
-    '.items-tbl thead th{background:#e5e5e5;color:#000000;font-weight:bold;font-size:10.2px;padding:6px 5px;border-color:#000000;border-bottom:1.5px solid #000000;text-align:center;}' +
-    '.item-title{font-weight:bold;color:#000000;background:#f2f2f2;border-bottom:1px solid #000000;padding:4px 8px;font-size:10.5px;text-align:left;word-break:break-word;}' +
-    '.item-desc{white-space:pre-line;font-size:10px;line-height:1.42;color:#111111;padding:5px 8px;word-break:break-word;overflow-wrap:anywhere;}' +
+    '.titlebar{text-align:center;font-weight:bold;font-size:13.5px;letter-spacing:0.4px;border:0.5pt solid #333333;border-top:none;border-bottom:none;padding:6px 10px;background:#e5e5e5;color:#000000;word-break:break-word;}' +
+    '.items-tbl{border-collapse:separate;border-spacing:0;border:none;}' +
+    '.items-tbl thead{display:table-row-group;}' +
+    '.items-tbl thead tr{break-inside:avoid;page-break-inside:avoid;}' +
+    '.items-tbl thead th{background:#e5e5e5;color:#000000;font-weight:bold;font-size:10.2px;padding:6px 5px;border:none;border-top:0.75pt solid #111111;border-right:0.5pt solid #333333;border-bottom:0.75pt solid #111111;text-align:center;}' +
+    '.items-tbl thead th:first-child{border-left:0.5pt solid #333333;}' +
+    '.items-tbl > tbody.qt-items-body > tr.qt-item-row{break-inside:auto;page-break-inside:auto;}' +
+    '.items-tbl > tbody.qt-items-body > tr.qt-section-row{break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid;}' +
+    '.items-tbl > tbody.qt-items-body > tr.qt-spacer-row{break-inside:avoid;page-break-inside:avoid;}' +
+    '.items-tbl > tbody.qt-items-body > tr > td{border:none;border-top:0.5pt solid #333333;border-right:0.5pt solid #333333;vertical-align:top;break-inside:auto;page-break-inside:auto;box-decoration-break:slice;-webkit-box-decoration-break:slice;}' +
+    '.items-tbl > tbody.qt-items-body > tr:first-child > td{border-top:none;}' +
+    '.items-tbl > tbody.qt-items-body > tr > td:first-child{border-left:0.5pt solid #333333;}' +
+    '.items-tbl > tbody.qt-totals-group > tr > td{border:none;border-right:0.5pt solid #333333;border-bottom:0.5pt solid #333333;}' +
+    '.items-tbl > tbody.qt-totals-group > tr:first-child > td{border-top:0.5pt solid #333333;}' +
+    '.items-tbl > tbody.qt-totals-group > tr > td:first-child{border-left:0.5pt solid #333333;}' +
+    '.item-title{font-weight:bold;color:#000000;background:#f2f2f2;border-bottom:0.5pt solid #333333;padding:4px 8px;font-size:10.5px;text-align:left;word-break:break-word;break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid;}' +
+    '.item-desc{white-space:pre-line;font-size:10px;line-height:1.42;color:#111111;padding:5px 8px;word-break:break-word;overflow-wrap:anywhere;break-inside:auto;page-break-inside:auto;orphans:2;widows:2;}' +
     '.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}' +
     '.total-sub td{background:#f2f2f2;color:#000000;}' +
-    '.total-net td{background:#e5e5e5;color:#000000;font-weight:bold;font-size:11.5px;border-top:1.5px solid #000000;border-bottom:1.5px solid #000000;padding:6px 6px;}' +
-    '.gstbar{border:1px solid #000000;border-top:none;border-left:3px solid #000000;padding:5px 10px;font-weight:bold;font-size:10.5px;background:#f2f2f2;color:#000000;}' +
-    '.terms{border:1px solid #000000;border-top:none;padding:7px 10px;font-size:10px;font-weight:700;color:#111111;line-height:1.45;}' +
+    '.total-net td{background:#e5e5e5;color:#000000;font-weight:bold;font-size:11.5px;border-top:0.75pt solid #111111 !important;border-bottom:0.75pt solid #111111 !important;padding:6px 6px;}' +
+    '.gstbar{border:0.5pt solid #333333;border-top:none;border-left:1.5pt solid #111111;padding:5px 10px;font-weight:bold;font-size:10.5px;background:#f2f2f2;color:#000000;}' +
+    '.terms{border:0.5pt solid #333333;border-top:none;padding:7px 10px;font-size:10px;font-weight:700;color:#111111;line-height:1.45;}' +
     '.terms-list{margin:4px 0 0 0;padding-left:16px;list-style-type:disc;}' +
     '.terms-list li{font-weight:700;color:#000000;line-height:1.45;}' +
-    '.bank-tbl td{border:1px solid #000000;border-top:none;}' +
-    '.qt-end-ref{text-align:right;font-size:9.5px;font-weight:bold;color:#000000;padding:4px 2px 0;letter-spacing:0.2px;}' +
+    '.bank-tbl td{border:0.5pt solid #333333;border-top:none;}' +
+    '.qt-end-ref{text-align:right;font-size:9px;font-weight:bold;color:#000000;padding:4px 2px 0;letter-spacing:0.2px;}' +
+    '@media screen{html{background:#e2e8f0;padding:16px 0;}body{width:200mm;min-height:282mm;margin:0 auto;padding:5mm 5mm 10mm 5mm;box-sizing:content-box;background:#ffffff;box-shadow:0 4px 20px rgba(0,0,0,0.18);}}' +
     '@media print{.qt-end-ref{display:none;}}' +
     '</style></head><body>' +
     '<table class="hdr-tbl"><tr>' +
@@ -3256,7 +3573,7 @@ function buildQuotationPdfHtml_(q) {
       (isMgps
         ? '<th style="width:6%">S.NO.</th><th style="width:48%;text-align:left;padding-left:8px">DETAIL OF ITEMS</th><th style="width:12%">Make</th><th style="width:7%">Qty</th><th style="width:7%">UNIT</th><th style="width:10%;text-align:right">Rate (₹)</th>' + gstHead + '<th style="width:10%;text-align:right">Total (₹)</th>'
         : '<th style="width:5%">Item<br>No.</th><th style="width:49%;text-align:left;padding-left:8px">Description</th><th style="width:12%">Make</th><th style="width:7%">Qty./sq-Nos</th><th style="width:7%">Unit</th><th style="width:10%;text-align:right">Rate (₹)</th>' + gstHead + '<th style="width:10%;text-align:right">Amount (₹)</th>') +
-    '</tr></thead><tbody>' + rowsHtml + spacerRowHtml + '</tbody><tbody class="qt-totals-group">' + totalsHtml + '</tbody></table>' +
+    '</tr></thead><tbody class="qt-items-body">' + rowsHtml + spacerRowHtml + '</tbody><tbody class="qt-totals-group">' + totalsHtml + '</tbody></table>' +
     '<div class="qt-footer-block">' +
     amountInWordsHtml +
     (isMgps || !String(q.gstNote || "").trim() ? '' : '<div class="gstbar">' + escQuotationHtml_(String(q.gstNote).trim()) + '</div>') +

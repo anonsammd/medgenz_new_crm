@@ -13864,6 +13864,19 @@ function renderQuotationItems() {
   scheduleQuotationDraftSave();
 }
 
+function estimateLocalQuotationItemLines(it) {
+  var title = String((it && it.title) || "").trim();
+  var desc = String((it && it.description) || "").trim();
+  var titleLines = title ? Math.max(1, Math.ceil(title.length / 54)) : 0;
+  var descLines = 0;
+  if (desc) {
+    desc.split(/\r?\n/).forEach(function(line) {
+      descLines += Math.max(1, Math.ceil(line.length / 70));
+    });
+  }
+  return { titleLines: titleLines, descLines: descLines, totalLines: titleLines + descLines };
+}
+
 function buildLocalPrintHtml() {
   var qNo = document.getElementById('qtNoDisplay').innerText || QT_COUNTER.nextQuotationNo;
   var qDate = document.getElementById('qtDateInput').value || formatTodayShortDate();
@@ -13886,42 +13899,53 @@ function buildLocalPrintHtml() {
   var hasItemGst = QT_ITEMS.some(function(it) {
     return !it.isSection && it.gstPct !== "" && it.gstPct !== undefined && it.gstPct !== null;
   });
-  var gstHead = hasItemGst ? '<th style="width:7%;text-align:right">GST (%)</th>' : '';
+  var gstHead = hasItemGst ? '<th style="text-align:right">GST (%)</th>' : '';
+  var colWidths = isMgps
+    ? (hasItemGst ? ["6%", "40%", "12%", "8%", "7%", "10%", "7%", "10%"] : ["6%", "46%", "13%", "8%", "7%", "10%", "10%"])
+    : (hasItemGst ? ["5%", "41%", "12%", "8%", "7%", "10%", "7%", "10%"] : ["5%", "47%", "13%", "8%", "7%", "10%", "10%"]);
+  var colGroupHtml = "<colgroup>" + colWidths.map(function(w) { return '<col style="width:' + w + '">'; }).join("") + "</colgroup>";
   var gstCol = function(it) {
-    return hasItemGst ? '<td style="text-align:right">' +
+    return hasItemGst ? '<td class="num" style="vertical-align:top;color:#000000">' +
       (it.gstPct === "" || it.gstPct === undefined || it.gstPct === null ? "" : esc(it.gstPct) + '%') + '</td>' : '';
   };
+  var estBodyHeightMm = 0;
   var rowsHtml = QT_ITEMS.map(function(it, idx) {
     var snoLabel = it.sno || (idx + 1);
     if (it.isSection) {
+      estBodyHeightMm += 7;
       return '<tr class="qt-section-row" style="background:#d9d9d9;font-weight:700;color:#000000"><td style="text-align:center;vertical-align:middle">' + esc(snoLabel) + '</td>' +
         '<td style="font-weight:700;vertical-align:middle">' + esc(it.title || it.description) + '</td><td></td><td></td><td></td><td></td>' +
         (hasItemGst ? '<td></td>' : '') + '<td></td></tr>';
     }
+    var lineInfo = estimateLocalQuotationItemLines(it);
+    estBodyHeightMm += 4 + (lineInfo.titleLines * 4.6) + (lineInfo.descLines * 3.8);
+    var rowCls = (lineInfo.descLines > 18 || String(it.description || "").length > 1200)
+      ? "qt-item-row qt-item-tall"
+      : "qt-item-row";
     var amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
     if (isMgps) {
       if (it.title) {
-        return '<tr class="qt-item-row"><td style="text-align:center;vertical-align:top;font-weight:700;color:#000000">' + esc(snoLabel) + '</td>' +
+        return '<tr class="' + rowCls + '"><td style="text-align:center;vertical-align:top;font-weight:700;color:#000000">' + esc(snoLabel) + '</td>' +
           '<td style="vertical-align:top;padding:0">' +
             '<div class="item-title">' + esc(it.title) + '</div>' +
             (it.description ? '<div class="item-desc">' + esc(it.description) + '</div>' : '') +
           '</td>' +
-          '<td style="text-align:center;vertical-align:top;color:#000000">' + esc(it.make) + '</td><td style="text-align:center;vertical-align:top;color:#000000">' + esc(it.qty) + '</td>' +
+          '<td style="text-align:center;vertical-align:top;color:#000000;word-break:break-word">' + esc(it.make) + '</td><td style="text-align:center;vertical-align:top;color:#000000">' + esc(it.qty) + '</td>' +
           '<td style="text-align:center;vertical-align:top;color:#000000">' + esc(it.unit) + '</td><td class="num" style="vertical-align:top;color:#000000">' + fmtM(it.rate || 0) + '</td>' +
           gstCol(it) +
           '<td class="num" style="vertical-align:top;font-weight:700;color:#000000">' + fmtM(amt) + '</td></tr>';
       }
-      return '<tr class="qt-item-row"><td style="text-align:center;vertical-align:top;font-weight:700;color:#000000">' + esc(snoLabel) + '</td>' +
-        '<td style="vertical-align:top;font-size:10px;line-height:1.4;color:#000000;white-space:pre-line">' + esc(it.description || "") + '</td>' +
-        '<td style="text-align:center;vertical-align:top;color:#000000">' + esc(it.make) + '</td><td style="text-align:center;vertical-align:top;color:#000000">' + esc(it.qty) + '</td>' +
+      return '<tr class="' + rowCls + '"><td style="text-align:center;vertical-align:top;font-weight:700;color:#000000">' + esc(snoLabel) + '</td>' +
+        '<td class="item-desc-plain" style="vertical-align:top;color:#000000">' + esc(it.description || "") + '</td>' +
+        '<td style="text-align:center;vertical-align:top;color:#000000;word-break:break-word">' + esc(it.make) + '</td><td style="text-align:center;vertical-align:top;color:#000000">' + esc(it.qty) + '</td>' +
         '<td style="text-align:center;vertical-align:top;color:#000000">' + esc(it.unit) + '</td><td class="num" style="vertical-align:top;color:#000000">' + fmtM(it.rate || 0) + '</td>' +
         gstCol(it) +
         '<td class="num" style="vertical-align:top;font-weight:700;color:#000000">' + fmtM(amt) + '</td></tr>';
     }
-    return '<tr class="qt-item-row"><td style="text-align:center;vertical-align:top;font-weight:700;color:#000000">' + esc(snoLabel) + '</td>' +
+    return '<tr class="' + rowCls + '"><td style="text-align:center;vertical-align:top;font-weight:700;color:#000000">' + esc(snoLabel) + '</td>' +
       '<td style="vertical-align:top;padding:0">' + (it.title ? '<div class="item-title">' + esc(it.title) + '</div>' : '') +
       '<div class="item-desc">' + esc(it.description) + '</div></td>' +
-      '<td style="text-align:center;vertical-align:top;color:#000000">' + esc(it.make) + '</td><td style="text-align:center;vertical-align:top;font-weight:600;color:#000000">' + esc(it.qty) + '</td>' +
+      '<td style="text-align:center;vertical-align:top;color:#000000;word-break:break-word">' + esc(it.make) + '</td><td style="text-align:center;vertical-align:top;font-weight:600;color:#000000">' + esc(it.qty) + '</td>' +
       '<td style="text-align:center;vertical-align:top;color:#000000">' + esc(it.unit) + '</td><td class="num" style="vertical-align:top;color:#000000">' + fmtM(it.rate || 0) + '</td>' +
       gstCol(it) +
       '<td class="num" style="vertical-align:top;font-weight:700;color:#000000">' + fmtM(amt) + '</td></tr>';
@@ -13929,84 +13953,111 @@ function buildLocalPrintHtml() {
   var t = computeQuotationTotals();
   var totalsHtml = "";
   var totalColumnsBeforeLabel = hasItemGst ? 6 : 5;
+  var totalsRowCount = 1;
   if (t.hasBreakdown) {
-    totalsHtml += '<tr class="total-sub"><td colspan="' + totalColumnsBeforeLabel + '"></td><td style="text-align:center;font-weight:700">Sub Total</td><td class="num" style="font-weight:700">' + fmtM(t.subTotal) + '</td></tr>';
-    if (t.discountAmount > 0) totalsHtml += '<tr><td colspan="' + totalColumnsBeforeLabel + '"></td><td style="text-align:center;font-weight:600">Discount (-)</td><td class="num" style="font-weight:600">-' + fmtM(t.discountAmount) + '</td></tr>';
+    totalsRowCount = 2 + (t.discountAmount > 0 ? 1 : 0) + t.gstByRate.length + (t.roundOff !== 0 ? 1 : 0);
+    var labelLeadCols = totalColumnsBeforeLabel - 1;
+    totalsHtml += '<tr class="total-sub"><td colspan="' + labelLeadCols + '"></td><td colspan="2" style="text-align:right;font-weight:700;padding-right:8px;white-space:nowrap">Sub Total</td><td class="num" style="font-weight:700">' + fmtM(t.subTotal) + '</td></tr>';
+    if (t.discountAmount > 0) totalsHtml += '<tr><td colspan="' + labelLeadCols + '"></td><td colspan="2" style="text-align:right;font-weight:600;padding-right:8px;white-space:nowrap">Discount (-)</td><td class="num" style="font-weight:600">-' + fmtM(t.discountAmount) + '</td></tr>';
     t.gstByRate.forEach(function(tax) {
-      totalsHtml += '<tr><td colspan="' + totalColumnsBeforeLabel + '"></td><td style="text-align:center;font-weight:600">GST @ ' + esc(tax.pct) + '%</td><td class="num" style="font-weight:600">' + fmtM(tax.amount) + '</td></tr>';
+      totalsHtml += '<tr><td colspan="' + labelLeadCols + '"></td><td colspan="2" style="text-align:right;font-weight:600;padding-right:8px;white-space:nowrap">GST @ ' + esc(tax.pct) + '%</td><td class="num" style="font-weight:600">' + fmtM(tax.amount) + '</td></tr>';
     });
-    if (t.roundOff !== 0) totalsHtml += '<tr><td colspan="' + totalColumnsBeforeLabel + '"></td><td style="text-align:center;font-weight:600">Round off (+/-)</td><td class="num" style="font-weight:600">' + (t.roundOff > 0 ? '+' : '') + t.roundOff.toFixed(2) + '</td></tr>';
-    totalsHtml += '<tr class="total-net"><td colspan="' + totalColumnsBeforeLabel + '"></td><td style="text-align:center">Net Total Amount</td><td class="num">' + fmtM(t.netTotal) + '</td></tr>';
+    if (t.roundOff !== 0) totalsHtml += '<tr><td colspan="' + labelLeadCols + '"></td><td colspan="2" style="text-align:right;font-weight:600;padding-right:8px;white-space:nowrap">Round off (+/-)</td><td class="num" style="font-weight:600">' + (t.roundOff > 0 ? '+' : '') + t.roundOff.toFixed(2) + '</td></tr>';
+    totalsHtml += '<tr class="total-net"><td colspan="' + labelLeadCols + '"></td><td colspan="2" style="text-align:right;padding-right:8px;white-space:nowrap">Net Total Amount</td><td class="num">' + fmtM(t.netTotal) + '</td></tr>';
   } else {
-    totalsHtml = '<tr class="total-net"><td colspan="' + (hasItemGst ? 7 : 6) + '" style="text-align:right">Total (₹)</td><td class="num">' + fmtM(t.subTotal) + '</td></tr>';
+    totalsHtml = '<tr class="total-net"><td colspan="' + (hasItemGst ? 7 : 6) + '" style="text-align:right;padding-right:8px">Total (₹)</td><td class="num">' + fmtM(t.subTotal) + '</td></tr>';
   }
-  var amountInWordsHtml = '<div style="margin-top:5px;padding:5px 8px;border:0.5pt solid #333333;background:#f2f2f2;font-size:10px;font-weight:700;color:#000000"><b>Amount in Words:</b> ' + esc(quotationAmountInWords(t.netTotal)) + '</div>';
+  var amountInWordsHtml = '<div class="words-bar"><b>Amount in Words:</b> ' + esc(quotationAmountInWords(t.netTotal)) + '</div>';
   var rawTerms = document.getElementById('qtTerms').value || "";
   var termsLines = String(rawTerms || "").split(/\r?\n/).map(function(l) {
     return l.replace(/^\s*[•●\-*]\s*/, "").trim();
   }).filter(Boolean);
   var termsHtml = '<ul class="terms-list">' + termsLines.map(function(line) {
     var isNoteLine = isMgps && /^\s*(note\s*:|2\.\s*this quotation)/i.test(line);
-    return '<li style="' + (isNoteLine ? 'background:#e5e5e5;color:#000000;padding:2px 6px;border-left:3px solid #000000;margin:2px 0;' : 'margin:2px 0;') + '">' + esc(line) + '</li>';
+    return '<li style="' + (isNoteLine ? 'background:#e5e5e5;color:#000000;padding:2px 6px;border-left:3px solid #000000;margin:1.5px 0;' : 'margin:1.5px 0;') + '">' + esc(line) + '</li>';
   }).join("") + '</ul>';
-  var spacerHeight = (QT_ITEMS.length > 0 && QT_ITEMS.length <= 3) ? ((4 - QT_ITEMS.length) * 68) : 0;
-  var spacerRowHtml = spacerHeight > 0
-    ? '<tr class="qt-spacer-row"><td style="height:' + spacerHeight + 'px"></td><td></td><td></td><td></td><td></td><td></td>' + (hasItemGst ? '<td></td>' : '') + '<td></td></tr>'
-    : '';
+  var termsWrappedLines = termsLines.reduce(function(sum, l) {
+    return sum + Math.max(1, Math.ceil(l.length / 96));
+  }, 0);
+  var gstNoteVal = document.getElementById('qtGstNote').value.trim();
+  var hasGstBar = !isMgps && !!gstNoteVal;
+  var estFooterHeightMm = 14 + (totalsRowCount * 7) + (hasGstBar ? 7 : 0) + (termsWrappedLines * 4.5) + 36;
+  var estHeaderHeightMm = 54 + Math.max(0, rawRecLines.length - 3) * 4.5;
+  var estTotalHeightMm = estHeaderHeightMm + estBodyHeightMm + estFooterHeightMm;
+  var useCompactDensity = estTotalHeightMm > 238 && estTotalHeightMm <= 325;
+  var isShortTerms = termsLines.length <= 10;
+  var bodyClass = useCompactDensity ? ' class="qt-compact"' : '';
+  var termsClass = isShortTerms ? 'terms terms-keep' : 'terms';
+
   var cssSafeQNo = String(qNo || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
-    '@page{size:A4 portrait;margin:5mm 5mm 10mm 5mm;@bottom-right{content:"' + cssSafeQNo + ' page " counter(page) "/" counter(pages);font-family:"Segoe UI",Calibri,Arial,Helvetica,sans-serif;font-size:9px;font-weight:700;color:#000000;vertical-align:top;padding-top:2mm;}}' +
+    '@page{size:A4 portrait;margin:5mm 5mm 9mm 5mm;@bottom-right{content:"' + cssSafeQNo + ' page " counter(page) "/" counter(pages);font-family:"Segoe UI",Calibri,Arial,Helvetica,sans-serif;font-size:9px;font-weight:700;color:#000000;vertical-align:top;padding-top:2mm;}}' +
     '*{box-sizing:border-box;}' +
-    'body{font-family:"Segoe UI",Calibri,Arial,Helvetica,sans-serif;font-size:10.5px;color:#000000;margin:0;padding:0;background:#ffffff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+    'body{font-family:"Segoe UI",Calibri,Arial,Helvetica,sans-serif;font-size:10.2px;color:#000000;margin:0;padding:0;background:#ffffff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
     'table{width:100%;border-collapse:collapse;}' +
-    '.hdr-tbl tr,.meta tr,.bank-tbl tr,.qt-totals-group tr,.qt-footer-block tr{break-inside:avoid;page-break-inside:avoid;}' +
-    '.qt-totals-group,.qt-footer-block{break-inside:avoid;page-break-inside:avoid;}' +
+    '.hdr-tbl tr,.meta tr,.bank-tbl tr,.totals-tbl tr{break-inside:avoid;page-break-inside:avoid;}' +
+    '.totals-tbl,.qt-summary-tail,.bank-tbl{break-inside:avoid;page-break-inside:avoid;}' +
     'th,td{border:0.5pt solid #333333;padding:4px 6px;vertical-align:middle;}' +
     '.hdr-tbl{table-layout:fixed;border:0.5pt solid #333333;border-top:1.5pt solid #111111;background:#ffffff;}' +
-    '.hdr-tbl td{border:none;padding:8px 6px;}' +
-    '.hdr-title{font-size:32px;font-weight:800;letter-spacing:0.6px;margin:0 0 4px;text-align:center;line-height:1.12;color:#000000;}' +
-    '.sub{font-size:9.8px;margin-top:2px;line-height:1.45;text-align:center;font-weight:600;color:#222222;}' +
+    '.hdr-tbl td{border:none;padding:6px 6px;}' +
+    '.hdr-title{font-size:28px;font-weight:800;letter-spacing:0.5px;margin:0 0 3px;text-align:center;line-height:1.1;color:#000000;}' +
+    '.sub{font-size:9.5px;margin-top:2px;line-height:1.38;text-align:center;font-weight:600;color:#222222;}' +
     '.meta{border-left:0.5pt solid #333333;border-right:0.5pt solid #333333;}' +
     '.meta > tbody > tr > td{border-top:none;border-color:#333333;}' +
-    '.meta-kv td{padding:3.5px 8px;font-size:10px;border-color:#333333;}' +
+    '.meta-kv td{padding:3px 8px;font-size:9.8px;border-color:#333333;}' +
     '.meta-lbl{background:#f2f2f2;color:#222222;font-weight:700;width:38%;white-space:nowrap;}' +
     '.meta-val{color:#000000;font-weight:600;word-break:break-word;overflow-wrap:anywhere;}' +
-    '.titlebar{text-align:center;font-weight:700;font-size:13.5px;letter-spacing:0.4px;border:0.5pt solid #333333;border-top:none;border-bottom:none;padding:6px 10px;background:#e5e5e5;color:#000000;word-break:break-word;}' +
-    '.items-tbl{border-collapse:separate;border-spacing:0;border:none;}' +
-    '.items-tbl thead{display:table-row-group;}' +
+    '.titlebar{text-align:center;font-weight:700;font-size:13px;letter-spacing:0.4px;border:0.5pt solid #333333;border-top:none;border-bottom:none;padding:5px 10px;background:#e5e5e5;color:#000000;word-break:break-word;}' +
+    '.items-tbl{width:100%;table-layout:fixed;border-collapse:collapse;}' +
+    '.items-tbl thead{display:table-header-group;}' +
     '.items-tbl thead tr{break-inside:avoid;page-break-inside:avoid;}' +
-    '.items-tbl thead th{background:#e5e5e5;color:#000000;font-weight:700;font-size:10.2px;padding:6px 5px;border:none;border-top:0.75pt solid #111111;border-right:0.5pt solid #333333;border-bottom:0.75pt solid #111111;text-align:center;}' +
-    '.items-tbl thead th:first-child{border-left:0.5pt solid #333333;}' +
-    '.items-tbl > tbody.qt-items-body > tr.qt-item-row{break-inside:auto;page-break-inside:auto;}' +
+    '.items-tbl thead th{background:#e5e5e5;color:#000000;font-weight:700;font-size:10px;padding:5px 4px;border:0.5pt solid #333333;border-top:0.75pt solid #111111;border-bottom:0.75pt solid #111111;text-align:center;line-height:1.2;}' +
+    '.items-tbl > tbody.qt-items-body > tr.qt-item-row{break-inside:avoid;page-break-inside:avoid;}' +
+    '.items-tbl > tbody.qt-items-body > tr.qt-item-tall{break-inside:auto;page-break-inside:auto;}' +
     '.items-tbl > tbody.qt-items-body > tr.qt-section-row{break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid;}' +
-    '.items-tbl > tbody.qt-items-body > tr.qt-spacer-row{break-inside:avoid;page-break-inside:avoid;}' +
-    '.items-tbl > tbody.qt-items-body > tr > td{border:none;border-top:0.5pt solid #333333;border-right:0.5pt solid #333333;vertical-align:top;break-inside:auto;page-break-inside:auto;box-decoration-break:slice;-webkit-box-decoration-break:slice;}' +
-    '.items-tbl > tbody.qt-items-body > tr:first-child > td{border-top:none;}' +
-    '.items-tbl > tbody.qt-items-body > tr > td:first-child{border-left:0.5pt solid #333333;}' +
-    '.items-tbl > tbody.qt-totals-group > tr > td{border:none;border-right:0.5pt solid #333333;border-bottom:0.5pt solid #333333;}' +
-    '.items-tbl > tbody.qt-totals-group > tr:first-child > td{border-top:0.5pt solid #333333;}' +
-    '.items-tbl > tbody.qt-totals-group > tr > td:first-child{border-left:0.5pt solid #333333;}' +
-    '.item-title{font-weight:700;color:#000000;background:#f2f2f2;border-bottom:0.5pt solid #333333;padding:4px 8px;font-size:10.5px;text-align:left;word-break:break-word;break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid;}' +
-    '.item-desc{white-space:pre-line;font-size:10px;line-height:1.42;color:#111111;padding:5px 8px;word-break:break-word;overflow-wrap:anywhere;break-inside:auto;page-break-inside:auto;orphans:2;widows:2;}' +
+    '.items-tbl > tbody.qt-items-body > tr > td{border:0.5pt solid #333333;vertical-align:top;}' +
+    '.totals-tbl{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:-0.5pt;}' +
+    '.totals-tbl td{border:0.5pt solid #333333;padding:4px 6px;}' +
+    '.item-title{font-weight:700;color:#000000;background:#f2f2f2;border-bottom:0.5pt solid #333333;padding:3.5px 8px;font-size:10.2px;text-align:left;word-break:break-word;break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid;}' +
+    '.item-desc{white-space:pre-line;font-size:9.8px;line-height:1.38;color:#111111;padding:4.5px 8px;word-break:break-word;overflow-wrap:anywhere;}' +
+    '.item-desc-plain{white-space:pre-line;font-size:9.8px;line-height:1.38;color:#000000;padding:4.5px 6px;word-break:break-word;overflow-wrap:anywhere;}' +
     '.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}' +
     '.total-sub td{background:#f2f2f2;color:#000000;}' +
-    '.total-net td{background:#e5e5e5;color:#000000;font-weight:800;font-size:11.5px;border-top:0.75pt solid #111111 !important;border-bottom:0.75pt solid #111111 !important;padding:6px 6px;}' +
-    '.gstbar{border:0.5pt solid #333333;border-top:none;border-left:1.5pt solid #111111;padding:5px 10px;font-weight:700;font-size:10.5px;background:#f2f2f2;color:#000000;}' +
-    '.terms{border:0.5pt solid #333333;border-top:none;padding:7px 10px;font-size:10px;font-weight:700;color:#111111;line-height:1.45;}' +
-    '.terms-list{margin:4px 0 0 0;padding-left:16px;list-style-type:disc;}' +
-    '.terms-list li{font-weight:700;color:#000000;line-height:1.45;}' +
+    '.total-net td{background:#e5e5e5;color:#000000;font-weight:800;font-size:11px;border-top:0.75pt solid #111111 !important;border-bottom:0.75pt solid #111111 !important;padding:5px 6px;}' +
+    '.words-bar{margin-top:4px;padding:4.5px 8px;border:0.5pt solid #333333;background:#f2f2f2;font-size:9.8px;font-weight:700;color:#000000;}' +
+    '.gstbar{border:0.5pt solid #333333;border-top:none;border-left:1.5pt solid #111111;padding:4.5px 10px;font-weight:700;font-size:10px;background:#f2f2f2;color:#000000;}' +
+    '.terms{border:0.5pt solid #333333;border-top:none;padding:6px 10px;font-size:9.6px;font-weight:700;color:#111111;line-height:1.38;}' +
+    '.terms-keep{break-inside:avoid;page-break-inside:avoid;}' +
+    '.terms-heading{color:#000000;font-size:10px;font-weight:700;break-after:avoid;page-break-after:avoid;}' +
+    '.terms-list{margin:3px 0 0 0;padding-left:16px;list-style-type:disc;orphans:2;widows:2;}' +
+    '.terms-list li{font-weight:700;color:#000000;line-height:1.38;break-inside:avoid;page-break-inside:avoid;}' +
     '.bank-tbl td{border:0.5pt solid #333333;border-top:none;}' +
     '.qt-end-ref{text-align:right;font-size:9px;font-weight:700;color:#000000;padding:4px 2px 0;letter-spacing:0.2px;}' +
-    '@media screen{html{background:#e2e8f0;padding:16px 0;}body{width:200mm;min-height:282mm;margin:0 auto;padding:5mm 5mm 10mm 5mm;box-sizing:content-box;background:#ffffff;box-shadow:0 4px 20px rgba(0,0,0,0.18);}}' +
+    'body.qt-compact .hdr-tbl td{padding:4.5px 6px;}' +
+    'body.qt-compact .hdr-title{font-size:25px;margin-bottom:2px;}' +
+    'body.qt-compact .sub{font-size:9px;line-height:1.3;}' +
+    'body.qt-compact .meta-kv td{padding:2.5px 7px;font-size:9.4px;}' +
+    'body.qt-compact .titlebar{padding:4px 8px;font-size:12px;}' +
+    'body.qt-compact .items-tbl thead th{padding:4px 4px;font-size:9.5px;}' +
+    'body.qt-compact .item-title{padding:3px 7px;font-size:9.8px;}' +
+    'body.qt-compact .item-desc,body.qt-compact .item-desc-plain{padding:3.5px 7px;font-size:9.3px;line-height:1.3;}' +
+    'body.qt-compact .totals-tbl td{padding:3.5px 6px;font-size:10px;}' +
+    'body.qt-compact .words-bar{margin-top:3px;padding:3.5px 7px;font-size:9.4px;}' +
+    'body.qt-compact .gstbar{padding:3.5px 8px;font-size:9.5px;}' +
+    'body.qt-compact .terms{padding:4.5px 8px;font-size:9.2px;line-height:1.3;}' +
+    'body.qt-compact .terms-list li{margin:1px 0;line-height:1.3;}' +
+    'body.qt-compact .bank-tbl td{padding:5.5px 8px;font-size:9.4px;line-height:1.38;}' +
+    'body.qt-compact .sig-img{height:46px !important;}' +
+    '@media screen{html{background:#e2e8f0;padding:16px 0;}body{width:200mm;margin:0 auto;padding:5mm 5mm 9mm 5mm;box-sizing:content-box;background:#ffffff;box-shadow:0 4px 20px rgba(0,0,0,0.18);}}' +
     '@media print{.qt-end-ref{display:none;}}' +
-    '</style></head><body>' +
+    '</style></head><body' + bodyClass + '>' +
     '<table class="hdr-tbl"><tr>' +
-      '<td style="width:17%;text-align:left;vertical-align:middle;padding:8px 4px 8px 10px"><img src="' + esc(logoUrl) + '" alt="MedGenz Logo" style="height:44px;width:auto;max-width:100%;display:block"></td>' +
-      '<td style="width:66%;text-align:center;vertical-align:middle;padding:8px 6px"><div class="hdr-title">MEDGENZ INDIA PVT. LTD.</div>' +
+      '<td style="width:17%;text-align:left;vertical-align:middle;padding:6px 4px 6px 10px"><img src="' + esc(logoUrl) + '" alt="MedGenz Logo" style="height:42px;width:auto;max-width:100%;display:block"></td>' +
+      '<td style="width:66%;text-align:center;vertical-align:middle;padding:6px 6px"><div class="hdr-title">MEDGENZ INDIA PVT. LTD.</div>' +
       '<div class="sub">Add : Plot No.87, 3rd Floor Kh No.31/25, Matiyala Village, Behind DPS Dwarka Sector 3, New&nbsp;Delhi&#8209;110059<br>Website : www.medgenz.com || Email : contact@medgenz.com<br>Phone No. 011-41574141, Mob. : +91 9716412630 / +91 8383939473</div></td>' +
       '<td style="width:17%;padding:0"></td>' +
     '</tr></table>' +
-    '<table class="meta"><tr><td style="width:52%;vertical-align:top;padding:7px 10px;font-size:10.5px;line-height:1.45;border-left:none;word-break:break-word;overflow-wrap:anywhere">' + recLines + '</td><td style="width:48%;padding:0;border-right:none;vertical-align:top"><table class="meta-kv" style="width:100%">' +
+    '<table class="meta"><tr><td style="width:52%;vertical-align:top;padding:6px 10px;font-size:10px;line-height:1.4;border-left:none;word-break:break-word;overflow-wrap:anywhere">' + recLines + '</td><td style="width:48%;padding:0;border-right:none;vertical-align:top"><table class="meta-kv" style="width:100%">' +
       '<tr><td class="meta-lbl" style="border-top:none;border-left:none">GSTIN :</td><td class="meta-val" style="border-top:none;border-right:none">07AARCM0666J1Z0</td></tr>' +
       '<tr><td class="meta-lbl" style="border-left:none">PAN No :</td><td class="meta-val" style="border-right:none">AARCM0666J</td></tr>' +
       '<tr><td class="meta-lbl" style="border-left:none">MSME No :</td><td class="meta-val" style="border-right:none">UDYAM-DL-10-0062114</td></tr>' +
@@ -14015,18 +14066,20 @@ function buildLocalPrintHtml() {
       '<tr><td class="meta-lbl" style="border-bottom:none;border-left:none">Sales Spoke :</td><td class="meta-val" style="border-bottom:none;border-right:none">' + esc(spoke) + '</td></tr>' +
     '</table></td></tr></table>' +
     '<div class="titlebar">' + esc(titleBar) + '</div>' +
-    '<table class="items-tbl"><thead><tr>' +
+    '<table class="items-tbl">' + colGroupHtml + '<thead><tr>' +
     (isMgps
-      ? '<th style="width:6%">S.NO.</th><th style="width:48%;text-align:left;padding-left:8px">DETAIL OF ITEMS</th><th style="width:12%">Make</th><th style="width:7%">Qty</th><th style="width:7%">UNIT</th><th style="width:10%;text-align:right">Rate (₹)</th>' + gstHead + '<th style="width:10%;text-align:right">Total (₹)</th>'
-      : '<th style="width:5%">Item<br>No.</th><th style="width:49%;text-align:left;padding-left:8px">Description</th><th style="width:12%">Make</th><th style="width:7%">Qty./sq-Nos</th><th style="width:7%">Unit</th><th style="width:10%;text-align:right">Rate (₹)</th>' + gstHead + '<th style="width:10%;text-align:right">Amount (₹)</th>') +
-    '</tr></thead><tbody class="qt-items-body">' + rowsHtml + spacerRowHtml + '</tbody><tbody class="qt-totals-group">' + totalsHtml + '</tbody></table>' +
-    '<div class="qt-footer-block">' +
-    amountInWordsHtml +
-    (isMgps || !document.getElementById('qtGstNote').value.trim() ? '' : '<div class="gstbar">' + esc(document.getElementById('qtGstNote').value.trim()) + '</div>') +
-    '<div class="terms"><b style="color:#000000;font-size:10.5px">Terms &amp; Conditions:</b>\n' + termsHtml + '</div>' +
-    '<table class="bank-tbl"><tr><td style="width:56%;vertical-align:top;font-size:10px;font-weight:600;line-height:1.5;background:#f2f2f2;padding:8px 10px;color:#111111"><b style="color:#000000;font-size:10.5px">Company\'s Bank Detail:</b><br>Bank Name : ICICI Bank<br>Beneficiary Name : MEDGENZ INDIA PRIVATE LIMITED<br>Account No : 539305000064<br>IFSC Code : ICIC0005393<br>Branch Name : Plot No.29, Dwarka Sec-3, Delhi-110075</td>' +
-    '<td style="width:44%;text-align:center;vertical-align:middle;padding:8px 10px;background:#ffffff"><div style="font-weight:700;margin-bottom:4px">For Medgenz India Pvt Ltd</div><img src="' + esc(sigUrl) + '" alt="Authorized Signatory" style="height:58px;width:auto;display:inline-block;background:transparent"><div style="font-weight:700;margin-top:3px">Authorized Signatory</div></td></tr></table>' +
-    '<div class="qt-end-ref">' + esc(qNo) + '</div></div>' +
+      ? '<th>S.NO.</th><th style="text-align:left;padding-left:8px">DETAIL OF ITEMS</th><th>Make</th><th>Qty</th><th>UNIT</th><th style="text-align:right">Rate (₹)</th>' + gstHead + '<th style="text-align:right">Total (₹)</th>'
+      : '<th>Item<br>No.</th><th style="text-align:left;padding-left:8px">Description</th><th>Make</th><th>Qty./<br>Sq-Nos</th><th>Unit</th><th style="text-align:right">Rate (₹)</th>' + gstHead + '<th style="text-align:right">Amount (₹)</th>') +
+    '</tr></thead><tbody class="qt-items-body">' + rowsHtml + '</tbody></table>' +
+    '<div class="qt-summary-tail">' +
+      '<table class="totals-tbl">' + colGroupHtml + '<tbody>' + totalsHtml + '</tbody></table>' +
+      amountInWordsHtml +
+      (hasGstBar ? '<div class="gstbar">' + esc(gstNoteVal) + '</div>' : '') +
+    '</div>' +
+    '<div class="' + termsClass + '"><div class="terms-heading">Terms &amp; Conditions:</div>' + termsHtml + '</div>' +
+    '<table class="bank-tbl"><tr><td style="width:56%;vertical-align:top;font-size:9.8px;font-weight:600;line-height:1.45;background:#f2f2f2;padding:7px 10px;color:#111111"><b style="color:#000000;font-size:10.2px">Company\'s Bank Detail:</b><br>Bank Name : ICICI Bank<br>Beneficiary Name : MEDGENZ INDIA PRIVATE LIMITED<br>Account No : 539305000064<br>IFSC Code : ICIC0005393<br>Branch Name : Plot No.29, Dwarka Sec-3, Delhi-110075</td>' +
+    '<td style="width:44%;text-align:center;vertical-align:middle;padding:7px 10px;background:#ffffff"><div style="font-weight:700;margin-bottom:3px">For Medgenz India Pvt Ltd</div><img class="sig-img" src="' + esc(sigUrl) + '" alt="Authorized Signatory" style="height:52px;width:auto;display:inline-block;background:transparent"><div style="font-weight:700;margin-top:2px">Authorized Signatory</div></td></tr></table>' +
+    '<div class="qt-end-ref">' + esc(qNo) + '</div>' +
     '</body></html>';
 }
 

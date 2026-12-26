@@ -505,7 +505,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 66250
   },
   {
     id: "HF-06",
@@ -515,7 +515,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 62500
   },
   {
     id: "HF-07",
@@ -525,7 +525,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 42500
   },
   {
     id: "HF-08",
@@ -535,7 +535,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 38750
   },
   {
     id: "HF-09",
@@ -545,7 +545,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 35625
   },
   {
     id: "HF-10",
@@ -555,7 +555,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 31875
   },
   {
     id: "HF-11",
@@ -565,7 +565,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 25625
   },
   {
     id: "HF-12",
@@ -575,7 +575,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 20625
   },
   {
     id: "HF-13",
@@ -595,7 +595,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 24375
   },
   {
     id: "HF-15",
@@ -605,7 +605,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 21875
   },
   {
     id: "HF-16",
@@ -615,7 +615,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 16875
   },
   {
     id: "HF-17",
@@ -625,7 +625,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 11875
   },
   {
     id: "HF-18",
@@ -635,7 +635,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 7750
   },
   {
     id: "HF-19",
@@ -645,7 +645,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 55625
   },
   {
     id: "HF-20",
@@ -655,7 +655,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 16875
   },
   {
     id: "HF-21",
@@ -665,7 +665,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 6875
   },
   {
     id: "HF-22",
@@ -675,7 +675,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 8125
   },
   {
     id: "HF-23",
@@ -685,7 +685,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 23125
   },
   {
     id: "HF-24",
@@ -695,7 +695,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 25000
   },
   {
     id: "HF-25",
@@ -705,7 +705,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 6750
   },
   {
     id: "HF-26",
@@ -715,7 +715,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 4250
   },
   {
     id: "HF-27",
@@ -725,7 +725,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 2625
   },
   {
     id: "HF-28",
@@ -735,7 +735,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 4375
   },
   {
     id: "HF-29",
@@ -745,7 +745,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 10625
   },
   {
     id: "HF-30",
@@ -755,7 +755,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 7000
   },
   {
     id: "HF-31",
@@ -765,7 +765,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 7000
   },
   {
     id: "HF-32",
@@ -775,7 +775,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 5625
   },
   {
     id: "HF-33",
@@ -785,7 +785,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 4375
   },
   {
     id: "HF-34",
@@ -795,7 +795,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 2250
   },
   {
     id: "HF-35",
@@ -805,7 +805,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 2375
   },
   {
     id: "HF-36",
@@ -815,7 +815,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 3125
   },
   {
     id: "HF-37",
@@ -825,7 +825,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 3125
   },
   {
     id: "HF-38",
@@ -835,7 +835,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 1687.5
   },
   {
     id: "HF-39",
@@ -845,7 +845,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 8750
   },
   {
     id: "HF-40",
@@ -855,7 +855,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 2500
   },
   {
     id: "HF-41",
@@ -865,7 +865,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 8125
   },
   {
     id: "HF-42",
@@ -875,7 +875,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 60000
   },
   {
     id: "HF-43",
@@ -885,7 +885,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 66250
   },
   {
     id: "HF-44",
@@ -895,7 +895,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 29375
   },
   {
     id: "HF-45",
@@ -905,7 +905,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 37500
   },
   {
     id: "HF-46",
@@ -915,7 +915,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 6250
   },
   {
     id: "HF-47",
@@ -925,7 +925,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 6875
   },
   {
     id: "HF-48",
@@ -935,7 +935,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 3125
   },
   {
     id: "HF-49",
@@ -945,7 +945,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 1875
   },
   {
     id: "HF-50",
@@ -955,7 +955,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 10625
   },
   {
     id: "HF-51",
@@ -965,7 +965,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 4000
   },
   {
     id: "HF-52",
@@ -975,7 +975,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 4125
   },
   {
     id: "HF-53",
@@ -985,7 +985,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 1875
   },
   {
     id: "HF-54",
@@ -995,7 +995,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 3125
   },
   {
     id: "HF-55",
@@ -1005,7 +1005,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 2500
   },
   {
     id: "HF-56",
@@ -1015,7 +1015,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 4375
   },
   {
     id: "HF-57",
@@ -1025,7 +1025,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 4250
   },
   {
     id: "HF-58",
@@ -1035,7 +1035,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 9500
   },
   {
     id: "HF-59",
@@ -1045,7 +1045,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 3125
   },
   {
     id: "HF-60",
@@ -1055,7 +1055,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 3750
   },
   {
     id: "HF-61",
@@ -1065,7 +1065,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 4000
   },
   {
     id: "HF-62",
@@ -1075,7 +1075,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 24375
   },
   {
     id: "HF-63",
@@ -1095,7 +1095,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 13750
   },
   {
     id: "HF-65",
@@ -1105,7 +1105,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 31250
   },
   {
     id: "HF-66",
@@ -1115,7 +1115,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 11250
   },
   {
     id: "HF-67",
@@ -1125,7 +1125,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 17500
   },
   {
     id: "HF-68",
@@ -1135,7 +1135,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 31250
   },
   {
     id: "HF-69",
@@ -1145,7 +1145,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 11250
   },
   {
     id: "HF-70",
@@ -1155,7 +1155,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 11000
   },
   {
     id: "HF-71",
@@ -1165,7 +1165,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 35000
   },
   {
     id: "HF-72",
@@ -1175,7 +1175,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 43750
   },
   {
     id: "HF-73",
@@ -1185,7 +1185,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 47500
   },
   {
     id: "HF-74",
@@ -1195,7 +1195,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 112500
   },
   {
     id: "HF-75",
@@ -1205,7 +1205,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 168750
   },
   {
     id: "HF-76",
@@ -1215,7 +1215,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 44375
   },
   {
     id: "HF-77",
@@ -1225,7 +1225,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 77500
   },
   {
     id: "HF-78",
@@ -1235,7 +1235,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 19375
   },
   {
     id: "HF-79",
@@ -1245,7 +1245,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 20625
   },
   {
     id: "HF-80",
@@ -1255,7 +1255,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 47500
   },
   {
     id: "HF-81",
@@ -1265,7 +1265,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 60000
   },
   {
     id: "HF-82",
@@ -1275,7 +1275,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 8125
   },
   {
     id: "HF-83",
@@ -1285,7 +1285,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 9375
   },
   {
     id: "HF-84",
@@ -1295,7 +1295,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 20000
   },
   {
     id: "HF-85",
@@ -1305,7 +1305,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 18750
   },
   {
     id: "HF-86",
@@ -1315,7 +1315,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 31250
   },
   {
     id: "HF-87",
@@ -1325,7 +1325,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 35000
   },
   {
     id: "HF-88",
@@ -1345,7 +1345,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 11875
   },
   {
     id: "HF-90",
@@ -1355,7 +1355,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 5000
   },
   {
     id: "HF-91",
@@ -1365,7 +1365,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 6250
   },
   {
     id: "HF-92",
@@ -1375,7 +1375,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 12500
   },
   {
     id: "HF-93",
@@ -1385,7 +1385,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 18750
   },
   {
     id: "HF-94",
@@ -1395,7 +1395,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 68750
   },
   {
     id: "HF-95",
@@ -1405,7 +1405,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 68750
   },
   {
     id: "HF-96",
@@ -1415,7 +1415,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 22500
   },
   {
     id: "HF-97",
@@ -1425,7 +1425,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 7500
   },
   {
     id: "HF-98",
@@ -1435,7 +1435,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 8125
   },
   {
     id: "HF-99",
@@ -1445,7 +1445,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 13125
   },
   {
     id: "HF-100",
@@ -1455,7 +1455,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 20625
   },
   {
     id: "HF-101",
@@ -1465,7 +1465,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 43750
   },
   {
     id: "HF-102",
@@ -1475,7 +1475,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 131250
   },
   {
     id: "HF-103",
@@ -1485,7 +1485,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 106250
   },
   {
     id: "HF-104",
@@ -1495,7 +1495,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 106250
   },
   {
     id: "HF-105",
@@ -1505,7 +1505,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 85000
   },
   {
     id: "HF-106",
@@ -1515,7 +1515,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 22500
   },
   {
     id: "HF-107",
@@ -1525,7 +1525,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 3125
   },
   {
     id: "HF-108",
@@ -1535,7 +1535,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 13750
   },
   {
     id: "HF-109",
@@ -1545,7 +1545,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 40000
   },
   {
     id: "HF-110",
@@ -1555,7 +1555,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 68750
   },
   {
     id: "HF-111",
@@ -1565,7 +1565,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 9375
   },
   {
     id: "HF-112",
@@ -1575,7 +1575,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 4375
   },
   {
     id: "HF-113",
@@ -1585,7 +1585,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 2500
   },
   {
     id: "HF-114",
@@ -1595,7 +1595,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 16250
   },
   {
     id: "HF-115",
@@ -1605,7 +1605,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 2500
   },
   {
     id: "HF-116",
@@ -1615,7 +1615,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 8750
   },
   {
     id: "HF-117",
@@ -1625,7 +1625,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Set",
-    rate: 1
+    rate: 625
   },
   {
     id: "HF-118",
@@ -1665,7 +1665,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 87500
   },
   {
     id: "HF-122",
@@ -1675,7 +1675,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 60000
   },
   {
     id: "HF-123",
@@ -1685,7 +1685,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 43750
   },
   {
     id: "HF-124",
@@ -1695,7 +1695,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 37500
   },
   {
     id: "HF-125",
@@ -1705,7 +1705,7 @@ var DEFAULT_HOSPITAL_FURNITURE_PRODUCTS = [
     make: "MedGenz",
     qty: 1,
     unit: "Nos.",
-    rate: 1
+    rate: 60000
   },
   {
     id: "HF-126",
@@ -2018,7 +2018,7 @@ var DEFAULT_OT_TABLE_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 65000
   },
   {
     id: "OTT-02",
@@ -2028,7 +2028,7 @@ var DEFAULT_OT_TABLE_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 68900
   },
   {
     id: "OTT-03",
@@ -2038,7 +2038,7 @@ var DEFAULT_OT_TABLE_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 1
   },
   {
     id: "OTT-04",
@@ -2048,7 +2048,7 @@ var DEFAULT_OT_TABLE_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 84500
   },
   {
     id: "OTT-05",
@@ -2058,7 +2058,7 @@ var DEFAULT_OT_TABLE_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 97500
   },
   {
     id: "OTT-06",
@@ -2068,7 +2068,7 @@ var DEFAULT_OT_TABLE_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 136500
   },
   {
     id: "OTT-07",
@@ -2078,7 +2078,7 @@ var DEFAULT_OT_TABLE_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 149500
   },
   {
     id: "OTT-08",
@@ -2088,7 +2088,7 @@ var DEFAULT_OT_TABLE_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 162500
   },
   {
     id: "OTT-09",
@@ -2098,7 +2098,7 @@ var DEFAULT_OT_TABLE_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 227500
   },
   {
     id: "OTT-10",
@@ -2108,7 +2108,7 @@ var DEFAULT_OT_TABLE_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 1
   },
   {
     id: "OTT-11",
@@ -2118,7 +2118,7 @@ var DEFAULT_OT_TABLE_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 1
   },
   {
     id: "OTT-12",
@@ -2128,7 +2128,7 @@ var DEFAULT_OT_TABLE_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 1
   },
   {
     id: "OTT-13",
@@ -2138,7 +2138,7 @@ var DEFAULT_OT_TABLE_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 1
   }
 ];
 
@@ -2151,7 +2151,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Set",
-    rate: 0
+    rate: 91800
   },
   {
     id: "OTL-02",
@@ -2161,7 +2161,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 45900
   },
   {
     id: "OTL-03",
@@ -2171,7 +2171,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Set",
-    rate: 0
+    rate: 128250
   },
   {
     id: "OTL-04",
@@ -2181,7 +2181,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Set",
-    rate: 0
+    rate: 121500
   },
   {
     id: "OTL-05",
@@ -2191,7 +2191,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Set",
-    rate: 0
+    rate: 114750
   },
   {
     id: "OTL-06",
@@ -2201,7 +2201,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 57375
   },
   {
     id: "OTL-07",
@@ -2211,7 +2211,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 57375
   },
   {
     id: "OTL-08",
@@ -2221,7 +2221,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 57375
   },
   {
     id: "OTL-09",
@@ -2231,7 +2231,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Set",
-    rate: 0
+    rate: 155250
   },
   {
     id: "OTL-10",
@@ -2241,7 +2241,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Set",
-    rate: 0
+    rate: 151875
   },
   {
     id: "OTL-11",
@@ -2251,7 +2251,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Set",
-    rate: 0
+    rate: 148500
   },
   {
     id: "OTL-12",
@@ -2261,7 +2261,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 74250
   },
   {
     id: "OTL-13",
@@ -2271,7 +2271,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 74250
   },
   {
     id: "OTL-14",
@@ -2281,7 +2281,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Set",
-    rate: 0
+    rate: 182250
   },
   {
     id: "OTL-15",
@@ -2291,7 +2291,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 91125
   },
   {
     id: "OTL-16",
@@ -2301,7 +2301,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Set",
-    rate: 0
+    rate: 249750
   },
   {
     id: "OTL-17",
@@ -2311,7 +2311,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 124875
   },
   {
     id: "OTL-18",
@@ -2321,7 +2321,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Set",
-    rate: 0
+    rate: 108000
   },
   {
     id: "OTL-19",
@@ -2331,7 +2331,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 54000
   },
   {
     id: "OTL-20",
@@ -2341,7 +2341,7 @@ var DEFAULT_OT_LIGHT_PRODUCTS = [
     make: "Medgenz",
     qty: 1,
     unit: "Nos.",
-    rate: 0
+    rate: 54000
   }
 ];
 
@@ -2661,7 +2661,8 @@ function assertQuotationAccess_(user) {
   }
 }
 
-var PRODUCT_CATALOG_SEED_FLAG_ = "CRM_CATALOG_SEEDED_V8";
+var PRODUCT_CATALOG_SEED_FLAG_ = "CRM_CATALOG_SEEDED_V9";
+var PRODUCT_CATALOG_RATE_SYNC_FLAG_ = "CRM_RATE_SYNC_HF_OT_V1";
 var PRODUCT_CATALOG_CACHE_PREFIX_ = "CRM_PROD_CAT_V1_";
 
 function invalidateProductCatalogCache_() {
@@ -2794,6 +2795,47 @@ function getProductCatalogSheet_(ss) {
         safeGetRange_(sheet, lastRow + 1, 1, appendRows.length, PRODUCT_CATALOG_HEADERS.length, "seed missing catalog items").setValues(appendRows);
         upgradedAny = true;
       }
+
+      // One-time sell-price sync for Hospital Furniture, OT Table, and OT Light
+      var props = null;
+      var rateSynced = false;
+      try {
+        props = PropertiesService.getScriptProperties();
+        rateSynced = props.getProperty(PRODUCT_CATALOG_RATE_SYNC_FLAG_) === "1";
+      } catch (ignorePropsErr) { }
+      if (!rateSynced) {
+        var rateById = {};
+        DEFAULT_HOSPITAL_FURNITURE_PRODUCTS.concat(
+          DEFAULT_OT_TABLE_PRODUCTS,
+          DEFAULT_OT_LIGHT_PRODUCTS
+        ).forEach(function(p) {
+          if (p && p.id) rateById[p.id] = Number(p.rate) >= 0 ? Number(p.rate) : 1;
+        });
+        var rateColVals = [];
+        var rateChanged = false;
+        for (var rIdx = 0; rIdx < existingMeta.length; rIdx++) {
+          var rowId = String(existingMeta[rIdx][0] || "").trim();
+          var curRaw = existingMeta[rIdx][7];
+          var curNum = Number(String(curRaw || "").replace(/,/g, "").trim());
+          if (Object.prototype.hasOwnProperty.call(rateById, rowId)) {
+            var targetRate = rateById[rowId];
+            rateColVals.push([targetRate]);
+            if (!isFinite(curNum) || curNum !== targetRate) {
+              rateChanged = true;
+            }
+          } else {
+            rateColVals.push([isFinite(curNum) && String(curRaw || "").trim() !== "" ? curNum : curRaw]);
+          }
+        }
+        if (rateChanged && rateColVals.length > 0) {
+          safeGetRange_(sheet, 2, 8, rateColVals.length, 1, "sync HF/OT sell prices").setValues(rateColVals);
+          upgradedAny = true;
+        }
+        if (props) {
+          try { props.setProperty(PRODUCT_CATALOG_RATE_SYNC_FLAG_, "1"); } catch (ignoreSetProp) { }
+        }
+      }
+
       if (upgradedAny) {
         SpreadsheetApp.flush();
         invalidateProductCatalogCache_();

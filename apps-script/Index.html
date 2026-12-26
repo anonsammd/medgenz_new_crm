@@ -1011,6 +1011,8 @@
                   <option value="Hospital Furniture">Hospital Furniture</option>
                   <option value="OT Table">OT Table</option>
                   <option value="OT Light">OT Light</option>
+                  <option value="Yonker Paramonitors">Yonker Paramonitors</option>
+                  <option value="Monitor Stand">Monitor Stand</option>
                 </select>
               </div>
               <div><label for="catProdTitle">Item Title:</label><input type="text" id="catProdTitle" placeholder="e.g. Modular Wall Panelling"></div>
@@ -1036,9 +1038,24 @@
           </div>
 
           <div class="grid-2" style="margin-top:10px">
-            <div>
-              <label for="qtRecipientHeader">Recipient Header (Editable Lines - Left Side):</label>
-              <textarea id="qtRecipientHeader" rows="5" style="resize:vertical;min-height:102px" oninput="autoSizeTextarea(this)" placeholder="To,&#10;The Managing Director&#10;Hospital Name&#10;City / Address"></textarea>
+            <div class="qt-recipient-fields">
+              <div class="full-span">
+                <label for="qtHospitalName">Hospital Name:</label>
+                <input type="text" id="qtHospitalName" placeholder="e.g. City Care Hospital" oninput="onQuotationRecipientFieldInput()">
+              </div>
+              <div class="full-span">
+                <label for="qtHospitalAddress">Hospital Address:</label>
+                <input type="text" id="qtHospitalAddress" placeholder="e.g. Sector 12, Dwarka, New Delhi" oninput="onQuotationRecipientFieldInput()">
+              </div>
+              <div>
+                <label for="qtContactPersonName">Contact Person Name <span class="qt-req-star">*</span>:</label>
+                <input type="text" id="qtContactPersonName" required placeholder="e.g. Dr. Sharma" oninput="onQuotationRecipientFieldInput()" onblur="validateQuotationMandatoryHeaderField(this)">
+              </div>
+              <div>
+                <label for="qtProductShortName">Product Name <span class="qt-req-star">*</span> <span class="edit-view-help">(Short code: MOT, MGPS, OTT, OTL...)</span>:</label>
+                <input type="text" id="qtProductShortName" required placeholder="e.g. MOT, MGPS, OTT, OTL" oninput="onQuotationRecipientFieldInput()" onblur="validateQuotationMandatoryHeaderField(this)">
+              </div>
+              <input type="hidden" id="qtRecipientHeader" value="To,&#10;The Managing Director">
             </div>
             <div class="qt-meta-box">
               <div><span>GSTIN:</span><b>07AARCM0666J1Z0</b></div>
@@ -1067,6 +1084,8 @@
                 <option value="Hospital Furniture">Hospital Furniture</option>
                 <option value="OT Table">OT Table</option>
                 <option value="OT Light">OT Light</option>
+                <option value="Yonker Paramonitors">Yonker Paramonitors</option>
+                <option value="Monitor Stand">Monitor Stand</option>
               </select>
             </div>
             <div style="min-width:0">

@@ -6290,6 +6290,8 @@ function getDefaultQuotationTitle(cat) {
   if (cat === "Hospital Furniture") return "Quotation - Hospital Furniture";
   if (cat === "OT Table") return "Quotation - OT Table";
   if (cat === "OT Light") return "Quotation - OT Light";
+  if (cat === "Yonker Paramonitors") return "Quotation - Yonker Paramonitors";
+  if (cat === "Monitor Stand") return "Quotation - Monitor Stand";
   return "Quotation - " + (cat || "Modular OT") + " Unit Price";
 }
 
@@ -6416,9 +6418,97 @@ function hasMeaningfulQuotationDraft(draft) {
   if (String(draft.discount || "").trim()) return true;
   if (String(draft.roundOff || "").trim()) return true;
   if (String(draft.revisingFrom || "").trim()) return true;
+  if (String(draft.hospitalName || "").trim()) return true;
+  if (String(draft.hospitalAddress || "").trim()) return true;
+  if (String(draft.contactPersonName || "").trim()) return true;
+  if (String(draft.productShortName || "").trim()) return true;
   var rec = String(draft.recipientHeader || "").trim();
   if (rec && rec !== "To,\nThe Managing Director") return true;
   return false;
+}
+
+function cleanQtNamePart(val) {
+  return String(val || "").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function formatLiveQuotationNo() {
+  if (QT_REVISING_FROM && QT_REVISING_NEXT_NO) return QT_REVISING_NEXT_NO;
+  var prefix = String((QT_COUNTER && QT_COUNTER.prefix) || "MIPL/QT/2026-27/").trim();
+  var seq = (QT_COUNTER && QT_COUNTER.nextSeq) ? QT_COUNTER.nextSeq : "";
+  var prod = cleanQtNamePart((document.getElementById('qtProductShortName') || {}).value);
+  var contact = cleanQtNamePart((document.getElementById('qtContactPersonName') || {}).value);
+  var parts = prefix.split("/").map(function(s) { return s.trim(); }).filter(function(s) { return !!s; });
+  var company = parts.length >= 1 ? parts[0] : "MIPL";
+  var rest = parts.length >= 2 ? parts.slice(1).join("-") : "QT-2026-27";
+  if (!seq) return (QT_COUNTER && QT_COUNTER.nextQuotationNo) || "";
+  if (prod || contact) {
+    return company + "-" + (prod || "PRODUCT") + "-" + rest + "-" + seq + "-" + (contact || "CONTACT");
+  }
+  return prefix + seq;
+}
+
+function syncRecipientHeaderFromFields() {
+  var hName = String((document.getElementById('qtHospitalName') || {}).value || "").trim();
+  var hAddr = String((document.getElementById('qtHospitalAddress') || {}).value || "").trim();
+  var cName = String((document.getElementById('qtContactPersonName') || {}).value || "").trim();
+  var lines = ["To,", "The Managing Director"];
+  if (hName) lines.push(hName);
+  if (hAddr) lines.push(hAddr);
+  if (cName) lines.push("Kind Attn: " + cName);
+  var hiddenEl = document.getElementById('qtRecipientHeader');
+  if (hiddenEl) hiddenEl.value = lines.join("\n");
+  var noEl = document.getElementById('qtNoDisplay');
+  if (noEl && !QT_REVISING_FROM) noEl.innerText = formatLiveQuotationNo();
+}
+
+function validateQuotationMandatoryHeaderField(el) {
+  if (!el) return true;
+  var ok = !!cleanQtNamePart(el.value);
+  el.classList.toggle('qt-input-error', !ok);
+  return ok;
+}
+
+function onQuotationRecipientFieldInput() {
+  syncRecipientHeaderFromFields();
+  var cEl = document.getElementById('qtContactPersonName');
+  var pEl = document.getElementById('qtProductShortName');
+  if (cEl && cleanQtNamePart(cEl.value)) cEl.classList.remove('qt-input-error');
+  if (pEl && cleanQtNamePart(pEl.value)) pEl.classList.remove('qt-input-error');
+  scheduleSaveQuotationDraft();
+}
+
+function populateRecipientFieldsFromHeader(rawHeader, qMeta) {
+  var hNameEl = document.getElementById('qtHospitalName');
+  var hAddrEl = document.getElementById('qtHospitalAddress');
+  var cNameEl = document.getElementById('qtContactPersonName');
+  var pShortEl = document.getElementById('qtProductShortName');
+  var m = qMeta || {};
+  var hName = m.hospitalName || "";
+  var hAddr = m.hospitalAddress || "";
+  var cName = m.contactPersonName || "";
+  var pShort = m.productShortName || "";
+
+  if (!hName && !hAddr && !cName && rawHeader) {
+    var lines = String(rawHeader).replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n")
+      .map(function(s) { return s.trim(); })
+      .filter(function(s) { return !!s && !/^to,?$/i.test(s) && !/^the managing director,?$/i.test(s); });
+    var addrLines = [];
+    for (var i = 0; i < lines.length; i++) {
+      if (/^kind\s*attn\s*[:\-]?/i.test(lines[i])) {
+        cName = lines[i].replace(/^kind\s*attn\s*[:\-]?\s*/i, "").trim();
+      } else if (!hName) {
+        hName = lines[i];
+      } else {
+        addrLines.push(lines[i]);
+      }
+    }
+    hAddr = addrLines.join(", ");
+  }
+  if (hNameEl) hNameEl.value = hName;
+  if (hAddrEl) hAddrEl.value = hAddr;
+  if (cNameEl) cNameEl.value = cName;
+  if (pShortEl) pShortEl.value = pShort;
+  syncRecipientHeaderFromFields();
 }
 
 function collectQuotationDraftState() {
@@ -6434,6 +6524,10 @@ function collectQuotationDraftState() {
     revisingNextNo: QT_REVISING_NEXT_NO || "",
     category: val('qtCategory') || "Modular OT",
     quotationTitle: val('qtTitleInput'),
+    hospitalName: val('qtHospitalName'),
+    hospitalAddress: val('qtHospitalAddress'),
+    contactPersonName: val('qtContactPersonName'),
+    productShortName: val('qtProductShortName'),
     recipientHeader: val('qtRecipientHeader'),
     quotationDate: val('qtDateInput'),
     salesSpoke: val('qtSalesSpoke'),
@@ -6528,7 +6622,15 @@ function applyQuotationDraftCache(draft) {
     setVal('qtTitleInput', draft.quotationTitle);
     QT_LAST_AUTO_TITLE = draft.quotationTitle;
   }
-  if (draft.recipientHeader !== undefined) setVal('qtRecipientHeader', draft.recipientHeader);
+  if (draft.hospitalName !== undefined) setVal('qtHospitalName', draft.hospitalName);
+  if (draft.hospitalAddress !== undefined) setVal('qtHospitalAddress', draft.hospitalAddress);
+  if (draft.contactPersonName !== undefined) setVal('qtContactPersonName', draft.contactPersonName);
+  if (draft.productShortName !== undefined) setVal('qtProductShortName', draft.productShortName);
+  if (draft.hospitalName !== undefined || draft.hospitalAddress !== undefined || draft.contactPersonName !== undefined) {
+    syncRecipientHeaderFromFields();
+  } else if (draft.recipientHeader !== undefined) {
+    populateRecipientFieldsFromHeader(draft.recipientHeader, null);
+  }
   if (draft.quotationDate) setVal('qtDateInput', draft.quotationDate);
   if (draft.salesSpoke) setSelectValueWithFallback('qtSalesSpoke', draft.salesSpoke);
   setVal('qtDiscountInput', draft.discount || "");
@@ -6799,17 +6901,16 @@ function openQuotationMaker(lead, skipHistory) {
 
   if (lead) {
     QT_LINKED_LEAD_ROW = lead.row || 0;
-    var lines = [
-      "To,",
-      "The Managing Director",
-      (lead.hospital && lead.hospital !== "NA") ? lead.hospital : (lead.leadName || ""),
-      lead.city || ""
-    ];
-    document.getElementById('qtRecipientHeader').value = lines.join("\n");
+    populateRecipientFieldsFromHeader("", {
+      hospitalName: (lead.hospital && lead.hospital !== "NA") ? lead.hospital : (lead.leadName || ""),
+      hospitalAddress: lead.city || "",
+      contactPersonName: lead.leadName || "",
+      productShortName: ""
+    });
     document.getElementById('qtClientNameLink').value = lead.leadName || lead.hospital || "";
-  } else if (!document.getElementById('qtRecipientHeader').value.trim()) {
+  } else if (!document.getElementById('qtHospitalName').value.trim() && !document.getElementById('qtContactPersonName').value.trim()) {
     QT_LINKED_LEAD_ROW = 0;
-    document.getElementById('qtRecipientHeader').value = "To,\nThe Managing Director\n\n";
+    syncRecipientHeaderFromFields();
   }
 
   if (!document.getElementById('qtDateInput').value) {
@@ -7775,7 +7876,7 @@ function addQuotationItemInSection(secIdx) {
     manualSno: false,
     title: "",
     description: "",
-    make: cat === "MGPS" || cat === "Hospital Furniture" || cat === "OT Table" || cat === "OT Light" ? "MedGenz" : "",
+    make: cat === "Yonker Paramonitors" ? "Yonker" : (cat === "MGPS" || cat === "Hospital Furniture" || cat === "OT Table" || cat === "OT Light" || cat === "Monitor Stand" ? "MedGenz" : ""),
     qty: 1,
     unit: "Nos.",
     rate: 0
@@ -8430,6 +8531,18 @@ function closeQuotationDraftPreview() {
 }
 
 function validateQuotationBeforeSave() {
+  var cEl = document.getElementById('qtContactPersonName');
+  var pEl = document.getElementById('qtProductShortName');
+  var contactOk = validateQuotationMandatoryHeaderField(cEl);
+  var productOk = validateQuotationMandatoryHeaderField(pEl);
+  if (!contactOk || !productOk) {
+    var missing = [];
+    if (!contactOk) missing.push("Contact Person Name");
+    if (!productOk) missing.push("Product Name (short code e.g. MOT, MGPS, OTT, OTL)");
+    if (!contactOk && cEl) cEl.focus();
+    else if (!productOk && pEl) pEl.focus();
+    return "Please fill mandatory field(s): " + missing.join(" and ") + ".";
+  }
   if (!Array.isArray(QT_ITEMS) || QT_ITEMS.length === 0) {
     return "Add at least one product item before saving.";
   }
@@ -8497,6 +8610,10 @@ function submitQuotation(openPrint) {
     quotationTitle: document.getElementById('qtTitleInput') ? document.getElementById('qtTitleInput').value.trim() : "",
     quotationDate: document.getElementById('qtDateInput').value.trim(),
     salesSpoke: document.getElementById('qtSalesSpoke').value,
+    hospitalName: (document.getElementById('qtHospitalName') || {}).value ? document.getElementById('qtHospitalName').value.trim() : "",
+    hospitalAddress: (document.getElementById('qtHospitalAddress') || {}).value ? document.getElementById('qtHospitalAddress').value.trim() : "",
+    contactPersonName: (document.getElementById('qtContactPersonName') || {}).value ? document.getElementById('qtContactPersonName').value.trim() : "",
+    productShortName: (document.getElementById('qtProductShortName') || {}).value ? document.getElementById('qtProductShortName').value.trim() : "",
     recipientHeader: document.getElementById('qtRecipientHeader').value,
     gstNote: document.getElementById('qtGstNote').value.trim(),
     terms: document.getElementById('qtTerms').value,
@@ -8625,7 +8742,7 @@ function editSavedQuotation(idx, cloneAsNew) {
   } else if (CURRENT_USER_NAME) {
     setSelectValueWithFallback('qtSalesSpoke', CURRENT_USER_NAME);
   }
-  document.getElementById('qtRecipientHeader').value = q.recipientHeader || "To,\nThe Managing Director";
+  populateRecipientFieldsFromHeader(q.recipientHeader || "To,\nThe Managing Director", q);
   document.getElementById('qtClientNameLink').value = q.clientName || "";
   document.getElementById('qtGstNote').value = q.gstNote == null ? "" : q.gstNote;
   document.getElementById('qtTerms').value = q.terms || (q.category === "MGPS" ? (QT_DEFAULT_MGPS_TERMS || QT_DEFAULT_MOT_TERMS) : QT_DEFAULT_MOT_TERMS);

@@ -4377,4 +4377,31 @@
         justify-content: center;
       }
     }
+
+    .qt-input-error {
+      border-color: #dc2626 !important;
+      background-color: #fef2f2 !important;
+      box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.16) !important;
+    }
+    .qt-input-error:focus {
+      border-color: #b91c1c !important;
+      outline: none;
+    }
+    .qt-req-star {
+      color: #dc2626;
+      font-weight: 700;
+    }
+    .qt-recipient-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .qt-recipient-fields .full-span {
+      grid-column: 1 / -1;
+    }
+    @media (max-width: 680px) {
+      .qt-recipient-fields {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>

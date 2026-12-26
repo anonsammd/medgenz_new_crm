@@ -2,7 +2,7 @@ var MEDGENZ_LOGO_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPEAA
 var MEDGENZ_SIG_DATA_URI = "data:image/png;base64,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";
 var PRODUCT_CATALOG_SHEET_NAME = "Product Catalog";
 var QUOTATIONS_SHEET_NAME = "Quotations";
-var QUOTATION_CATEGORIES = ["Modular OT", "Full MOT", "MGPS", "CSSD", "Hospital Furniture", "OT Table", "OT Light"];
+var QUOTATION_CATEGORIES = ["Modular OT", "Full MOT", "MGPS", "CSSD", "Hospital Furniture", "OT Table", "OT Light", "Yonker Paramonitors", "Monitor Stand"];
 
 var PRODUCT_CATALOG_HEADERS = [
   "Product ID",
@@ -2646,6 +2646,102 @@ var DEFAULT_FULL_MOT_PRODUCTS = [
   }
 ];
 
+var DEFAULT_YONKER_PARAMONITORS_PRODUCTS = [
+  {
+    id: "YPM-01",
+    category: "Yonker Paramonitors",
+    title: "YK-8000D Multiparameter Patient Monitor (14.0\" TFT LCD)",
+    description: "TECHNICAL SPECIFICATIONS:\n• Display: 14.0 inch TFT LCD screen, Resolution 1366 x 768\n• Application: Adult / Pediatric / Neonatal / Medicine / Surgery / OR / ICU / CCU\n• Classification: Class I (internal power supply); TEMP/SpO2/NIBP: BF, ECG/Resp: CF; CE & FDA certified line\n• Standard Parameters: ECG, RESP, SpO2, NIBP, 2-TEMP, Pulse Rate (PR), Heart Rate (HR)\n• ECG: 5-lead standard (3/12-lead optional); Gain X0.25, X0.5, X1, X2, Auto; Sweep 12.5/25/50 mm/s; Bandwidth: Diag 0.05–130 Hz, Mon 0.5–40 Hz, Op 1–20 Hz; CMRR >90 dB (Diag) / >100 dB (Mon/Op); ST Segment -2.0 to +2.0 mV; HR Adult 15–300 bpm, Neo/Child 15–350 bpm (±1% or ±1 bpm)\n• SpO2: 0–100%, Res 1%, Accuracy ±2% (70–100%) | PR: 30–300 bpm, ±3 bpm, 1s update\n• NIBP (Adult): SYS 40–270, DIA 10–215, MEAN 20–235 mmHg; Static 0–300 mmHg (±3 mmHg)\n• RESP: Adult 0–120 BrPM, Child/Neo 0–150 BrPM, Accuracy ±2 BrPM (7–120 BrPM)\n• TEMP: 0–50 °C, Res 0.1 °C, Accuracy ±0.1 °C (excluding sensor error)\n• Data Storage: Trend table/graph up to 7 days; Waveform playback 6000 s; NIBP review 400 groups; Alarm review 60 groups\n• Power: AC 100–240V, 50/60 Hz, max 70 VA; Built-in Li-ion battery DC 11.1V ≥2000 mAh (≥2 hrs)\n• Dimensions & Weight: 336 x 262 x 99 mm | 2.6 kg\n• Environment: Operating 0–40 °C, ≤85% RH | Storage -20 to 60 °C, ≤93% RH\n• Standard Accessories: NIBP cuff & tube, ECG cable & electrodes, SpO2 sensor, TEMP probe, Li-ion battery, Power cable, Operator's manual\n• Optional: EtCO2 (Mainstream/Sidestream/Microstream), Dual IBP, Nellcor SpO2, Cardiac Output (ICG), 12-lead ECG, 3-ch Thermal Recorder (50 mm), Wi-Fi / Central Monitoring System, Wall Mount, Rolling Stand",
+    make: "Yonker",
+    qty: 1,
+    unit: "Nos.",
+    rate: 26000
+  },
+  {
+    id: "YPM-02",
+    category: "Yonker Paramonitors",
+    title: "YK-8000C Multi-parameter Patient Monitor - Yonker Brochure (12.1\" TFT)",
+    description: "TECHNICAL SPECIFICATIONS:\n• Display: 12.1 inch real color TFT screen\n• Application: Adult / Pediatric / Neonatal / Medicine / Surgery / OR / ICU / CCU\n• Classification: CE, ISO13485, SFDA Class IIb; Class I (internal power supply); TEMP/SpO2/NIBP: BF, ECG/Resp: CF\n• Standard Parameters: ECG, SpO2, NIBP, RESP, 2-TEMP, PR, HR\n• ECG: 5-lead (RA, LA, LL, RL, V); I, II, III, AVR, AVL, AVF, V; Gain 1.25/2.5/5/10/20 mm/mV; Sweep 6.25/12.5/25/50 mm/s; Bandwidth: Surg 1–25 Hz, Mon 0.5–40 Hz, Diag 0.05–130 Hz; CMRR ≥112 dB; ST Segment -2.0 to +2.0 mV (0.02 mV)\n• SpO2: 0–100%, Res 1%, Accuracy ±2% (70–100%), ±3% (40–69%) | PR: 20–300 bpm, ±3 bpm\n• NIBP (Oscillometry, Manual/Auto/STAT): Adult SYS 40–280 / DIA 10–220 / MEAN 20–240 mmHg; Ped SYS 40–220 / DIA 10–160 / MEAN 20–170 mmHg; Neo SYS 40–135 / DIA 10–100 / MEAN 20–110 mmHg; Overpressure protection: Adult 300 / Ped 240 / Neo 150 mmHg\n• RESP: Adult 0–120 BrPM, Neo/Ped 0–150 BrPM, Res 1 BrPM, Accuracy ±2 BrPM (7–150 BrPM); Apnea alarm 10–40 s\n• TEMP: 2 channels, 0–50 °C, Res 0.1 °C, Accuracy ±0.1 °C (no sensor)\n• Data Storage: Trend 720 hrs; NIBP review 10,000 events; Wave review 12 hrs; Alarm review 200 events; Drug titration analysis\n• Power: AC 100–240V, 50/60 Hz; 11.1V 24Wh Li-ion battery (2 hrs operating; 5 min after low battery alarm)\n• Dimensions & Weight: 340 x 245 x 134 mm (approx.) | 2.798 kg (Package: 380 x 350 x 300 mm, 4.598 kg)\n• Environment: Operating 0–40 °C, 15–80% RH | Storage -20 to 55 °C, 10–90% RH\n• Standard Accessories: NIBP cuff & tube, ECG cable & electrodes, SpO2 sensor, TEMP probe, Li-ion battery, Power cable, Operator's manual\n• Optional: IBP (2-ch), EtCO2 (Mainstream/Microstream), Nellcor SpO2, Thermal Recorder (50 mm), Wi-Fi / Central Monitoring System, Wall Mount, Rolling Stand",
+    make: "Yonker",
+    qty: 1,
+    unit: "Nos.",
+    rate: 22500
+  },
+  {
+    id: "YPM-03",
+    category: "Yonker Paramonitors",
+    title: "YK-8000C Multiparameter Patient Monitor - Periodmed Brochure (12.1\" TFT)",
+    description: "TECHNICAL SPECIFICATIONS:\n• Display: 12.1 inch TFT screen (HD visual, 170° wide viewing angle, fanless design, brightness control, rotary knob)\n• Application: Adult / Pediatric / General ward (Specialized Hospital, Community Healthcare, Home Health, Ambulance)\n• Classification: ISO13485, Class IIb; Class I (internal power supply); TEMP/SpO2/NIBP: BF, ECG/Resp: CF\n• Standard Parameters: ECG, SpO2, NIBP, RESP, 2-TEMP, PR\n• ECG: 5-lead (RA, LA, LL, RL, V); I, II, III, AVR, AVL, AVF, V; Gain 1.25/2.5/5/10/20 mm/mV; Sweep 6.25/12.5/25/50 mm/s; Bandwidth: Surg 1–25 Hz, Mon 0.5–40 Hz, Diag 0.05–130 Hz; CMRR ≥112 dB; ST Segment -2.0 to +2.0 mV\n• SpO2: 0–100%, Res 1%, Precision ±2% (70–100%) | PR: 20–300 bpm, ±3 bpm\n• NIBP (Oscillometry, Manual/Auto/STAT): Adult SYS 40–280 / DIA 10–220 / MEAN 20–240 mmHg; Ped SYS 40–220 / DIA 10–160 / MEAN 20–170 mmHg; Neo SYS 40–135 / DIA 10–100 / MEAN 20–110 mmHg; Overpressure protection: Adult 300 / Ped 240 / Neo 150 mmHg\n• RESP: Adult 0–120 BrPM, Neo/Ped 0–150 BrPM, Res 1 BrPM, Accuracy ±2 BrPM (7–150 BrPM); Apnea alarm 10–40 s\n• TEMP: 2 channels, 0–50 °C, Res 0.1 °C, Accuracy ±0.1 °C (no sensor)\n• Data Storage: Trend 720 hrs; NIBP review 10,000 events; Wave review 12 hrs; Alarm review 200 events; Drug titration analysis\n• Power: AC 100–240V, 50/60 Hz; 11.1V 24Wh Li-ion battery (2 hrs operating; 5 min after low battery alarm)\n• Dimensions & Weight: 305 x 162 x 290 mm (approx.) | 4 kg (Package: 380 x 350 x 300 mm, 4.5 kg)\n• Environment: Operating 0–40 °C, 15–80% RH | Storage -20 to 55 °C, 10–90% RH\n• Standard Accessories: ECG cable & electrodes, SpO2 sensor, TEMP probe, NIBP cuff & tube, Power cord, Ground wire, Li-ion battery, User manual\n• Optional: EtCO2, Dual IBP, Nellcor SpO2, Suntech NIBP, Thermal Recorder (50 mm), Touch Screen, Rolling Stand, Wall Mount, Wi-Fi Central Monitoring System (up to 64 beds)",
+    make: "Yonker",
+    qty: 1,
+    unit: "Nos.",
+    rate: 27000
+  },
+  {
+    id: "YPM-04",
+    category: "Yonker Paramonitors",
+    title: "E15 Modular Multiparameter Patient Monitor (15\" LCD)",
+    description: "TECHNICAL SPECIFICATIONS:\n• Display: 15 inch color LCD screen (Touch screen optional); 360° visible 3-level alarm light; fanless noiseless design\n• Application: Adult; hospitals and clinical medical settings\n• Classification: CE, ISO13485, Class IIb\n• Standard Parameters: 3/5-lead ECG, RESP, SpO2, PR, NIBP, 2-TEMP, Lithium-ion battery\n• Modular Design: Separate replaceable ECG, SpO2 & NIBP boards; supports optional expansion modules\n• ECG: 3-lead (RA, LA, LL) or 5-lead (RA, LA, LL, RL, V); 9-lead optional; Gain 0.25, 0.5, 1, 2, Auto; CMRR >90 dB (Diag) / >100 dB (Mon/Op); ST Segment -2.0 to +2.0 mV\n• SpO2: 0–100%, Res 1%, Precision ±2% (70–100%) | PR: 20–300 bpm, ±3 bpm\n• NIBP (Pulse wave oscillometry, Manual/Auto/STAT): PR 40–240 bpm; Adult SYS 40–270 / DIA 10–215 / MEAN 20–235 mmHg; Static 0–300 mmHg (±3 mmHg); Overpressure protection 300 mmHg\n• RESP: RA-LL impedance, 0.3–3 Ω, Base 200–4000 Ω, BW 0.1–2.5 Hz; Adult 0–120 BrPM, Res 1 BrPM, Precision ±2 BrPM\n• TEMP: 2 channels, 0–50 °C, Res 0.1 °C, Precision ±0.1 °C (no sensor)\n• Data Storage: NIBP review 400 events\n• Power: AC 100–240V, 50/60 Hz; DC built-in Li-ion battery (optional 4 hrs runtime; 5 min after low battery alarm)\n• Dimensions & Weight: 360 x 162 x 321 mm | 4.5 kg\n• Environment: Operating 0–40 °C, ≤85% RH | Storage -20 to 60 °C, ≤93% RH\n• Standard Accessories: NIBP cuff & tube, ECG cable & electrodes, SpO2 sensor, TEMP probe, Li-ion battery, Power cable, Operator's manual\n• Optional: 2-IBP module, EtCO2 module (Sidestream/Microstream/Mainstream), C.O. (Cardiac Output), Nellcor SpO2, Masimo SpO2, Touch screen, Recorder/Printer, Trolley/Rolling stand, Hanging bracket/Wall mount, Wi-Fi, VGA, SD card, Gas/CGS/EWS",
+    make: "Yonker",
+    qty: 1,
+    unit: "Nos.",
+    rate: 33000
+  },
+  {
+    id: "YPM-05",
+    category: "Yonker Paramonitors",
+    title: "E12 Modular Multiparameter Patient Monitor (12\" TFT LCD)",
+    description: "TECHNICAL SPECIFICATIONS:\n• Display: 12 inch real color TFT LCD screen, Resolution 600 x 800 (Touch screen optional); fanless noiseless design; VGA & HDMI expansion\n• Application: Adult / Pediatric / Neonatal / Medicine / Surgery / OR / ICU / CCU\n• Classification: CE, ISO13485, SFDA Class IIb; Class I (internal power supply); TEMP/SpO2/NIBP: BF, ECG/Resp: CF\n• Standard Parameters: 5-lead ECG, RESP, SpO2, PR, NIBP, 2-TEMP, Dual-slot modular design\n• ECG: 5-lead (RA, LA, LL, RL, V); I, II, III, aVR, aVL, aVF, V; Gain ×250/×500/×1000/×2000; BW: Surg 1–20 Hz, Mon 0.5–40 Hz, Diag 0.05–130 Hz; CMRR 100 dB; Defib recovery <3 s; HR 15–380 bpm (±1%); ST Segment -2.0 to +2.0 mV (0.02 mV)\n• SpO2: 0–100%, Res 1%, Precision ±2 digit (70–100%) | PR: 20–300 bpm, ±3 bpm\n• NIBP (Oscillometry, Manual/Auto/STAT): PR 30–250 bpm; Adult SYS 40–270 / DIA 10–215 / MEAN 20–235 mmHg; Ped SYS 40–200 / DIA 10–150 / MEAN 20–165 mmHg; Neo SYS 40–135 / DIA 10–100 / MEAN 20–110 mmHg; Overpressure protection: Adult 300 / Ped 240 / Neo 150 mmHg\n• RESP: Adult 0–120 BrPM, Neo/Ped 0–150 BrPM, Res 1 BrPM, Precision ±2 BrPM; Asphyxia alarm 10–40 s\n• TEMP: 2 channels, 0–50 °C, Res 0.1 °C, Precision ±0.1 °C (no sensor)\n• Data Storage: Trend 7×24 hrs (168 hrs); NIBP review 400 events; Wave review 100 min; Alarm review 100 events; Drug titration analysis; External USB storage\n• Power: AC 100–240V, 50/60 Hz; Built-in 5200 mAh 11.1V Li-ion battery (4 hrs backup; 5 min after low battery alarm)\n• Dimensions: 369 x 178 x 341 mm (approx.) | Package: 444 x 426 x 352 mm (approx.)\n• Environment: Operating 0–40 °C, ≤85% RH, -500 to 4600 m | Storage -20 to 60 °C, ≤93% RH, -500 to 13100 m\n• Standard Accessories: NIBP cuff & tube, ECG cable & electrodes, SpO2 sensor, TEMP probe, Li-ion battery, Power cable, Ground wire, Operator's manual\n• Optional: EtCO2 module (Mainstream/Sidestream), 2-IBP module, C.O. module, BIS module, AG (Gas) module, Nellcor SpO2, Touch screen, Thermal recorder, Trolley bracket, Hanging bracket, Wi-Fi Central Monitoring System (up to 64 beds)",
+    make: "Yonker",
+    qty: 1,
+    unit: "Nos.",
+    rate: 35000
+  },
+  {
+    id: "YPM-06",
+    category: "Yonker Paramonitors",
+    title: "YK E8 3 Para",
+    description: "The Yonker YK-8000D is a Multipara patient monitor used in medical settings to continuously display and track a patient's vital signs, including electrocardiogram (ECG), heart rate, blood oxygen saturation, blood pressure, temperature, and respiration rate.",
+    make: "Yonker",
+    qty: 1,
+    unit: "Nos.",
+    rate: 16000
+  }
+];
+
+var DEFAULT_MONITOR_STAND_PRODUCTS = [
+  {
+    id: "MS-01",
+    category: "Monitor Stand",
+    title: "SLIDE MS Powder Coated Patient Monitor Stand",
+    description: "Constructed from heavy-duty mild steel (MS) with a corrosion-resistant epoxy powder-coated finish, the LIFT Slide Patient Monitor Stand delivers smooth horizontal extension for 12–25 kg monitors in ICU, ward, and OT environments. Compatible with 75×75 mm / 100×100 mm VESA mounts or universal trays, its precision sliding mechanism allows effortless forward-and-back screen pull-out while keeping the monitor level and secure, complete with integrated cable management and a space-saving footprint.",
+    make: "MedGenz",
+    qty: 1,
+    unit: "Nos.",
+    rate: 2350
+  },
+  {
+    id: "MS-02",
+    category: "Monitor Stand",
+    title: "FIX MS Powder Coated Patient Stand",
+    description: "Built from heavy-duty mild steel (MS) with an anti-rust epoxy powder-coated finish, the LIFT Fixed Patient Monitor Stand offers rigid, vibration-free stability for 12–25 kg monitors in high-traffic hospital wards and OTs. Designed for standard 75×75 mm / 100×100 mm VESA mounts or universal trays, this low-profile fixed bracket keeps monitors securely locked in place with neat cable routing and minimal space footprint.",
+    make: "MedGenz",
+    qty: 1,
+    unit: "Nos.",
+    rate: 1550
+  },
+  {
+    id: "MS-03",
+    category: "Monitor Stand",
+    title: "TILT and SLIDE MS Powder Coated Patient Stand",
+    description: "Constructed from heavy-duty mild steel (MS) with a durable epoxy powder-coated finish, the LIFT Tilt & Slide Patient Monitor Stand combines maximum positioning flexibility with 12–25 kg load capacity for ICU and OT workflows. Supporting 75×75 mm / 100×100 mm VESA mounts or universal trays, it features smooth horizontal sliding extension alongside vertical tilt adjustment for effortless screen positioning and ergonomic viewing, finished with clean cable management.",
+    make: "MedGenz",
+    qty: 1,
+    unit: "Nos.",
+    rate: 3250
+  }
+];
+
 function assertQuotationAccess_(user) {
   if (!user) {
     throw new Error("Access Denied: Quotation Maker is available only to Sales, Purchase, and Admin users.");
@@ -2661,7 +2757,7 @@ function assertQuotationAccess_(user) {
   }
 }
 
-var PRODUCT_CATALOG_SEED_FLAG_ = "CRM_CATALOG_SEEDED_V9";
+var PRODUCT_CATALOG_SEED_FLAG_ = "CRM_CATALOG_SEEDED_V10";
 var PRODUCT_CATALOG_RATE_SYNC_FLAG_ = "CRM_RATE_SYNC_HF_OT_V1";
 var PRODUCT_CATALOG_CACHE_PREFIX_ = "CRM_PROD_CAT_V1_";
 
@@ -2719,7 +2815,9 @@ function getProductCatalogSheet_(ss) {
         DEFAULT_CSSD_PRODUCTS,
         DEFAULT_HOSPITAL_FURNITURE_PRODUCTS,
         DEFAULT_OT_TABLE_PRODUCTS,
-        DEFAULT_OT_LIGHT_PRODUCTS
+        DEFAULT_OT_LIGHT_PRODUCTS,
+        DEFAULT_YONKER_PARAMONITORS_PRODUCTS,
+        DEFAULT_MONITOR_STAND_PRODUCTS
       );
       var seedRows = allSeed.map(function(p, idx) {
         return buildCatalogSheetRow_(p, idx + 1);
@@ -2777,6 +2875,12 @@ function getProductCatalogSheet_(ss) {
       }
       if (!existingCats["Full MOT"]) {
         DEFAULT_FULL_MOT_PRODUCTS.forEach(function(p) { if (!existingIds[p.id]) missingProducts.push(p); });
+      }
+      if (!existingCats["Yonker Paramonitors"]) {
+        DEFAULT_YONKER_PARAMONITORS_PRODUCTS.forEach(function(p) { if (!existingIds[p.id]) missingProducts.push(p); });
+      }
+      if (!existingCats["Monitor Stand"]) {
+        DEFAULT_MONITOR_STAND_PRODUCTS.forEach(function(p) { if (!existingIds[p.id]) missingProducts.push(p); });
       }
       DEFAULT_HOSPITAL_FURNITURE_PRODUCTS.forEach(function(p) {
         if (!existingIds[p.id]) {
@@ -2907,6 +3011,37 @@ function computeRevisionQuotationNo_(sourceNo, existingNos) {
     nextRev++;
   }
   return prefix + baseTail + "R" + nextRev;
+}
+
+function cleanQuotationNamePart_(val) {
+  return String(val || "")
+    .replace(/[\\/:*?"<>|]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function buildCustomQuotationNo_(prefix, seq, productShortName, contactPersonName) {
+  var rawPrefix = String(prefix || "MIPL/QT/2026-27/").trim();
+  var parts = rawPrefix.split("/").map(function(s) { return s.trim(); }).filter(function(s) { return !!s; });
+  var company = parts.length >= 1 ? parts[0] : "MIPL";
+  var rest = parts.length >= 2 ? parts.slice(1).join("-") : "QT-2026-27";
+  var prod = cleanQuotationNamePart_(productShortName);
+  var contact = cleanQuotationNamePart_(contactPersonName);
+  if (!prod && !contact) {
+    return rawPrefix + seq;
+  }
+  return company + "-" + prod + "-" + rest + "-" + seq + "-" + contact;
+}
+
+function extractSequenceNumberFromQuotationNo_(qNo) {
+  var s = String(qNo || "").trim();
+  if (!s) return 0;
+  // Matches legacy MIPL/QT/2026-27/588 and new MIPL-MOT-QT-2026-27-588-Dr. Sharma
+  var m = s.match(/QT-\d{4}-\d{2}-(\d+)(?:[-R]|$)/i);
+  if (m && m[1]) return parseInt(m[1], 10) || 0;
+  var m2 = s.match(/\/(\d+)(?:R\d+)?$/i);
+  if (m2 && m2[1]) return parseInt(m2[1], 10) || 0;
+  return 0;
 }
 
 function getQuotationCounterState_() {
@@ -3275,7 +3410,7 @@ function adminSaveCatalogProductCRM(payload) {
   }
   var category = (payload && payload.category ? String(payload.category) : "Modular OT").trim();
   if (QUOTATION_CATEGORIES.indexOf(category) === -1) {
-    throw new Error("Invalid category. Choose Modular OT, MGPS, CSSD, Hospital Furniture, OT Table, or OT Light.");
+    throw new Error("Invalid category. Choose Modular OT, Full MOT, MGPS, CSSD, Hospital Furniture, OT Table, OT Light, Yonker Paramonitors, or Monitor Stand.");
   }
   var title = (payload && payload.title ? String(payload.title) : "").trim();
   var description = (payload && payload.description ? String(payload.description) : "").trim();
@@ -3426,6 +3561,8 @@ function getDefaultQuotationTitle_(cat) {
   if (cat === "Hospital Furniture") return "Quotation - Hospital Furniture";
   if (cat === "OT Table") return "Quotation - OT Table";
   if (cat === "OT Light") return "Quotation - OT Light";
+  if (cat === "Yonker Paramonitors") return "Quotation - Yonker Paramonitors";
+  if (cat === "Monitor Stand") return "Quotation - Monitor Stand";
   return "Quotation - " + (cat || "Modular OT") + " Unit Price";
 }
 
@@ -3808,7 +3945,30 @@ function generateQuotationCRM(payload) {
   var salesSpoke = (canChooseSpoke && payload && payload.salesSpoke)
     ? String(payload.salesSpoke).trim()
     : user.displayName;
-  var recipientHeader = (payload && payload.recipientHeader ? String(payload.recipientHeader) : "To,\nThe Managing Director").trim();
+  var rawProdShort = (payload && payload.productShortName ? String(payload.productShortName) : "").trim();
+  var rawContactPerson = (payload && payload.contactPersonName ? String(payload.contactPersonName) : "").trim();
+  var hospitalNameInput = (payload && payload.hospitalName ? String(payload.hospitalName) : "").trim();
+  var hospitalAddressInput = (payload && payload.hospitalAddress ? String(payload.hospitalAddress) : "").trim();
+  var productShortName = cleanQuotationNamePart_(rawProdShort);
+  var contactPersonName = cleanQuotationNamePart_(rawContactPerson);
+  if (!contactPersonName) {
+    throw new Error("Contact Person Name is mandatory.");
+  }
+  if (!productShortName) {
+    throw new Error("Product Name (short code e.g. MOT, MGPS, OTT, OTL) is mandatory.");
+  }
+
+  var builtRecLines = [];
+  if (hospitalNameInput || hospitalAddressInput || contactPersonName) {
+    builtRecLines.push("To,");
+    builtRecLines.push("The Managing Director");
+    if (hospitalNameInput) builtRecLines.push(hospitalNameInput);
+    if (hospitalAddressInput) builtRecLines.push(hospitalAddressInput);
+    if (contactPersonName) builtRecLines.push("Kind Attn: " + contactPersonName);
+  }
+  var recipientHeader = builtRecLines.length
+    ? builtRecLines.join("\n")
+    : (payload && payload.recipientHeader ? String(payload.recipientHeader) : "To,\nThe Managing Director").trim();
   var gstNote = (payload && payload.gstNote != null ? String(payload.gstNote) : "").trim();
   var terms = (payload && payload.terms ? String(payload.terms) : (category === "MGPS" ? DEFAULT_MGPS_TERMS : DEFAULT_QUOTATION_TERMS)).trim();
   var leadRow = payload && payload.leadRow ? Number(payload.leadRow) : 0;
@@ -3855,16 +4015,19 @@ function generateQuotationCRM(payload) {
         : computeRevisionQuotationNo_(reviseFrom, existingNos);
     } else {
       var usedMap = {};
+      var usedSeqMap = {};
       existingNos.forEach(function(n) {
         var key = String(n || "").trim().toUpperCase();
         if (key) usedMap[key] = true;
+        var parsedSeq = extractSequenceNumberFromQuotationNo_(n);
+        if (parsedSeq > 0) usedSeqMap[parsedSeq] = true;
       });
       var counter = getQuotationCounterState_();
       var seq = counter.nextSeq;
-      while (usedMap[(counter.prefix + seq).toUpperCase()]) {
+      while (usedSeqMap[seq] || usedMap[(counter.prefix + seq).toUpperCase()]) {
         seq++;
       }
-      quotationNo = counter.prefix + seq;
+      quotationNo = buildCustomQuotationNo_(counter.prefix, seq, productShortName, contactPersonName);
       props.setProperty("CRM_QUOTATION_NEXT_SEQ", String(seq + 1));
     }
 
@@ -3925,6 +4088,10 @@ function generateQuotationCRM(payload) {
       roundOff: roundOff,
       netTotal: netTotal,
       revisedFrom: effectiveRevisedFrom,
+      hospitalName: hospitalNameInput,
+      hospitalAddress: hospitalAddressInput,
+      contactPersonName: contactPersonName,
+      productShortName: productShortName,
       verification: verification
     });
     var rowValues = [
@@ -4032,7 +4199,9 @@ function createAndStoreApprovedQuotationPdf_(qObj, warnings) {
   var pdfUrl = "";
   try {
     var folder = getCRMDriveFolder_();
-    var safeQName = String(qObj.quotationNo || "QT").replace(/[\\/:*?"<>|]/g, "-") + (qObj.clientName ? (" - " + qObj.clientName) : "");
+    var rawNoStr = String(qObj.quotationNo || "QT");
+    var isNewCustomFormat = /^MIPL-[^-]+-QT-/i.test(rawNoStr);
+    var safeQName = rawNoStr.replace(/[\\/:*?"<>|]/g, "-") + (!isNewCustomFormat && qObj.clientName ? (" - " + qObj.clientName) : "");
     var pdfBlob = Utilities.newBlob(html, "text/html", safeQName + ".html").getAs("application/pdf");
     pdfBlob.setName(safeQName + ".pdf");
     var driveFile = folder.createFile(pdfBlob);

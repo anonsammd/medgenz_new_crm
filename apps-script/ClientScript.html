@@ -8296,8 +8296,21 @@ function buildLocalPrintHtml() {
   var estTotalHeightMm = estHeaderHeightMm + estBodyHeightMm + estFooterHeightMm;
   var useCompactDensity = estTotalHeightMm > 238 && estTotalHeightMm <= 325;
   var isShortTerms = termsLines.length <= 10;
+  var keepClosingTogether = estFooterHeightMm <= 240;
   var bodyClass = useCompactDensity ? ' class="qt-compact"' : '';
   var termsClass = isShortTerms ? 'terms terms-keep' : 'terms';
+  var closingBlockHtml =
+    '<div class="qt-summary-tail">' +
+      '<table class="totals-tbl">' + colGroupHtml + '<tbody>' + totalsHtml + '</tbody></table>' +
+      amountInWordsHtml +
+      (hasGstBar ? '<div class="gstbar">' + esc(gstNoteVal) + '</div>' : '') +
+    '</div>' +
+    '<div class="' + termsClass + '"><div class="terms-heading">Terms &amp; Conditions:</div>' + termsHtml + '</div>' +
+    '<table class="bank-tbl"><tr><td style="width:56%;vertical-align:top;font-size:9.8px;font-weight:600;line-height:1.45;background:#f2f2f2;padding:7px 10px;color:#111111"><b style="color:#000000;font-size:10.2px">Company\'s Bank Detail:</b><br>Bank Name : ICICI Bank<br>Beneficiary Name : MEDGENZ INDIA PRIVATE LIMITED<br>Account No : 539305000064<br>IFSC Code : ICIC0005393<br>Branch Name : Plot No.29, Dwarka Sec-3, Delhi-110075</td>' +
+    '<td style="width:44%;text-align:center;vertical-align:middle;padding:7px 10px;background:#ffffff"><div style="font-weight:700;margin-bottom:3px">For Medgenz India Pvt Ltd</div><img class="sig-img" src="' + esc(sigUrl) + '" alt="Authorized Signatory" style="height:52px;width:auto;display:inline-block;background:transparent"><div style="font-weight:700;margin-top:2px">Authorized Signatory</div></td></tr></table>';
+  if (keepClosingTogether) {
+    closingBlockHtml = '<div class="qt-closing-keep">' + closingBlockHtml + '</div>';
+  }
 
   var cssSafeQNo = String(qNo || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
@@ -8306,7 +8319,8 @@ function buildLocalPrintHtml() {
     'body{font-family:"Segoe UI",Calibri,Arial,Helvetica,sans-serif;font-size:10.2px;color:#000000;margin:0;padding:0;background:#ffffff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
     'table{width:100%;border-collapse:collapse;}' +
     '.hdr-tbl tr,.meta tr,.bank-tbl tr,.totals-tbl tr{break-inside:avoid;page-break-inside:avoid;}' +
-    '.totals-tbl,.qt-summary-tail,.bank-tbl{break-inside:avoid;page-break-inside:avoid;}' +
+    '.totals-tbl,.qt-summary-tail,.bank-tbl,.qt-closing-keep{break-inside:avoid;page-break-inside:avoid;}' +
+    '.qt-closing-keep{display:block;width:100%;}' +
     'th,td{border:0.5pt solid #333333;padding:4px 6px;vertical-align:middle;}' +
     '.hdr-tbl{table-layout:fixed;border:0.5pt solid #333333;border-top:1.5pt solid #111111;background:#ffffff;}' +
     '.hdr-tbl td{border:none;padding:6px 6px;}' +
@@ -8334,14 +8348,15 @@ function buildLocalPrintHtml() {
     '.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}' +
     '.total-sub td{background:#f2f2f2;color:#000000;}' +
     '.total-net td{background:#e5e5e5;color:#000000;font-weight:800;font-size:11px;border-top:0.75pt solid #111111 !important;border-bottom:0.75pt solid #111111 !important;padding:5px 6px;}' +
-    '.words-bar{margin-top:4px;padding:4.5px 8px;border:0.5pt solid #333333;background:#f2f2f2;font-size:9.8px;font-weight:700;color:#000000;}' +
+    '.words-bar{margin-top:0;padding:4.5px 8px;border:0.5pt solid #333333;border-top:none;background:#f2f2f2;font-size:9.8px;font-weight:700;color:#000000;}' +
     '.gstbar{border:0.5pt solid #333333;border-top:none;border-left:1.5pt solid #111111;padding:4.5px 10px;font-weight:700;font-size:10px;background:#f2f2f2;color:#000000;}' +
-    '.terms{border:0.5pt solid #333333;border-top:none;padding:6px 10px;font-size:9.6px;font-weight:700;color:#111111;line-height:1.38;}' +
+    '.terms{border:0.5pt solid #333333;margin-top:-0.5pt;padding:6px 10px;font-size:9.6px;font-weight:700;color:#111111;line-height:1.38;box-decoration-break:clone;-webkit-box-decoration-break:clone;}' +
     '.terms-keep{break-inside:avoid;page-break-inside:avoid;}' +
     '.terms-heading{color:#000000;font-size:10px;font-weight:700;break-after:avoid;page-break-after:avoid;}' +
     '.terms-list{margin:3px 0 0 0;padding-left:16px;list-style-type:disc;orphans:2;widows:2;}' +
     '.terms-list li{font-weight:700;color:#000000;line-height:1.38;break-inside:avoid;page-break-inside:avoid;}' +
-    '.bank-tbl td{border:0.5pt solid #333333;border-top:none;}' +
+    '.bank-tbl{margin-top:-0.5pt;}' +
+    '.bank-tbl td{border:0.5pt solid #333333;}' +
     '.qt-end-ref{text-align:right;font-size:9px;font-weight:700;color:#000000;padding:4px 2px 0;letter-spacing:0.2px;}' +
     'body.qt-compact .hdr-tbl td{padding:4.5px 6px;}' +
     'body.qt-compact .hdr-title{font-size:25px;margin-bottom:2px;}' +
@@ -8352,7 +8367,7 @@ function buildLocalPrintHtml() {
     'body.qt-compact .item-title{padding:3px 7px;font-size:9.8px;}' +
     'body.qt-compact .item-desc,body.qt-compact .item-desc-plain{padding:3.5px 7px;font-size:9.3px;line-height:1.3;}' +
     'body.qt-compact .totals-tbl td{padding:3.5px 6px;font-size:10px;}' +
-    'body.qt-compact .words-bar{margin-top:3px;padding:3.5px 7px;font-size:9.4px;}' +
+    'body.qt-compact .words-bar{margin-top:0;padding:3.5px 7px;font-size:9.4px;}' +
     'body.qt-compact .gstbar{padding:3.5px 8px;font-size:9.5px;}' +
     'body.qt-compact .terms{padding:4.5px 8px;font-size:9.2px;line-height:1.3;}' +
     'body.qt-compact .terms-list li{margin:1px 0;line-height:1.3;}' +
@@ -8381,14 +8396,7 @@ function buildLocalPrintHtml() {
       ? '<th>S.NO.</th><th style="text-align:left;padding-left:8px">DETAIL OF ITEMS</th><th>Make</th><th>Qty</th><th>UNIT</th><th style="text-align:right">Rate (₹)</th>' + gstHead + '<th style="text-align:right">Total (₹)</th>'
       : '<th>Item<br>No.</th><th style="text-align:left;padding-left:8px">Description</th><th>Make</th><th>Qty./<br>Sq-Nos</th><th>Unit</th><th style="text-align:right">Rate (₹)</th>' + gstHead + '<th style="text-align:right">Amount (₹)</th>') +
     '</tr></thead><tbody class="qt-items-body">' + rowsHtml + '</tbody></table>' +
-    '<div class="qt-summary-tail">' +
-      '<table class="totals-tbl">' + colGroupHtml + '<tbody>' + totalsHtml + '</tbody></table>' +
-      amountInWordsHtml +
-      (hasGstBar ? '<div class="gstbar">' + esc(gstNoteVal) + '</div>' : '') +
-    '</div>' +
-    '<div class="' + termsClass + '"><div class="terms-heading">Terms &amp; Conditions:</div>' + termsHtml + '</div>' +
-    '<table class="bank-tbl"><tr><td style="width:56%;vertical-align:top;font-size:9.8px;font-weight:600;line-height:1.45;background:#f2f2f2;padding:7px 10px;color:#111111"><b style="color:#000000;font-size:10.2px">Company\'s Bank Detail:</b><br>Bank Name : ICICI Bank<br>Beneficiary Name : MEDGENZ INDIA PRIVATE LIMITED<br>Account No : 539305000064<br>IFSC Code : ICIC0005393<br>Branch Name : Plot No.29, Dwarka Sec-3, Delhi-110075</td>' +
-    '<td style="width:44%;text-align:center;vertical-align:middle;padding:7px 10px;background:#ffffff"><div style="font-weight:700;margin-bottom:3px">For Medgenz India Pvt Ltd</div><img class="sig-img" src="' + esc(sigUrl) + '" alt="Authorized Signatory" style="height:52px;width:auto;display:inline-block;background:transparent"><div style="font-weight:700;margin-top:2px">Authorized Signatory</div></td></tr></table>' +
+    closingBlockHtml +
     '<div class="qt-end-ref">' + esc(qNo) + '</div>' +
     '</body></html>';
 }

@@ -4013,8 +4013,8 @@ function generateQuotationCRM(payload) {
   if (hospitalNameInput || hospitalAddressInput || contactPersonName) {
     builtRecLines.push("To,");
     builtRecLines.push("The Managing Director");
-    if (hospitalNameInput) builtRecLines.push(hospitalNameInput);
-    if (hospitalAddressInput) builtRecLines.push(hospitalAddressInput);
+    if (hospitalNameInput) builtRecLines.push("Hospital Name: " + hospitalNameInput);
+    if (hospitalAddressInput) builtRecLines.push("Hospital Address: " + hospitalAddressInput);
     if (contactPersonName) builtRecLines.push("Contact Person Name: " + contactPersonName);
   }
   var recipientHeader = builtRecLines.length

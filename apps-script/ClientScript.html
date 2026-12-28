@@ -6481,8 +6481,8 @@ function syncRecipientHeaderFromFields() {
   var hAddr = String((document.getElementById('qtHospitalAddress') || {}).value || "").trim();
   var cName = String((document.getElementById('qtContactPersonName') || {}).value || "").trim();
   var lines = ["To,", "The Managing Director"];
-  if (hName) lines.push(hName);
-  if (hAddr) lines.push(hAddr);
+  if (hName) lines.push("Hospital Name: " + hName);
+  if (hAddr) lines.push("Hospital Address: " + hAddr);
   if (cName) lines.push("Contact Person Name: " + cName);
   var hiddenEl = document.getElementById('qtRecipientHeader');
   if (hiddenEl) hiddenEl.value = lines.join("\n");
@@ -6525,6 +6525,10 @@ function populateRecipientFieldsFromHeader(rawHeader, qMeta) {
     for (var i = 0; i < lines.length; i++) {
       if (/^(?:kind\s*attn|contact\s*person(?:\s*name)?)\s*[:\-]?/i.test(lines[i])) {
         cName = lines[i].replace(/^(?:kind\s*attn|contact\s*person(?:\s*name)?)\s*[:\-]?\s*/i, "").trim();
+      } else if (/^hospital\s*name\s*[:\-]?/i.test(lines[i])) {
+        hName = lines[i].replace(/^hospital\s*name\s*[:\-]?\s*/i, "").trim();
+      } else if (/^hospital\s*address\s*[:\-]?/i.test(lines[i])) {
+        addrLines.push(lines[i].replace(/^hospital\s*address\s*[:\-]?\s*/i, "").trim());
       } else if (!hName) {
         hName = lines[i];
       } else {
@@ -7693,7 +7697,7 @@ function toggleMotCalculatorVisibility() {
   var card = document.getElementById('motCalculatorCard');
   var catEl = document.getElementById('qtCategory');
   if (!card || !catEl) return;
-  var isMot = catEl.value === "Modular OT";
+  var isMot = catEl.value === "Modular OT" || catEl.value === "Full MOT";
   card.style.display = isMot ? "block" : "none";
   if (isMot) recalcMotPreview();
 }
@@ -7735,7 +7739,8 @@ function recalcMotPreview() {
 }
 
 function applyMotCalculatorToQuotation() {
-  if (document.getElementById('qtCategory').value !== "Modular OT") return;
+  var catVal = document.getElementById('qtCategory').value;
+  if (catVal !== "Modular OT" && catVal !== "Full MOT") return;
   var L = Number(document.getElementById('motLenFt').value) || 0;
   var W = Number(document.getElementById('motWidFt').value) || 0;
   var H = Number(document.getElementById('motHgtFt').value) || 0;
@@ -7752,13 +7757,13 @@ function applyMotCalculatorToQuotation() {
   var updatedCount = 0;
   QT_ITEMS.forEach(function(it) {
     var text = ((it.title || "") + " " + (it.description || "")).toLowerCase();
-    if (text.indexOf("panelling") !== -1 || text.indexOf("modular wall") !== -1 || text.indexOf("modular corner") !== -1) {
+    if (text.indexOf("panelling") !== -1 || text.indexOf("modular wall") !== -1 || text.indexOf("modular corner") !== -1 || text.indexOf("wall cladding") !== -1) {
       it.qty = panellingQty;
       updatedCount++;
     } else if (text.indexOf("anti-bacterial paint") !== -1 || text.indexOf("jointless coatings") !== -1) {
       it.qty = calc.paintQty;
       updatedCount++;
-    } else if (text.indexOf("homogenous vinyl floor") !== -1 || text.indexOf("vinyl flooring") !== -1) {
+    } else if (text.indexOf("homogenous vinyl floor") !== -1 || text.indexOf("homogeneous vinyl floor") !== -1 || text.indexOf("vinyl flooring") !== -1 || text.indexOf("conductive flooring") !== -1) {
       it.qty = calc.flooringQty;
       updatedCount++;
     } else if (ductQty !== null && ductQty > 0 && text.indexOf("aluminum ducting") !== -1) {

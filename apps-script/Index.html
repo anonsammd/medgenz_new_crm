@@ -85,6 +85,9 @@
         <div class="toolbar-row" id="salesDashboardToolbar" hidden>
           <button type="button" class="btn-analytics" id="salesDashboardBtn" onclick="openSalesDashboard()">📊 Sales Dashboard</button>
         </div>
+        <div class="toolbar-row" id="catalogsNavToolbar">
+          <button type="button" class="btn-catalogs-nav" id="catalogsNavBtn" onclick="openCatalogsView()" aria-label="Open Product Catalogs from Google Drive">📚 Catalogs <span class="cat-nav-pill" id="catalogsNavCount" style="display:none">0</span></button>
+        </div>
         <div class="sidebar-queue-switch" id="sidebarQueueSwitch" hidden>
           <button type="button" class="sq-btn active" id="sqBtn-PURCHASE" onclick="setSidebarQueueMode('PURCHASE')">🛒 Purchase Filter (<span id="sqCnt-PURCHASE">0</span>)</button>
           <button type="button" class="sq-btn" id="sqBtn-PROJECT" onclick="setSidebarQueueMode('PROJECT')">🏗️ Project Filter (<span id="sqCnt-PROJECT">0</span>)</button>
@@ -969,6 +972,42 @@
           </div>
           <button type="button" class="btn-primary" id="saveUserBtn" onclick="saveAdminUser()">Save User / Update PIN</button>
           <div id="adminUsersList" style="margin-top:16px"></div>
+        </div>
+      </div>
+
+      <div id="catalogsView" style="display:none" aria-label="Product Catalogs">
+        <button type="button" class="btn-secondary edit-back-button desktop-only-back" onclick="navigateBack()">← Back</button>
+        <div class="card cat-shell">
+          <div class="cat-header">
+            <div class="cat-title-wrap">
+              <div class="cat-title-row">
+                <h3 class="cat-title">📚 Product Catalogs</h3>
+                <span class="cat-count-badge" id="catalogTotalBadge" aria-live="polite">Drive</span>
+              </div>
+              <p class="edit-view-help" style="margin:3px 0 0">Live PDF catalogs from Google Drive (<code>MEDGENZ CATALOG &gt; ALL CATALOGS</code>). Click <b>View</b> to open directly in a new tab.</p>
+            </div>
+            <div class="cat-header-actions">
+              <button type="button" class="btn-soft btn-soft-blue" id="catalogRefreshBtn" onclick="loadDriveCatalogs(true)" aria-label="Refresh catalogs from Google Drive">↻ Refresh</button>
+            </div>
+          </div>
+
+          <div class="cat-controls" role="search" aria-label="Filter catalogs">
+            <div class="cat-search-wrap">
+              <input type="search" id="catalogSearchInput" placeholder="Search catalog name (e.g. OT Light, Suction, Autoclave, NCS...)" oninput="renderDriveCatalogs()" aria-label="Search catalog name">
+              <button type="button" class="cat-clear-btn" id="catalogSearchClearBtn" onclick="clearCatalogSearch()" aria-label="Clear search" style="display:none">✕</button>
+            </div>
+            <select id="catalogSortSelect" onchange="renderDriveCatalogs()" aria-label="Sort catalogs">
+              <option value="name_asc">Name (A → Z)</option>
+              <option value="name_desc">Name (Z → A)</option>
+              <option value="date_desc">Newest Modified</option>
+              <option value="size_desc">Largest First</option>
+              <option value="size_asc">Smallest First</option>
+            </select>
+          </div>
+
+          <div class="cat-status-bar" id="catalogStatusBar" role="status" aria-live="polite"></div>
+
+          <div id="catalogListContainer" class="cat-list"></div>
         </div>
       </div>
 

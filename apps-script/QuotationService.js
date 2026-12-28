@@ -35,22 +35,71 @@ var QUOTATIONS_HEADERS = [
   "Meta JSON"
 ];
 
-var DEFAULT_QUOTATION_TERMS = [
-  "• Note : 1. We offer for medical gas pipeline system which includes site survey, design, supply, supervision, Installation, Testing & commissioning.",
-  "• 1. Prices F.O.R Site, Including Installation, Freight Charges are inclusive, any EWay Bill, Permit, Road Permit, Challans or any other required documentation should be provided by client, Octroi/Entry Tax or any other taxes will be borne by client only",
-  "• 4. Erection, Commissioning will be done by Engineers/Team/Workforce of \"MedGenz India Pvt Ltd\"",
-  "• 5. Any kind of Civil, Plumbing Work/modifications will be in scope of client only",
-  "• 6. Electrical Supply up to the OT Project Site should be provided by the client",
-  "• 7. Delivery & Installation: 8 to 10 week, if site will be handed in working condition to start work, Material will be dispatched within 6-8 weeks from the receipt of Advance Money along with the related Purchase Order and any other document required at that time, once the material is dispatched from ex-works to client, the client responsibility will be automatically transferred in scope of client",
-  "• 8. For dispute, if any, will be subject to Delhi jurisdiction only",
-  "• 9. Extra Work/ Others Any extra work apart from scope of work shall be at extra cost. The quote for such work can be provided on request. Any arrangement & execution whether Civil, Structural, Electrical, Plumbing, Carpentry, Air Conditioning, Readiness of Manifold Room/ Plant Room or any other type of arrangement/execution required for timely completion of project, to be provided by the client at the cost of the client, as and when required. Local provision of Logistics, providing space for safe storage at the site for keeping the supplied equipment, providing equipment, props/aids at the site for commissioning/installation, providing site ready for commissioning/installation shall be the responsibility of the client.",
-  "• 10. Payment 50% Advance along Purchase Order.",
-  "• 40% payment before dispatch of goods on Pro-rata basis.",
-  "• 10% immediately upon Installation, Testing and Commissioning of the supplied material.",
-  "• 11. Warranty - 365 days from the day of Installation Handing Over",
-  "• 12. Validity of offer 30 days for the submission of this offer to client",
-  "• 13. Force Majeure All orders are subject to circumstances beyond our control such as acts of God, War, Strikes, Fire Accidents, Epidemics, Electric Supply Interruption, Shortage of Raw Material, Labor Problems, Order of Government or any other duly Constituted Authorities etc."
+function buildProjectQuotationTerms_(fullCategoryName) {
+  return [
+    "• Note : We offer for " + fullCategoryName + " which includes site survey, design, supply, supervision, Installation, Testing & commissioning.",
+    "• 1. Prices F.O.R Site, Including Installation, Freight Charges are inclusive, any EWay Bill, Permit, Road Permit, Challans or any other required documentation should be provided by client, Octroi/Entry Tax or any other taxes will be borne by client only",
+    "• 2. Erection, Commissioning will be done by Engineers/Team/Workforce of \"MedGenz India Pvt Ltd\"",
+    "• 3. Any kind of Civil, Plumbing Work/modifications will be in scope of client only",
+    "• 4. Electrical Supply up to the OT Project Site should be provided by the client",
+    "• 5. Delivery & Installation: 3 to 4 week, if site will be handed in working condition to start work, Material will be dispatched within 6-8 weeks from the receipt of Advance Money along with the related Purchase Order and any other document required at that time, once the material is dispatched from ex-works to client, the client responsibility will be automatically transferred in scope of client",
+    "• 6. For dispute, if any, will be subject to Delhi jurisdiction only",
+    "• 7. Extra Work/ Others Any extra work apart from scope of work shall be at extra cost. The quote for such work can be provided on request. Any arrangement & execution whether Civil, Structural, Electrical, Plumbing, Carpentry, Air Conditioning, Readiness of Manifold Room/ Plant Room or any other type of arrangement/execution required for timely completion of project, to be provided by the client at the cost of the client, as and when required. Local provision of Logistics, providing space for safe storage at the site for keeping the supplied equipment, providing equipment, props/aids at the site for commissioning/installation, providing site ready for commissioning/installation shall be the responsibility of the client.",
+    "• 8. Payment 50% Advance along Purchase Order.",
+    "• 40% payment before dispatch of goods on Pro-rata basis.",
+    "• 10% immediately upon Installation, Testing and Commissioning of the supplied material.",
+    "• 11. Warranty - 365 days from the day of Installation Handing Over",
+    "• 12. Validity of offer 30 days for the submission of this offer to client",
+    "• 13. Force Majeure All orders are subject to circumstances beyond our control such as acts of God, War, Strikes, Fire Accidents, Epidemics, Electric Supply Interruption, Shortage of Raw Material, Labor Problems, Order of Government or any other duly Constituted Authorities etc."
+  ].join("\n");
+}
+
+var DEFAULT_EQUIPMENT_TERMS = [
+  "Payment Terms: 100% Advance.",
+  "Dispatch time: 1-2 days after receipt of P.O. & Payment.",
+  "Standard packing cost included.",
+  "All disputes subject to Delhi Jurisdiction only.",
+  "Stock Available.",
+  "Rates may change without prior notice"
 ].join("\n");
+
+var DEFAULT_QUOTATION_TERMS = buildProjectQuotationTerms_("Modular Operation Theatre");
+
+var DEFAULT_TERMS_BY_CATEGORY = {
+  "Modular OT": buildProjectQuotationTerms_("Modular Operation Theatre"),
+  "Full MOT": buildProjectQuotationTerms_("Full Modular Operation Theatre"),
+  "MGPS": buildProjectQuotationTerms_("Medical Gas Pipeline System"),
+  "CSSD": buildProjectQuotationTerms_("Central Sterile Supply Department"),
+  "Hospital Furniture": DEFAULT_EQUIPMENT_TERMS,
+  "OT Table": DEFAULT_EQUIPMENT_TERMS,
+  "OT Light": DEFAULT_EQUIPMENT_TERMS,
+  "Yonker Paramonitors": DEFAULT_EQUIPMENT_TERMS,
+  "Monitor Stand": DEFAULT_EQUIPMENT_TERMS
+};
+
+function getDefaultQuotationTermsForCategory_(category) {
+  var key = String(category || "").trim();
+  if (Object.prototype.hasOwnProperty.call(DEFAULT_TERMS_BY_CATEGORY, key)) {
+    return DEFAULT_TERMS_BY_CATEGORY[key];
+  }
+  var lower = key.toLowerCase();
+  if (lower === "mot" || lower === "modular ot" || lower === "modular operation theatre") {
+    return DEFAULT_TERMS_BY_CATEGORY["Modular OT"];
+  }
+  if (lower === "full mot" || lower === "full modular ot" || lower === "full modular operation theatre") {
+    return DEFAULT_TERMS_BY_CATEGORY["Full MOT"];
+  }
+  if (lower === "mgps" || lower === "medical gas pipeline system") {
+    return DEFAULT_TERMS_BY_CATEGORY["MGPS"];
+  }
+  if (lower === "cssd" || lower === "central sterile supply department") {
+    return DEFAULT_TERMS_BY_CATEGORY["CSSD"];
+  }
+  if (lower.indexOf("paramonitor") !== -1 || lower.indexOf("ot table") !== -1 || lower.indexOf("ot light") !== -1 || lower.indexOf("furniture") !== -1 || lower.indexOf("stand") !== -1) {
+    return DEFAULT_EQUIPMENT_TERMS;
+  }
+  return DEFAULT_QUOTATION_TERMS;
+}
 
 var DEFAULT_MODULAR_OT_PRODUCTS = [
   {
@@ -215,7 +264,7 @@ var DEFAULT_MODULAR_OT_PRODUCTS = [
   }
 ];
 
-var DEFAULT_MGPS_TERMS = DEFAULT_QUOTATION_TERMS;
+var DEFAULT_MGPS_TERMS = DEFAULT_TERMS_BY_CATEGORY["MGPS"];
 
 var DEFAULT_MGPS_PRODUCTS = [
   { id: "MGPS-1", sno: "1", category: "MGPS", title: "OXYGEN SYSTEM", description: "", make: "", qty: 0, unit: "", rate: 0 },
@@ -3399,6 +3448,8 @@ function getQuotationInitCRM(payload) {
     isSanjeev: isSanjeev,
     defaultTerms: DEFAULT_QUOTATION_TERMS,
     defaultMgpsTerms: DEFAULT_MGPS_TERMS,
+    defaultEquipmentTerms: DEFAULT_EQUIPMENT_TERMS,
+    defaultTermsByCategory: DEFAULT_TERMS_BY_CATEGORY,
     recentQuotations: recentQuotations
   };
 }
@@ -3721,7 +3772,7 @@ function buildQuotationPdfHtml_(q) {
   }
   var amountInWordsHtml = '<div class="words-bar"><b>Amount in Words:</b> ' + escQuotationHtml_(quotationAmountInWords_(netTotal)) + '</div>';
 
-  var termsText = q.terms || (isMgps ? DEFAULT_MGPS_TERMS : DEFAULT_QUOTATION_TERMS);
+  var termsText = q.terms || getDefaultQuotationTermsForCategory_(q.category);
   var termsLines = String(termsText || "").split(/\r?\n/).map(function(l) {
     return l.replace(/^\s*[•●\-*]\s*/, "").trim();
   }).filter(Boolean);
@@ -3964,13 +4015,13 @@ function generateQuotationCRM(payload) {
     builtRecLines.push("The Managing Director");
     if (hospitalNameInput) builtRecLines.push(hospitalNameInput);
     if (hospitalAddressInput) builtRecLines.push(hospitalAddressInput);
-    if (contactPersonName) builtRecLines.push("Kind Attn: " + contactPersonName);
+    if (contactPersonName) builtRecLines.push("Contact Person Name: " + contactPersonName);
   }
   var recipientHeader = builtRecLines.length
     ? builtRecLines.join("\n")
     : (payload && payload.recipientHeader ? String(payload.recipientHeader) : "To,\nThe Managing Director").trim();
   var gstNote = (payload && payload.gstNote != null ? String(payload.gstNote) : "").trim();
-  var terms = (payload && payload.terms ? String(payload.terms) : (category === "MGPS" ? DEFAULT_MGPS_TERMS : DEFAULT_QUOTATION_TERMS)).trim();
+  var terms = (payload && payload.terms ? String(payload.terms) : getDefaultQuotationTermsForCategory_(category)).trim();
   var leadRow = payload && payload.leadRow ? Number(payload.leadRow) : 0;
   var clientName = (payload && payload.clientName ? String(payload.clientName) : "").trim();
   var clientReqId = (payload && payload.clientRequestId ? String(payload.clientRequestId) : "").trim();

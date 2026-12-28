@@ -564,10 +564,12 @@ function pushViewHistory(viewName, leadRow) {
   } catch (ignoreHistoryErr) { }
 }
 function showRightSubView(viewId) {
-  ["emptyView", "detailView", "newLeadView", "editRequestView", "purchaseEditRequestView", "projectEditRequestView", "adminEditsView", "adminDashboardView", "adminSlaAlertsView", "roleDashboardView", "adminServiceView", "adminPurchaseView", "adminProjectView", "adminUsersView", "quotationMakerView"].forEach(function(id) {
+  ["emptyView", "detailView", "newLeadView", "editRequestView", "purchaseEditRequestView", "projectEditRequestView", "adminEditsView", "adminDashboardView", "adminSlaAlertsView", "roleDashboardView", "adminServiceView", "adminPurchaseView", "adminProjectView", "adminUsersView", "catalogsView", "quotationMakerView"].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.style.display = (id === viewId) ? "block" : "none";
   });
+  var catBtn = document.getElementById('catalogsNavBtn');
+  if (catBtn) catBtn.classList.toggle('active', viewId === 'catalogsView');
 }
 function returnToLeadListView(skipHistory) {
   CURRENT_VIEW = "list";
@@ -670,6 +672,9 @@ window.addEventListener('popstate', function(event) {
     return;
   } else if (state.view === "adminUsers" && hasTabPermission('users')) {
     openAdminUsersView(true);
+    return;
+  } else if (state.view === "catalogs") {
+    openCatalogsView(true);
     return;
   } else if (state.view === "quotationMaker" && canAccessQuotationMaker()) {
     openQuotationMaker(null, true);
@@ -6255,6 +6260,30 @@ var QT_LINKED_LEAD_ROW = 0;
 var QT_LOADED = false;
 var QT_DEFAULT_MOT_TERMS = "";
 var QT_DEFAULT_MGPS_TERMS = "";
+var QT_DEFAULT_TERMS_BY_CATEGORY = {};
+
+function getDefaultQuotationTermsForCategory(cat) {
+  var key = String(cat || "").trim();
+  if (QT_DEFAULT_TERMS_BY_CATEGORY && Object.prototype.hasOwnProperty.call(QT_DEFAULT_TERMS_BY_CATEGORY, key)) {
+    return QT_DEFAULT_TERMS_BY_CATEGORY[key];
+  }
+  if (key === "MGPS") return QT_DEFAULT_MGPS_TERMS || QT_DEFAULT_MOT_TERMS;
+  return QT_DEFAULT_MOT_TERMS;
+}
+
+function isKnownDefaultQuotationTerms(text) {
+  var trimmed = String(text || "").trim();
+  if (!trimmed) return true;
+  if (QT_DEFAULT_MOT_TERMS && trimmed === QT_DEFAULT_MOT_TERMS.trim()) return true;
+  if (QT_DEFAULT_MGPS_TERMS && trimmed === QT_DEFAULT_MGPS_TERMS.trim()) return true;
+  if (QT_DEFAULT_TERMS_BY_CATEGORY) {
+    var keys = Object.keys(QT_DEFAULT_TERMS_BY_CATEGORY);
+    for (var i = 0; i < keys.length; i++) {
+      if (trimmed === String(QT_DEFAULT_TERMS_BY_CATEGORY[keys[i]] || "").trim()) return true;
+    }
+  }
+  return false;
+}
 var QT_LAST_AUTO_TITLE = "Quotation - Modular OT Unit Price";
 var QT_RECENT_QUOTATIONS = [];
 var QT_HISTORY_LIMIT = 10;
@@ -6454,7 +6483,7 @@ function syncRecipientHeaderFromFields() {
   var lines = ["To,", "The Managing Director"];
   if (hName) lines.push(hName);
   if (hAddr) lines.push(hAddr);
-  if (cName) lines.push("Kind Attn: " + cName);
+  if (cName) lines.push("Contact Person Name: " + cName);
   var hiddenEl = document.getElementById('qtRecipientHeader');
   if (hiddenEl) hiddenEl.value = lines.join("\n");
   var noEl = document.getElementById('qtNoDisplay');
@@ -6494,8 +6523,8 @@ function populateRecipientFieldsFromHeader(rawHeader, qMeta) {
       .filter(function(s) { return !!s && !/^to,?$/i.test(s) && !/^the managing director,?$/i.test(s); });
     var addrLines = [];
     for (var i = 0; i < lines.length; i++) {
-      if (/^kind\s*attn\s*[:\-]?/i.test(lines[i])) {
-        cName = lines[i].replace(/^kind\s*attn\s*[:\-]?\s*/i, "").trim();
+      if (/^(?:kind\s*attn|contact\s*person(?:\s*name)?)\s*[:\-]?/i.test(lines[i])) {
+        cName = lines[i].replace(/^(?:kind\s*attn|contact\s*person(?:\s*name)?)\s*[:\-]?\s*/i, "").trim();
       } else if (!hName) {
         hName = lines[i];
       } else {
@@ -6971,9 +7000,13 @@ function loadQuotationInit(forceRefresh) {
     document.getElementById('qtGlobalSeq').value = QT_COUNTER.nextSeq || 449;
     if (res.defaultTerms) QT_DEFAULT_MOT_TERMS = res.defaultTerms;
     if (res.defaultMgpsTerms) QT_DEFAULT_MGPS_TERMS = res.defaultMgpsTerms;
+    if (res.defaultTermsByCategory && typeof res.defaultTermsByCategory === "object") {
+      QT_DEFAULT_TERMS_BY_CATEGORY = res.defaultTermsByCategory;
+    }
     var curCat = document.getElementById('qtCategory').value;
     if (!document.getElementById('qtTerms').value.trim()) {
-      document.getElementById('qtTerms').value = curCat === "MGPS" ? (QT_DEFAULT_MGPS_TERMS || res.defaultTerms || "") : (res.defaultTerms || "");
+      document.getElementById('qtTerms').value = getDefaultQuotationTermsForCategory(curCat) || res.defaultTerms || "";
+      autoSizeTextarea(document.getElementById('qtTerms'));
     }
     var canSpoke = canChooseSalesSpoke();
     var spokes = canSpoke
@@ -7017,9 +7050,9 @@ function onQuotationCategoryChange() {
   }
   var termsEl = document.getElementById('qtTerms');
   if (termsEl) {
-    var val = termsEl.value.trim();
-    if (!val || val === QT_DEFAULT_MOT_TERMS.trim() || val === QT_DEFAULT_MGPS_TERMS.trim()) {
-      termsEl.value = cat === "MGPS" ? (QT_DEFAULT_MGPS_TERMS || QT_DEFAULT_MOT_TERMS) : QT_DEFAULT_MOT_TERMS;
+    if (isKnownDefaultQuotationTerms(termsEl.value)) {
+      termsEl.value = getDefaultQuotationTermsForCategory(cat);
+      autoSizeTextarea(termsEl);
     }
   }
   var discEl = document.getElementById('qtDiscountInput');
@@ -8745,7 +8778,7 @@ function editSavedQuotation(idx, cloneAsNew) {
   populateRecipientFieldsFromHeader(q.recipientHeader || "To,\nThe Managing Director", q);
   document.getElementById('qtClientNameLink').value = q.clientName || "";
   document.getElementById('qtGstNote').value = q.gstNote == null ? "" : q.gstNote;
-  document.getElementById('qtTerms').value = q.terms || (q.category === "MGPS" ? (QT_DEFAULT_MGPS_TERMS || QT_DEFAULT_MOT_TERMS) : QT_DEFAULT_MOT_TERMS);
+  document.getElementById('qtTerms').value = q.terms || getDefaultQuotationTermsForCategory(q.category);
   autoSizeTextarea(document.getElementById('qtRecipientHeader'));
   autoSizeTextarea(document.getElementById('qtTerms'));
   QT_SUBMIT_REQ_ID = "";
@@ -9068,5 +9101,189 @@ function saveGlobalQuotationCounter() {
   }).catch(function(err) {
     alert("Error: " + (err && err.message ? err.message : err));
   });
+}
+
+/* ==================== Live Google Drive Catalogs Section ==================== */
+var DRIVE_CATALOGS_ITEMS = [];
+var DRIVE_CATALOGS_LOADED = false;
+var DRIVE_CATALOGS_LOADING = false;
+var DRIVE_CATALOGS_FETCHED_AT = "";
+
+function isSafeDriveUrl_(url) {
+  var s = String(url || "").trim();
+  return /^https:\/\/(drive|docs)\.google\.com\//i.test(s);
+}
+
+function formatCatalogDate_(isoStr) {
+  if (!isoStr) return "";
+  try {
+    var d = new Date(isoStr);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  } catch (e) {
+    return "";
+  }
+}
+
+function openCatalogsView(skipHistory) {
+  showRightSubView('catalogsView');
+  showPane('right');
+  if (!skipHistory) pushViewHistory('catalogs');
+  if (DRIVE_CATALOGS_LOADED) {
+    renderDriveCatalogs();
+  } else {
+    loadDriveCatalogs(false);
+  }
+}
+
+function clearCatalogSearch() {
+  var input = document.getElementById('catalogSearchInput');
+  if (input) {
+    input.value = "";
+    input.focus();
+  }
+  renderDriveCatalogs();
+}
+
+function setCatalogLoadingState_() {
+  var statusEl = document.getElementById('catalogStatusBar');
+  var listEl = document.getElementById('catalogListContainer');
+  var refreshBtn = document.getElementById('catalogRefreshBtn');
+  if (refreshBtn) refreshBtn.disabled = true;
+  if (statusEl) statusEl.innerText = "Loading catalogs from Google Drive...";
+  if (listEl) {
+    listEl.innerHTML =
+      '<div class="cat-skeleton" aria-hidden="true"></div>' +
+      '<div class="cat-skeleton" aria-hidden="true"></div>' +
+      '<div class="cat-skeleton" aria-hidden="true"></div>' +
+      '<div class="cat-skeleton" aria-hidden="true"></div>';
+  }
+}
+
+function loadDriveCatalogs(forceRefresh) {
+  if (DRIVE_CATALOGS_LOADING) return;
+  DRIVE_CATALOGS_LOADING = true;
+  setCatalogLoadingState_();
+
+  runAppsScriptAsync('getDriveCatalogsCRM', {
+    userEmail: CURRENT_USER_EMAIL,
+    userPin: CURRENT_SESSION_TOKEN,
+    forceRefresh: !!forceRefresh
+  }).then(function(res) {
+    DRIVE_CATALOGS_LOADING = false;
+    DRIVE_CATALOGS_LOADED = true;
+    DRIVE_CATALOGS_ITEMS = (res && Array.isArray(res.items)) ? res.items : [];
+    DRIVE_CATALOGS_FETCHED_AT = (res && res.fetchedAt) ? String(res.fetchedAt) : "";
+
+    var refreshBtn = document.getElementById('catalogRefreshBtn');
+    if (refreshBtn) refreshBtn.disabled = false;
+
+    var badge = document.getElementById('catalogTotalBadge');
+    if (badge) badge.innerText = DRIVE_CATALOGS_ITEMS.length + (DRIVE_CATALOGS_ITEMS.length === 1 ? " PDF" : " PDFs");
+
+    var navCount = document.getElementById('catalogsNavCount');
+    if (navCount) {
+      navCount.innerText = String(DRIVE_CATALOGS_ITEMS.length);
+      navCount.style.display = DRIVE_CATALOGS_ITEMS.length > 0 ? "inline-flex" : "none";
+    }
+
+    renderDriveCatalogs();
+    if (forceRefresh) toast("Catalogs refreshed from Google Drive");
+  }).catch(function(err) {
+    DRIVE_CATALOGS_LOADING = false;
+    var refreshBtn = document.getElementById('catalogRefreshBtn');
+    if (refreshBtn) refreshBtn.disabled = false;
+    var statusEl = document.getElementById('catalogStatusBar');
+    var listEl = document.getElementById('catalogListContainer');
+    var msg = (err && err.message) ? err.message : "Could not load catalogs from Google Drive.";
+    if (statusEl) statusEl.innerText = "Unable to load Drive catalogs";
+    if (listEl) {
+      listEl.innerHTML =
+        '<div class="cat-error">' +
+        '<b>Could not load catalogs</b><p style="margin:6px 0 12px">' + esc(msg) + '</p>' +
+        '<button type="button" class="btn-soft btn-soft-blue" onclick="loadDriveCatalogs(true)">↻ Try Again</button>' +
+        '</div>';
+    }
+  });
+}
+
+function renderDriveCatalogs() {
+  var listEl = document.getElementById('catalogListContainer');
+  var statusEl = document.getElementById('catalogStatusBar');
+  var searchInput = document.getElementById('catalogSearchInput');
+  var clearBtn = document.getElementById('catalogSearchClearBtn');
+  var sortSelect = document.getElementById('catalogSortSelect');
+  if (!listEl) return;
+
+  var q = searchInput ? String(searchInput.value || "").trim().toLowerCase() : "";
+  if (clearBtn) clearBtn.style.display = q ? "inline-flex" : "none";
+
+  var filtered = DRIVE_CATALOGS_ITEMS.filter(function(item) {
+    if (!q) return true;
+    var name = String(item.name || "").toLowerCase();
+    var disp = String(item.displayName || "").toLowerCase();
+    return name.indexOf(q) !== -1 || disp.indexOf(q) !== -1;
+  });
+
+  var sortMode = sortSelect ? sortSelect.value : "name_asc";
+  filtered.sort(function(a, b) {
+    if (sortMode === "name_desc") {
+      return String(b.name || "").localeCompare(String(a.name || ""), undefined, { numeric: true, sensitivity: "base" });
+    }
+    if (sortMode === "date_desc") {
+      return (Number(b.modifiedTs) || 0) - (Number(a.modifiedTs) || 0);
+    }
+    if (sortMode === "size_desc") {
+      return (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0);
+    }
+    if (sortMode === "size_asc") {
+      return (Number(a.sizeBytes) || 0) - (Number(b.sizeBytes) || 0);
+    }
+    return String(a.name || "").localeCompare(String(b.name || ""), undefined, { numeric: true, sensitivity: "base" });
+  });
+
+  if (statusEl) {
+    var countText = q
+      ? ("Showing " + filtered.length + " of " + DRIVE_CATALOGS_ITEMS.length + " catalogs")
+      : (DRIVE_CATALOGS_ITEMS.length + (DRIVE_CATALOGS_ITEMS.length === 1 ? " catalog available" : " catalogs available"));
+    var syncedText = DRIVE_CATALOGS_FETCHED_AT ? ("Last synced: " + formatCatalogDate_(DRIVE_CATALOGS_FETCHED_AT)) : "";
+    statusEl.innerHTML = '<span>' + esc(countText) + '</span>' + (syncedText ? '<span>' + esc(syncedText) + '</span>' : '');
+  }
+
+  if (!DRIVE_CATALOGS_ITEMS.length) {
+    listEl.innerHTML = '<div class="cat-empty">No PDF catalogs found in <b>MEDGENZ CATALOG &gt; ALL CATALOGS</b> yet. Upload PDFs to that Drive folder and click <b>Refresh</b>.</div>';
+    return;
+  }
+
+  if (!filtered.length) {
+    listEl.innerHTML =
+      '<div class="cat-empty">No catalogs match "<b>' + esc(q) + '</b>". ' +
+      '<button type="button" class="btn-link" onclick="clearCatalogSearch()">Clear search</button></div>';
+    return;
+  }
+
+  var html = "";
+  filtered.forEach(function(item) {
+    var viewUrl = isSafeDriveUrl_(item.viewUrl) ? item.viewUrl : "";
+    if (!viewUrl) return;
+    var title = item.displayName || item.name || "Catalog PDF";
+    var metaParts = [];
+    if (item.sizeLabel) metaParts.push(esc(item.sizeLabel));
+    var modLabel = formatCatalogDate_(item.modifiedAt);
+    if (modLabel) metaParts.push("Modified " + esc(modLabel));
+    var metaHtml = metaParts.join(' <span aria-hidden="true">•</span> ');
+
+    html +=
+      '<div class="cat-item">' +
+        '<div class="cat-pdf-badge" aria-hidden="true">PDF</div>' +
+        '<div class="cat-item-body">' +
+          '<div class="cat-item-name">' + esc(title) + '</div>' +
+          (metaHtml ? '<div class="cat-item-meta">' + metaHtml + '</div>' : '') +
+        '</div>' +
+        '<a class="cat-view-btn" href="' + esc(viewUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="View ' + esc(title) + ' PDF in a new tab">View ↗</a>' +
+      '</div>';
+  });
+
+  listEl.innerHTML = html;
 }
   </script>

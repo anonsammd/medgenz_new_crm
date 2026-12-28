@@ -43,6 +43,7 @@ const ALLOWED_METHODS = new Set([
   "sendDepartmentChatCRM",
   "getDepartmentChatCRM",
   "markDepartmentChatSeenCRM",
+  "getDriveCatalogsCRM",
 ]);
 
 const POSITIONAL_AUTH_METHODS = new Set([
@@ -85,6 +86,7 @@ const OBJECT_AUTH_METHODS = new Set([
   "sendDepartmentChatCRM",
   "getDepartmentChatCRM",
   "markDepartmentChatSeenCRM",
+  "getDriveCatalogsCRM",
 ]);
 
 const COOKIE_NAME = "medgenz_crm_session";
